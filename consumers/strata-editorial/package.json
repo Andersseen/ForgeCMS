@@ -22,7 +22,12 @@
     "e2e": "playwright test",
     "qualify:workerd": "node --experimental-strip-types qualification/workerd-http.ts",
     "qualify:upgrade": "node --experimental-strip-types qualification/upgrade-rollback.ts",
-    "e2e:workerd": "E2E_TARGET=workerd playwright test"
+    "e2e:workerd": "E2E_TARGET=workerd playwright test",
+    "provision:admin": "node --experimental-strip-types scripts/provision-admin.ts",
+    "qualify:provision": "node --experimental-strip-types qualification/provision.ts",
+    "qualify:layout": "node --experimental-strip-types qualification/release-layout.ts",
+    "ops:probe": "node scripts/ops/probe.mjs",
+    "ops:summary": "node scripts/ops/summarize-logs.mjs"
   },
   "dependencies": {
     "@analogjs/router": "2.8.1",

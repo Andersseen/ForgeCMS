@@ -1,15 +1,31 @@
-# TLS termination. Caddy obtains certificates automatically. The proxy needs no X-Forwarded-* configuration:
-# the app trusts EDITORIAL_PUBLIC_ORIGIN, not forwarded headers.
+# TLS termination and retained assets. Caddy obtains certificates automatically.
+#
+# Forwarded headers: Caddy's reverse_proxy REPLACES any X-Forwarded-For sent by a client with the connecting
+# address (it only trusts them from `trusted_proxies`, which is not set here). That is why app.env sets
+# EDITORIAL_TRUST_PROXY=true: the login throttle then keys on the real client. The trusted public ORIGIN never
+# depends on these headers (EDITORIAL_PUBLIC_ORIGIN).
+#
+# /opt/forge-editorial/assets is the union of every installed release's public/assets (scripts/ops/release.mjs),
+# so a browser tab opened on the previous release can still load its hashed chunks (ForgeCMS finding R-1).
 editorial.example {
 	encode zstd gzip
-	# Retained assets: serve every release's /assets/* so a browser tab opened on the previous release can still
-	# load its chunks during and after a deployment (Strata retained-asset layout; ForgeCMS finding R-1).
-	handle_path /assets/* {
-		root * /opt/forge-editorial/assets
-		file_server {
-			precompressed zstd gzip
-		}
-		header Cache-Control "public, max-age=31536000, immutable"
+
+	handle /assets/* {
+		# Source maps are never deployed; refuse them even if one appears.
+		@map path *.map
+		respond @map 404
+
+		root * /opt/forge-editorial
+		# `immutable` only on a hit: a 404 must never be cached for a year.
+		@hit file
+		header @hit Cache-Control "public, max-age=31536000, immutable"
+		file_server
 	}
-	reverse_proxy 127.0.0.1:3000
+
+	# Everything else, including every application document, goes to the app (which sets its own cache policy:
+	# private/no-store for session-dependent responses). The static layer serves ONLY /assets/.
+	reverse_proxy 127.0.0.1:3000 {
+		health_uri /api/health
+		health_interval 15s
+	}
 }
