@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { StrataDocumentNavigator } from '@strata-sc/server-components/navigation';
 
 /** Only same-app paths are accepted as a post-login destination (no open redirect). */
-const SAFE_RETURN = /^\/(?:posts\/[a-z0-9-]+)?$/;
+const SAFE_RETURN = /^\/(?:posts\/[a-z0-9-]+|workspace(?:\/[A-Za-z0-9_-]+)?)?$/;
 
 /** A conventional Angular page posting to ForgeCMS's native login route. */
 @Component({

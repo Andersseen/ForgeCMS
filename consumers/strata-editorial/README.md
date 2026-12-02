@@ -4,8 +4,37 @@ An editorial desk built on **published** `@forge-cms/*` server packages and the 
 **outside** the ForgeCMS pnpm workspace (Angular 22 / Vite 8 here, Angular 21 / Vite 7 there). Why, and what
 it proves: [ADOPTION-REPORT.md](ADOPTION-REPORT.md) · spec [102](../../docs/specs/102-strata-rc-real-consumer-adoption.md).
 
-> Strata is pinned to the published **RC0 baseline** (0.2.2 / 0.12.1 / 0.17.0) until `1.0.0-rc.0` is on npm.
-> `pnpm verify:tuple` exits 2 and labels all evidence **rehearsal only** until then.
+> **Exact tuple (spec [109](../../docs/specs/109-strata-editorial-production-adoption.md)):**
+> `@strata-sc/{core,analog,server-components}` **1.0.0-rc.0** from npm; Node 22, Angular 22.2.7, Analog 2.9.7 (router
+> 2.8.1), Nitro 2.13.6, H3 1.15.11, Vite 8.3.8, TypeScript 6.0.3, Wrangler 4.161.0 (compat date 2026-09-21, no
+> flags), Playwright 1.65.0; `@forge-cms/*` 1.1.0. `pnpm verify:tuple` must print `RC TUPLE: 1.0.0-rc.0`; it fails
+> on anything else.
+>
+> **Status:** implemented and verified locally. Not deployed, not observed. See
+> [OPERATIONAL-OBSERVATION.md](OPERATIONAL-OBSERVATION.md) and [STRATA-EVIDENCE.md](STRATA-EVIDENCE.md).
+
+## Who owns what
+
+| Concern                                                 | Owner                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------------------ |
+| Content, access rules, sessions, drafts, validation     | ForgeCMS (Local API, `overrideAccess: false` for user-facing work) |
+| `/api/editorial/*` controllers, guards, SC rendering    | Strata (thin; delegate to `EditorialService`)                      |
+| `/api/account/*`, `/api/health`, routing, presets       | native H3 / Nitro / Analog                                         |
+| `/`, `/login`, `/workspace*` (interactive screens)      | conventional Angular routes                                        |
+| `/posts/:slug` (published article, owner draft preview) | Strata Server Component + two islands                              |
+
+## Configuration (names only)
+
+`DATABASE_URL` (libSQL, Node) **or** the `DB` D1 binding (Cloudflare) — exactly one; `AUTH_SECRET` (≥ 32 bytes);
+`EDITORIAL_PUBLIC_ORIGIN` — the trusted public origin (CSRF compares `Origin` with it; `Host`/`X-Forwarded-*` are
+never trusted; unset = cookie mutations refused). On Cloudflare the origin is embedded at build time, so
+`pnpm build:cloudflare` requires it. Node deployment files: [deploy/](deploy/DEPLOY.md).
+
+## Security limitations
+
+Password hashing, login throttling and session revocation are the `@forge-cms/auth`/`runtime` 1.1 defaults; this app
+adds no tuning. Bylines (author display name) are public by design. No public registration is enabled. The first
+user of an empty production database becomes admin, so provision it before exposing the host.
 
 ## Run
 
@@ -25,6 +54,7 @@ pnpm e2e                 # Chromium on the built server
 pnpm qualify:upgrade     # release A → B → retained A (builds both itself)
 
 # Cloudflare Pages (local workerd + local D1; nothing remote)
+export EDITORIAL_PUBLIC_ORIGIN=http://127.0.0.1:4610   # the local workerd origin the build must embed
 pnpm build:cloudflare
 pnpm e2e:workerd
 pnpm qualify:workerd

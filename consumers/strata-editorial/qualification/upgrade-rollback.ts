@@ -50,6 +50,7 @@ async function start(release: string): Promise<ChildProcess> {
       PORT: String(PORT),
       HOST: '127.0.0.1',
       NODE_ENV: 'production',
+      EDITORIAL_PUBLIC_ORIGIN: BASE,
       DATABASE_URL: `file:${databaseFile}`,
       AUTH_SECRET: CANARIES.authSecret
     },

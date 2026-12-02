@@ -5,7 +5,7 @@ observation time has elapsed. Nothing below may be read as evidence until it is 
 
 ## Preconditions (all open)
 
-1. `1.0.0-rc.N` published; the three Strata pins switched; every suite green locally and in hosted CI on that tuple.
+1. `1.0.0-rc.0` published, the three Strata pins switched and every suite green locally (done in this branch, spec 109). **Still open:** the consumer's own hosted CI green on the ADOPTED `main` revision after the maintainer merges the adoption PR.
 2. A maintainer authorizes **one** host: a new, isolated Cloudflare Pages project with a dedicated D1 database, or
    a Node host with a durable libSQL volume. Never an existing production project.
 3. `AUTH_SECRET` (≥ 32 bytes) and `EDITORIAL_BUILD_ID` per release set by the deploy pipeline; the database seeded
@@ -13,11 +13,20 @@ observation time has elapsed. Nothing below may be read as evidence until it is 
 4. The previous release artifact retained for rollback; the static layer keeps the previous release's hashed assets
    (finding R-1), or the fail-safe stale-document behaviour is accepted explicitly.
 
-## Proposed observation period
+## Observation period (revised 2026-12-02 for Strata's GA catalog)
 
-**7 consecutive days** of real editorial use as a starting point, extended until the minimum volume is reached:
-at least 2 editors, 20 publish/unpublish actions, 500 document views. One editorial team is the realistic scale
-for this application; a synthetic load test does not substitute for any of it.
+Strata's GA catalog now enforces **at least 14 days of actual consumer observation, of which at least 7 days on a
+persistent Node host**. The earlier 7-day proposal is superseded. The clock starts only at the recorded
+`Start (UTC)` below, after a real deployment, and the report may not be dated before `End` (no backdating).
+The 7 persistent-Node days may be the first week; the Cloudflare profile, if deployed, is observed separately and
+is not counted as Node evidence.
+
+Starting objectives (to be reviewed with the maintainer BEFORE the start; changing them afterwards must be
+recorded as a deviation): at least **2 real editors**, **20 real publish/unpublish actions**, **500 document
+views**, no confirmed unauthorized cross-user access, no private content under a public cache key, no data loss,
+bounded unexpected errors, ≥ 99 % `committed` hydration, no unexplained sustained memory growth. Human use is the
+evidence. Automated probes and controlled workloads are SUPPLEMENTAL and must be labelled as such, never counted as
+editors, actions or views.
 
 ## Objectives during the period
 
@@ -34,12 +43,34 @@ for this application; a synthetic load test does not substitute for any of it.
 Any confirmed cross-user read or write; any private draft served under a public cache key; a secret or stack trace
 in a response; unexpected 5xx above 2 % for 15 minutes; data loss or a schema change not in a reviewed migration.
 
+## Daily checklist (5 minutes, privacy-safe)
+
+1. `GET /api/health` 200; note process uptime and restart count (`systemctl show forge-editorial -p NRestarts`).
+2. Error classes only: `journalctl -u forge-editorial --since yesterday | grep '\[editorial\]'` — count by class name;
+   no message, path, email or session value is ever logged by the app.
+3. RSS and CPU of the service (`systemctl status`, or host metrics); compare with the previous day.
+4. Aggregate counts from the proxy access log (status classes, request volume, p95 latency). Never copy raw logs out.
+5. Editors' feedback: any wrong visibility, lost edit or odd behaviour. Record the incident class (below).
+6. Re-run the HTTP security matrix against the deployment once per day: `EXTERNAL=<origin> pnpm qualify:node`.
+7. Backup exists for today (libSQL `.backup`).
+
+## Incident classes
+
+**S1** confirmed cross-user read/write or private content served publicly, or a secret/stack trace in a response
+(abort + rollback). **S2** data loss, sustained 5xx, or unexplained restart loop (abort + rollback). **S3**
+bounded errors, a failed action that recovered, a hydration `build-mismatch` explained by a deployment. **S4**
+cosmetic/UX. Every S1–S3 is recorded here with date, class, cause and action; S1/S2 end the observation.
+
 ## Rollback procedure
 
 Redeploy the retained previous artifact with the same `DATABASE_URL`/D1 binding and `AUTH_SECRET` (sessions survive;
 rehearsed in `qualification/upgrade-rollback.ts`). No schema migration exists, so the database needs no rollback.
 
 ## Record (to be filled from the real run)
+
+Final acceptance record (maintainer name, date, adopted revision, tuple, start/end, counts of REAL editors, actions
+and views, incidents) is added only after the interval completes. Nothing below is pre-filled and none of it may be
+back-dated.
 
 | Field                               | Value   |
 | ----------------------------------- | ------- |

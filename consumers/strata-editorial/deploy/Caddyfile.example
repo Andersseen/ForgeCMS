@@ -1,0 +1,15 @@
+# TLS termination. Caddy obtains certificates automatically. The proxy needs no X-Forwarded-* configuration:
+# the app trusts EDITORIAL_PUBLIC_ORIGIN, not forwarded headers.
+editorial.example {
+	encode zstd gzip
+	# Retained assets: serve every release's /assets/* so a browser tab opened on the previous release can still
+	# load its chunks during and after a deployment (Strata retained-asset layout; ForgeCMS finding R-1).
+	handle_path /assets/* {
+		root * /opt/forge-editorial/assets
+		file_server {
+			precompressed zstd gzip
+		}
+		header Cache-Control "public, max-age=31536000, immutable"
+	}
+	reverse_proxy 127.0.0.1:3000
+}

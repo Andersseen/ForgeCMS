@@ -15,6 +15,15 @@ const run = (command: string, args: string[], env: NodeJS.ProcessEnv = process.e
   if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed`);
 };
 
+// The Pages build embeds its trusted public origin; the local run must be served from exactly that origin.
+const built = spawnSync(
+  'sh',
+  ['-c', `grep -rl "http://127.0.0.1:${port}" dist/analog/public/_worker.js | head -1`],
+  { cwd: root, encoding: 'utf8' }
+);
+if (!built.stdout.trim())
+  throw new Error(`dist was not built with EDITORIAL_PUBLIC_ORIGIN=http://127.0.0.1:${port}`);
+
 // 1. The fixture through the ForgeCMS Local API (libSQL), dumped to SQL for D1.
 run(process.execPath, ['--experimental-strip-types', 'scripts/seed.ts'], {
   ...process.env,

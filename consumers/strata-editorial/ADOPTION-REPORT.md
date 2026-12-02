@@ -1,5 +1,45 @@
 # Strata real-consumer adoption report: ForgeCMS editorial desk
 
+> **2026-12-02 — RC adoption update (spec 109).** The history below describes the pre-RC baseline (Strata 0.2.2 /
+> 0.12.1 / 0.17.0) and is preserved unchanged; it is REHEARSAL evidence from that baseline and is not re-labelled
+> as RC evidence. This section is what changed.
+>
+> **Implemented and verified LOCALLY (not hosted, not deployed):** the consumer now resolves
+> `@strata-sc/{core,analog,server-components}` to the published `1.0.0-rc.0` from the npm registry
+> (integrities `sha512-bWVi…tFEMA==`, `sha512-Ngcm…7LFw==`, `sha512-WuZY…TyyHA==`, equal to the upstream
+> candidate; no `link:`/`file:`/`workspace:`), on the RC framework tuple (Angular 22.2.7, Analog 2.9.7 / router
+> 2.8.1, Nitro 2.13.6, H3 1.15.11, Vite 8.3.8, TS 6.0.3, Wrangler 4.161.0, Playwright 1.65.0; one Angular only) and
+> ForgeCMS `1.1.0`. `pnpm verify:tuple` prints `RC TUPLE: 1.0.0-rc.0` and now fails on a pre-RC tuple.
+>
+> - **S-1 resolved in the consumer.** `registerControllers(..., { publicOrigin })` from `EDITORIAL_PUBLIC_ORIGIN`
+>   (validated at plugin init; a malformed value stops the deployment). `csrfGuard` calls ForgeCMS `assertCsrfSafe`
+>   with `request.url` and refuses every mutation when no trusted origin is configured. Native H3 routes use the same
+>   origin (their CSRF URL and `Secure` cookie flag no longer trust `Host`/`X-Forwarded-Proto`). Cloudflare embeds
+>   the origin at BUILD time (`nitro.replace`); the build refuses to run without it. Pinned by regression tests.
+> - **S-2 resolved.** The factory-required `registerControllers` overload; no cast, no optional constructor.
+> - **Usable application.** Added: protected workspace (`/workspace`, search/filter), typed-form editor
+>   (`/workspace/new`, `/workspace/:id`: validation, focus, input kept on failed save, unsaved-change guard),
+>   create / edit / delete endpoints on `EditorialController` (thin; the service delegates to the Local API with
+>   `overrideAccess: false`), delete only for admins (ForgeCMS's delete rule) with an explicit confirmation step.
+>   No schema or role change; editors gained no privilege (author and status are never taken from a client body).
+> - **Local results on this branch:** unit 26/26 · `qualify:leaks` 6/6 (incl. positive control) · `qualify:node`
+>   44/44 (RSS 148→153→154 MB, SIGTERM exit 0 in 12 ms) · Chromium on Node 12/12 (new: full lifecycle, axe
+>   WCAG 2 A/AA on workspace, editor, preview and public article, CSRF/viewer refusals, 360 px no-overflow) ·
+>   `qualify:upgrade` 12/12 · local workerd + local D1: `qualify:workerd` 35/35, Chromium 12/12.
+> - **Official admin (`@forge-cms/admin@1.1.0`).** Its peers (Angular ^21.2||^22, cdk, forms, Volt `^1.0.1` → 1.3.3,
+>   lumen-icons `^0.2||^0.3` → 0.3.1, Babel ^7.28||^8) RESOLVE against the exact tuple (lockfile-only probe in a
+>   scratch copy; the consumer's lockfile is untouched). **It was NOT mounted at `/studio`:** that is unattempted
+>   work (not an incompatibility). The app-owned workspace covers the lifecycle meanwhile. Next step: mount under
+>   `/studio` with document navigation across the Server Component boundary.
+> - **NOT done in this development:** deployment of any kind; a real observation; hosted CI on the adopted
+>   revision; the Node-vs-Server-Component performance comparison; password-hash/throttle/revocation wiring beyond
+>   the 1.1 package defaults (the app uses the published adapter as it ships); structured operational diagnostics
+>   beyond the existing class-name-only error log; the actual deployed migration/rollback.
+> - **Findings this cycle:** F-1 (D, ForgeCMS docs): `assertCsrfSafe` only guards requests carrying the real
+>   `forge_session` cookie, so a test must use that name. F-2 (C, upstream): `pnpm` strict-peer reports an
+>   `@emnapi` mismatch under `@angular/build`'s wasm optional binding (pre-existing; unrelated to Strata/ForgeCMS).
+>   Strata behaved as its RC documentation states in every probe; no Strata defect was found.
+
 **Date:** 2026-11-07 · **Spec:** [102](../../docs/specs/102-strata-rc-real-consumer-adoption.md) ·
 **Branch:** `feat/strata-rc-real-consumer-adoption` (from ForgeCMS `main` `a57c494`)
 

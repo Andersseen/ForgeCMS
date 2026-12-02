@@ -29,7 +29,42 @@ export interface PostView {
   readonly updatedAt: string;
   /** Whether the CALLER may change this post's status (decided by ForgeCMS's update access rule). */
   readonly canChangeStatus: boolean;
+  /** Whether the CALLER may delete it (ForgeCMS's delete rule: admins). UI hint only; the server re-checks. */
+  readonly canDelete: boolean;
 }
+
+/** The editable fields. Author and status are NEVER taken from the client (author = session; status = its own route). */
+export interface PostInput {
+  readonly title?: unknown;
+  readonly slug?: unknown;
+  readonly summary?: unknown;
+  readonly text?: unknown;
+}
+
+/** A post as the editor form needs it: the public projection plus the plain-text body. */
+export interface EditablePost extends PostView {
+  readonly text: string;
+}
+
+export type SaveResult =
+  | { readonly kind: 'saved'; readonly post: EditablePost }
+  | { readonly kind: 'unauthenticated' }
+  | { readonly kind: 'forbidden' }
+  | { readonly kind: 'not-found' }
+  | { readonly kind: 'invalid'; readonly errors: Readonly<Record<string, string>> };
+
+export type DeleteResult =
+  | { readonly kind: 'deleted' }
+  | { readonly kind: 'unauthenticated' }
+  | { readonly kind: 'forbidden' }
+  | { readonly kind: 'not-found' };
+
+export interface WorkspaceQuery {
+  readonly q?: string;
+  readonly status?: 'draft' | 'published' | 'all';
+}
+
+const LIMITS = { title: 200, slug: 120, summary: 500, text: 50_000 } as const;
 
 export interface PostSummary {
   readonly slug: string;
@@ -150,6 +185,103 @@ export class EditorialService {
     }
   }
 
+  /**
+   * The editorial workspace: every post THIS caller may read (ForgeCMS's read rule: own drafts + published for
+   * editors, everything for admins), filtered by an optional title search and status.
+   */
+  async listWorkspace(editor: Editor | null, query: WorkspaceQuery = {}): Promise<PostView[]> {
+    if (!editor) return [];
+    const result = await this.runtime.find({
+      collection: 'posts',
+      user: toCmsUser(editor),
+      overrideAccess: false,
+      status: 'all',
+      sort: 'updated_at',
+      order: 'desc',
+      limit: 100
+    });
+    const needle = (query.q ?? '').trim().toLowerCase().slice(0, 100);
+    const views = await Promise.all(
+      result.docs.map((doc) => this.toView(doc as Record<string, unknown>, editor))
+    );
+    return views.filter(
+      (post) =>
+        (query.status === undefined || query.status === 'all' || post.status === query.status) &&
+        (needle === '' ||
+          post.title.toLowerCase().includes(needle) ||
+          post.summary.toLowerCase().includes(needle))
+    );
+  }
+
+  /** One post for the editor form (title, slug, summary, plain text), only if the caller may update it. */
+  async readForEdit(id: string, editor: Editor | null): Promise<EditablePost | null> {
+    const post = await this.readById(id, editor);
+    if (!post || !post.canChangeStatus) return null;
+    return { ...post, text: post.paragraphs.join('\n\n') };
+  }
+
+  /** New posts are ALWAYS drafts authored by the session user; ForgeCMS's `create` rule decides who may. */
+  async createDraft(input: PostInput, editor: Editor | null): Promise<SaveResult> {
+    if (!editor) return { kind: 'unauthenticated' };
+    const checked = validateInput(input, true);
+    if (!checked.ok) return { kind: 'invalid', errors: checked.errors };
+    try {
+      const doc = await this.runtime.create({
+        collection: 'posts',
+        data: { ...checked.data, author: editor.id, _status: 'draft' },
+        user: toCmsUser(editor),
+        overrideAccess: false
+      });
+      return { kind: 'saved', post: await this.toEditable(doc as Record<string, unknown>, editor) };
+    } catch (error) {
+      return mapWriteError(error);
+    }
+  }
+
+  /** Edits content only. The publication status keeps its value; `author` cannot be reassigned here. */
+  async updatePost(id: string, input: PostInput, editor: Editor | null): Promise<SaveResult> {
+    if (!editor) return { kind: 'unauthenticated' };
+    const checked = validateInput(input, false);
+    if (!checked.ok) return { kind: 'invalid', errors: checked.errors };
+    if (!(await this.readById(id, editor))) return { kind: 'not-found' };
+    try {
+      const doc = await this.runtime.update({
+        collection: 'posts',
+        id,
+        data: checked.data,
+        user: toCmsUser(editor),
+        overrideAccess: false
+      });
+      return { kind: 'saved', post: await this.toEditable(doc as Record<string, unknown>, editor) };
+    } catch (error) {
+      return mapWriteError(error);
+    }
+  }
+
+  /** Delete is ForgeCMS's `delete` rule (admins). A caller who can see the post but not delete it gets `forbidden`. */
+  async deletePost(id: string, editor: Editor | null): Promise<DeleteResult> {
+    if (!editor) return { kind: 'unauthenticated' };
+    if (!(await this.readById(id, editor))) return { kind: 'not-found' };
+    try {
+      await this.runtime.delete({
+        collection: 'posts',
+        id,
+        user: toCmsUser(editor),
+        overrideAccess: false
+      });
+      return { kind: 'deleted' };
+    } catch (error) {
+      if (isForgeError(error) && error.status === 403) return { kind: 'forbidden' };
+      if (isForgeError(error) && error.status === 404) return { kind: 'not-found' };
+      throw error;
+    }
+  }
+
+  private async toEditable(record: Record<string, unknown>, editor: Editor): Promise<EditablePost> {
+    const view = await this.toView(record, editor);
+    return { ...view, text: view.paragraphs.join('\n\n') };
+  }
+
   private async toView(record: Record<string, unknown>, editor: Editor | null): Promise<PostView> {
     const authorId = typeof record['author'] === 'string' ? record['author'] : null;
     return {
@@ -163,7 +295,8 @@ export class EditorialService {
       updatedAt: String(record['updatedAt'] ?? ''),
       canChangeStatus:
         editor !== null &&
-        (editor.role === 'admin' || (editor.role === 'editor' && authorId === editor.id))
+        (editor.role === 'admin' || (editor.role === 'editor' && authorId === editor.id)),
+      canDelete: editor?.role === 'admin'
     };
   }
 
@@ -200,4 +333,60 @@ function toParagraphs(body: unknown): string[] {
   const text = (node: RichTextNode): string =>
     typeof node.text === 'string' ? node.text : (node.children ?? []).map(text).join('');
   return (body as RichTextNode[]).map(text).filter((paragraph) => paragraph.trim() !== '');
+}
+
+function mapWriteError(error: unknown): SaveResult {
+  if (isForgeError(error)) {
+    if (error.status === 403) return { kind: 'forbidden' };
+    if (error.status === 404) return { kind: 'not-found' };
+    // Unique slug, or a field the schema refused: a safe, field-level message (never the raw error text).
+    if (error.status === 400 || error.status === 409 || error.status === 422) {
+      return {
+        kind: 'invalid',
+        errors: { form: 'The post could not be saved. Check the fields.' }
+      };
+    }
+  }
+  throw error;
+}
+
+type Checked =
+  | { ok: true; data: Record<string, unknown> }
+  | { ok: false; errors: Record<string, string> };
+
+/** Strict, bounded input checking. Unknown keys never reach the Local API (the caller built `PostInput` itself). */
+function validateInput(input: PostInput, creating: boolean): Checked {
+  const errors: Record<string, string> = {};
+  const data: Record<string, unknown> = {};
+  const str = (value: unknown, max: number, field: string): string | undefined => {
+    if (value === undefined) return undefined;
+    if (typeof value !== 'string') {
+      errors[field] = 'Must be text.';
+      return undefined;
+    }
+    if (value.length > max) errors[field] = `Must be at most ${max} characters.`;
+    return value;
+  };
+  const title = str(input.title, LIMITS.title, 'title');
+  if (title !== undefined) {
+    if (title.trim() === '') errors['title'] = 'Title is required.';
+    else data['title'] = title.trim();
+  } else if (creating) errors['title'] = 'Title is required.';
+  const slug = str(input.slug, LIMITS.slug, 'slug');
+  if (slug !== undefined && slug.trim() !== '') {
+    if (!SLUG.test(slug.trim()))
+      errors['slug'] = 'Use lowercase letters, digits and single hyphens.';
+    else data['slug'] = slug.trim();
+  }
+  const summary = str(input.summary, LIMITS.summary, 'summary');
+  if (summary !== undefined) data['summary'] = summary.trim();
+  const text = str(input.text, LIMITS.text, 'text');
+  if (text !== undefined) {
+    data['body'] = text
+      .split(/\n{2,}/)
+      .map((paragraph) => paragraph.trim())
+      .filter((paragraph) => paragraph !== '')
+      .map((paragraph) => ({ type: 'paragraph', children: [{ type: 'text', text: paragraph }] }));
+  }
+  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, data };
 }
