@@ -1,12 +1,13 @@
 import '@strata-sc/server-components/server-only';
 
-import { UsersCollectionAuthAdapter } from '@forge-cms/auth';
+import { PASSWORD_HASHING_PRESETS, UsersCollectionAuthAdapter } from '@forge-cms/auth';
 import { D1DatabaseAdapter } from '@forge-cms/cloudflare';
 import type { D1Database } from '@forge-cms/cloudflare';
 import { InMemoryDatabaseAdapter, LibSqlDatabaseAdapter } from '@forge-cms/db';
-import { ForgeCmsRuntime } from '@forge-cms/runtime';
+import { DatabaseAuthThrottle, ForgeCmsRuntime } from '@forge-cms/runtime';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
 
+import { configuredPublicOrigin } from '../../server/lib/public-origin';
 import { collections } from './collections';
 
 export interface EditorialEnv {
@@ -16,6 +17,8 @@ export interface EditorialEnv {
   DATABASE_URL?: string;
   /** Session signing secret, at least 32 bytes. Required outside `vite` dev. */
   AUTH_SECRET?: string;
+  /** `true` only behind a reverse proxy that OVERWRITES X-Forwarded-For (deployment-owned, see deploy/). */
+  EDITORIAL_TRUST_PROXY?: string;
 }
 
 export type EditorialRuntime = ForgeCmsRuntime<EditorialEnv>;
@@ -55,6 +58,56 @@ const RUNTIME_KEY = Symbol.for('forge-strata-editorial.runtime');
 type RuntimeStore = { promise?: Promise<EditorialRuntime> };
 const store = ((globalThis as Record<symbol, unknown>)[RUNTIME_KEY] ??= {}) as RuntimeStore;
 
+/**
+ * Password work factor per deployment profile (ForgeCMS 1.1, spec 105), chosen explicitly:
+ *  - portable Node: the `node` preset, 600 000 PBKDF2-HMAC-SHA-256 iterations (OWASP), ≈ 45 ms per login.
+ *    Hashes are written in the v2 format; a rollback BELOW @forge-cms/auth 1.1 could not verify them (this
+ *    application never ran on 1.0 in production, so there is nothing to roll back to).
+ *  - Cloudflare Workers: the `workers` preset, 100 000 (the 1.0 value; hashes stay in the legacy format and
+ *    remain readable by 1.0). Higher counts risk the Workers CPU limit; raise only after measuring on the
+ *    deployed plan.
+ *  - development: the 1.0 default, so local runs and tests stay fast.
+ * Hashes record their own iterations, so moving an account database between profiles keeps every login working:
+ * a Node hash verified on Workers costs 6× the CPU, so never import a Node database into a Workers profile
+ * without re-measuring.
+ */
+export function passwordHashingFor(profile: ProfileName) {
+  return profile === 'portable' ? PASSWORD_HASHING_PRESETS.node : PASSWORD_HASHING_PRESETS.workers;
+}
+
+/**
+ * Refuses an unsafe or incomplete PRODUCTION configuration at startup (names only, never values). Development
+ * (the Vite dev server) is exempt. The trusted public origin must be https unless it is a loopback host.
+ */
+export function assertProductionConfig(
+  env: EditorialEnv,
+  profile: ProfileName,
+  publicOrigin: string | undefined
+): void {
+  if (profile === 'development') return;
+  const secret = env.AUTH_SECRET ?? '';
+  if (new TextEncoder().encode(secret).byteLength < 32) {
+    throw new Error('AUTH_SECRET is missing or shorter than 32 bytes.');
+  }
+  if (publicOrigin === undefined) {
+    throw new Error('EDITORIAL_PUBLIC_ORIGIN is required: cookie-authenticated writes need a trusted origin.');
+  }
+  const { protocol, hostname } = new URL(publicOrigin);
+  const loopback = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+  if (protocol !== 'https:' && !loopback) {
+    throw new Error('EDITORIAL_PUBLIC_ORIGIN must be https (http is accepted for loopback only).');
+  }
+}
+
+const throttles = new WeakMap<object, DatabaseAuthThrottle>();
+
+/** The durable (database-backed) login/signup throttle of this runtime's database. */
+export function throttleFor(runtime: EditorialRuntime): DatabaseAuthThrottle {
+  const throttle = throttles.get(runtime);
+  if (!throttle) throw new Error('Runtime was not built by getEditorialRuntime.');
+  return throttle;
+}
+
 export function getEditorialRuntime(env: EditorialEnv): Promise<EditorialRuntime> {
   store.promise ??= buildRuntime(env).catch((error: unknown) => {
     // A failed start (bad profile, unreachable database) must not poison the isolate forever.
@@ -86,7 +139,11 @@ async function buildRuntime(env: EditorialEnv): Promise<EditorialRuntime> {
         ? new LibSqlDatabaseAdapter(env.DATABASE_URL ?? '')
         : new InMemoryDatabaseAdapter();
 
-  const auth = new UsersCollectionAuthAdapter({ devMode: development }).init({
+  assertProductionConfig(env, profile, configuredPublicOrigin());
+  const auth = new UsersCollectionAuthAdapter({
+    devMode: development,
+    passwordHashing: passwordHashingFor(profile)
+  }).init({
     ...env,
     userDatabase: database
   });
@@ -97,6 +154,11 @@ async function buildRuntime(env: EditorialEnv): Promise<EditorialRuntime> {
   });
   runtime.init();
   await runtime.syncSchema();
+  // Durable, application-owned attempt counters in the SAME database (hashed keys, no email or address stored).
+  const throttle = new DatabaseAuthThrottle({ database });
+  await throttle.syncSchema();
+  throttles.set(runtime, throttle);
+  void throttle.prune().catch(() => undefined);
   return runtime;
 }
 
@@ -107,5 +169,7 @@ export function nodeEnv(): EditorialEnv {
     ?.env;
   if (source?.['DATABASE_URL'] !== undefined) env.DATABASE_URL = source['DATABASE_URL'];
   if (source?.['AUTH_SECRET'] !== undefined) env.AUTH_SECRET = source['AUTH_SECRET'];
+  if (source?.['EDITORIAL_TRUST_PROXY'] !== undefined)
+    env.EDITORIAL_TRUST_PROXY = source['EDITORIAL_TRUST_PROXY'];
   return env;
 }

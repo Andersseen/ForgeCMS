@@ -72,7 +72,8 @@ export const csrfGuard: StrataAnalogGuard = ({ request }) => {
   try {
     // `request.url` carries exactly `publicOrigin` (the registration option). Without a configured trusted
     // origin the transport origin is NOT deployment identity, so a mutation is refused outright.
-    if (configuredPublicOrigin() === undefined) return { allow: false, status: 403 };
+    const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+    if (mutating && configuredPublicOrigin() === undefined) return { allow: false, status: 403 };
     assertCsrfSafe(new Request(request.url, { method: request.method, headers: request.headers }));
     return { allow: true };
   } catch {

@@ -351,6 +351,41 @@ try {
   };
   evidence['harnessRssDeltaBytes'] = process.memoryUsage().rss - rssBefore;
 
+  // --- Session cookie attributes and sign-out everywhere (HTTP-level, both targets) -------------
+  {
+    const response = await fetch(`${base}/api/account/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: base },
+      body: JSON.stringify({ email: EDITORS.vic.email, password: EDITORS.vic.password })
+    });
+    const setCookie = response.headers.get('set-cookie') ?? '';
+    check(
+      'session cookie: HttpOnly, SameSite=Lax, Path=/, bounded Max-Age',
+      /HttpOnly/i.test(setCookie) &&
+        /SameSite=Lax/i.test(setCookie) &&
+        /Path=\//.test(setCookie) &&
+        /Max-Age=\d+/.test(setCookie),
+      setCookie.replace(/forge_session=[^;]+/, 'forge_session=<redacted>')
+    );
+    const v1 = setCookie.split(';')[0] ?? '';
+    const v2 = await login(base, 'vic');
+    const everywhere = await post(`${base}/api/account/logout-everywhere`, {}, { cookie: v1, origin: base });
+    check('sign out everywhere → 204', everywhere.status === 204, String(everywhere.status));
+    check(
+      'sign out everywhere ends the user’s OTHER session too (no per-session revocation exists)',
+      (await get(`${base}/api/account/me`, v1)).status === 401 &&
+        (await get(`${base}/api/account/me`, v2)).status === 401
+    );
+    check(
+      'sign out everywhere does not touch other users',
+      (await get(`${base}/api/account/me`, ben)).status === 200
+    );
+    check(
+      'cross-site sign out everywhere → 403',
+      (await post(`${base}/api/account/logout-everywhere`, {}, { cookie: ben, origin: 'https://evil.example' })).status === 403
+    );
+  }
+
   if (child === undefined) throw new SkipProcessSections();
 
   // --- Server memory: steady state after a burst (observation, not a budget) ----------------------
@@ -435,6 +470,125 @@ try {
     noProfileHealth.status === 503 && noProfileApi.status === 500
   );
   await stopServer(noProfile.child);
+
+  // --- Throttle, trusted-proxy handling and unsafe configuration (Node only, own databases) -----
+  {
+    const throttleDb = `file:${join(work, 'throttle.db')}`;
+    seed(throttleDb);
+    const attempt = (b: string, headers: Record<string, string> = {}, password = 'wrong-password-123') =>
+      fetch(`${b}/api/account/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: b, ...headers },
+        body: JSON.stringify({ email: EDITORS.ana.email, password })
+      });
+    const guarded = await startServer(PORT + 3, { DATABASE_URL: throttleDb, AUTH_SECRET: SECRET });
+    const gb = `http://127.0.0.1:${PORT + 3}`;
+    const codes: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      // A client-supplied X-Forwarded-For rotates every attempt; without a trusted proxy it must change nothing.
+      codes.push((await attempt(gb, { 'x-forwarded-for': `198.51.100.${i + 1}` })).status);
+    }
+    check(
+      'login throttle: wrong passwords are refused with 429 after the per-client budget; spoofed X-Forwarded-For does not reset it',
+      codes.slice(0, 10).every((c) => c === 401) && codes.slice(10).every((c) => c === 429),
+      codes.join(',')
+    );
+    const retry = await attempt(gb, {}, EDITORS.ana.password);
+    check(
+      'throttled even with the CORRECT password, with Retry-After, and the session cookie is not issued',
+      retry.status === 429 && Number(retry.headers.get('retry-after')) > 0 && !retry.headers.get('set-cookie')
+    );
+    await stopServer(guarded.child);
+
+    const throttleDb2 = `file:${join(work, 'throttle2.db')}`;
+    seed(throttleDb2);
+    const proxied = await startServer(PORT + 4, {
+      DATABASE_URL: throttleDb2,
+      AUTH_SECRET: SECRET,
+      EDITORIAL_TRUST_PROXY: 'true'
+    });
+    const pb = `http://127.0.0.1:${PORT + 4}`;
+    for (let i = 0; i < 10; i++) await attempt(pb, { 'x-forwarded-for': '203.0.113.7' });
+    const sameClient = await attempt(pb, { 'x-forwarded-for': '203.0.113.7' });
+    const otherClient = await attempt(pb, { 'x-forwarded-for': '203.0.113.8' });
+    check(
+      'trusted proxy (EDITORIAL_TRUST_PROXY=true): the budget is per forwarded client, not shared',
+      sameClient.status === 429 && otherClient.status === 401,
+      `${sameClient.status}/${otherClient.status}`
+    );
+    await stopServer(proxied.child);
+
+    const unsafe: [string, Record<string, string>][] = [
+      ['no trusted public origin', { EDITORIAL_PUBLIC_ORIGIN: '' }],
+      ['a plain-http non-loopback public origin', { EDITORIAL_PUBLIC_ORIGIN: 'http://editorial.example' }],
+      ['a short AUTH_SECRET', { AUTH_SECRET: 'short' }]
+    ];
+    let slot = 5;
+    for (const [label, override] of unsafe) {
+      const server = await startServer(PORT + slot++, {
+        DATABASE_URL: databaseUrl,
+        AUTH_SECRET: SECRET,
+        ...override
+      });
+      const root = `http://127.0.0.1:${PORT + slot - 1}`;
+      const apiResponse = await get(`${root}/api/editorial/posts`);
+      const body = await apiResponse.text();
+      check(
+        `production refuses to serve with ${label}`,
+        apiResponse.status >= 500 && !body.includes(SECRET) && !server.log.join('').includes(SECRET),
+        String(apiResponse.status)
+      );
+      await stopServer(server.child);
+    }
+    // A malformed origin stops the deployment at plugin initialization: the process never serves.
+    let malformedServed = true;
+    try {
+      const bad = await startServer(PORT + slot++, {
+        DATABASE_URL: databaseUrl,
+        AUTH_SECRET: SECRET,
+        EDITORIAL_PUBLIC_ORIGIN: 'not a url'
+      });
+      await stopServer(bad.child);
+    } catch {
+      malformedServed = false;
+    }
+    check('a malformed public origin stops the process at startup (never serves)', !malformedServed);
+    // An https public origin makes the cookie Secure.
+    const secureDb = `file:${join(work, 'secure.db')}`;
+    seed(secureDb);
+    const secure = await startServer(PORT + slot, {
+      DATABASE_URL: secureDb,
+      AUTH_SECRET: SECRET,
+      EDITORIAL_PUBLIC_ORIGIN: 'https://editorial.example'
+    });
+    const secureLogin = await fetch(`http://127.0.0.1:${PORT + slot}/api/account/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://editorial.example', 'x-forwarded-proto': 'http' },
+      body: JSON.stringify({ email: EDITORS.vic.email, password: EDITORS.vic.password })
+    });
+    check(
+      'https public origin → Secure session cookie (X-Forwarded-Proto is not consulted)',
+      secureLogin.status === 200 && /;\s*Secure/i.test(secureLogin.headers.get('set-cookie') ?? ''),
+      String(secureLogin.status)
+    );
+    // The transport origin is NOT trusted: with a different trusted origin configured, a cookie-authenticated write
+    // carrying the loopback Origin is refused before the service; the trusted Origin passes the CSRF stage.
+    const secureCookie = (secureLogin.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const writeWith = (origin: string) =>
+      fetch(`http://127.0.0.1:${PORT + slot}/api/editorial/posts/does-not-exist/status`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie: secureCookie, origin },
+        body: JSON.stringify({ status: 'published' })
+      });
+    const viaTransport = await writeWith(`http://127.0.0.1:${PORT + slot}`);
+    const viaTrusted = await writeWith('https://editorial.example');
+    check(
+      'trusted origin only: the transport Origin is refused (403); the configured one reaches the service (not 403)',
+      viaTransport.status === 403 && viaTrusted.status !== 403,
+      `${viaTransport.status}/${viaTrusted.status}`
+    );
+    await stopServer(secure.child);
+  }
 } catch (error) {
   if (!(error instanceof SkipProcessSections)) throw error;
   console.log('(external target: process-level sections skipped)');
