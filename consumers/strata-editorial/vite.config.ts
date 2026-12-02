@@ -1,4 +1,5 @@
 import analog from '@analogjs/platform';
+import { angularLinker } from '@forge-cms/admin/vite';
 import { strataServerComponents } from '@strata-sc/server-components/vite';
 import { createRequire } from 'node:module';
 import { defineConfig } from 'vite';
@@ -60,6 +61,8 @@ export default defineConfig(() => ({
   resolve: { mainFields: ['module'] },
   ssr: { noExternal: ['tslib'] },
   plugins: [
+    // The published admin is partially compiled: the Angular linker (Babel) must run for it. Before Strata and Analog.
+    angularLinker(),
     strataServerComponents({
       root: import.meta.dirname,
       sourceDir: 'src/app',

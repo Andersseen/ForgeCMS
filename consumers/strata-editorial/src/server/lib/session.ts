@@ -27,7 +27,7 @@ export const secureCookies = (_event: H3Event) =>
  * routed path and query. Without a configured origin it is a placeholder no browser can match, so
  * cookie-authenticated mutations fail closed (never `Host`, never `X-Forwarded-*`).
  */
-function trustedRequestUrl(event: H3Event): URL {
+export function trustedRequestUrl(event: H3Event): URL {
   const target = new URL(event.path ?? '/', 'http://placeholder.invalid');
   return new URL(
     `${target.pathname}${target.search}`,
@@ -44,17 +44,20 @@ function headersOf(event: H3Event): Headers {
 }
 
 /** A Web Request for ForgeCMS's handlers. Bodies over the bound answer `null` (the route returns 413). */
-export async function webRequest(event: H3Event): Promise<Request | null> {
+export async function webRequest(
+  event: H3Event,
+  maxBytes: number = MAX_AUTH_BODY_BYTES
+): Promise<Request | null> {
   const headers = headersOf(event);
   const url = trustedRequestUrl(event);
   if (event.method === 'GET' || event.method === 'HEAD') {
     return new Request(url, { method: event.method, headers });
   }
   const declared = Number(headers.get('content-length') ?? '0');
-  if (Number.isFinite(declared) && declared > MAX_AUTH_BODY_BYTES) return null;
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
   const raw = await readRawBody(event, false);
   const body = raw ? new Uint8Array(raw) : new Uint8Array();
-  if (body.byteLength > MAX_AUTH_BODY_BYTES) return null;
+  if (body.byteLength > maxBytes) return null;
   return new Request(url, { method: event.method, headers, body });
 }
 
