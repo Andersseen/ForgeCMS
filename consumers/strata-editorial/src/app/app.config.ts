@@ -10,6 +10,29 @@ import { provideVoltTheme } from '@voltui/components';
 
 import { studioRoutes } from './studio/studio.routes';
 
+/** At most a few validated observations per page go to the narrow, same-origin diagnostics endpoint. */
+let reported = 0;
+function reportHydration(observation: StrataHydrationObservation): void {
+  if (reported++ >= 10 || typeof fetch !== 'function') return;
+  const { hostSelector, outcome, buildMismatch, recoveryOutcome, failureCategory } = observation;
+  void fetch('/api/diagnostics/hydration', {
+    method: 'POST',
+    keepalive: true,
+    credentials: 'omit',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      hostSelector,
+      outcome,
+      buildMismatch,
+      recoveryOutcome,
+      failureCategory,
+      discoveredBoundaries: observation.discoveredBoundaries,
+      committedBoundaries: observation.committedBoundaries,
+      elapsedMs: observation.elapsedMs
+    })
+  }).catch(() => undefined);
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     // File routes (`src/app/pages`) plus the official ForgeCMS admin at /studio (extra route, spec 109 path C).
@@ -29,6 +52,7 @@ export const appConfig: ApplicationConfig = {
     provideStrataHydrationObserver((observation: StrataHydrationObservation) => {
       const sink = globalThis as { __editorialHydration?: StrataHydrationObservation[] };
       (sink.__editorialHydration ??= []).push(observation);
+      reportHydration(observation);
     })
   ]
 };

@@ -417,6 +417,58 @@ try {
     )
   );
 
+  // --- Structured diagnostics (Node only: asserts on the real server's own log) ------------------
+  const hydrationUrl = `${base}/api/diagnostics/hydration`;
+  const goodObservation = {
+    hostSelector: 'review-status-island',
+    outcome: 'committed',
+    buildMismatch: false,
+    discoveredBoundaries: 1,
+    committedBoundaries: 1,
+    elapsedMs: 4
+  };
+  check(
+    'hydration endpoint: trusted-origin observation → 204',
+    (await post(hydrationUrl, goodObservation, { origin: base, 'x-request-id': 'hydration-probe-0001' })).status === 204
+  );
+  check(
+    'hydration endpoint: foreign Origin → 403, no Origin → 403',
+    (await post(hydrationUrl, goodObservation, { origin: 'https://evil.example' })).status === 403 &&
+      (await post(hydrationUrl, goodObservation, {})).status === 403
+  );
+  check(
+    'hydration endpoint: bad outcome → 400; oversize → 413; GET → not served',
+    (await post(hydrationUrl, { ...goodObservation, outcome: 'owned' }, { origin: base })).status === 400 &&
+      (await post(hydrationUrl, { ...goodObservation, pad: 'x'.repeat(2000) }, { origin: base })).status === 413 &&
+      (await get(hydrationUrl)).status !== 200
+  );
+  const wrong = await post(`${base}/api/account/login`, { email: EDITORS.ben.email, password: 'wrong-password-123' }, { origin: base });
+  check('a failed login answers 401 (and is logged as auth.failure without identity)', wrong.status === 401, String(wrong.status));
+  // Hostile free text in every field must not reach the log.
+  await post(
+    hydrationUrl,
+    {
+      ...goodObservation,
+      hostSelector: `evil-${CANARIES.anaDraft}`,
+      failureCategory: CANARIES.authSecret,
+      recoveryOutcome: EDITORS.ana.email
+    },
+    { origin: base, 'x-request-id': 'hostile"}{"event":"injected-line"}' }
+  );
+  const echoed = (await get(`${base}/api/health`, undefined, { 'x-request-id': 'forged\"id' })).headers.get('x-request-id') ?? '';
+  check(
+    'a hostile x-request-id is replaced by a generated one (log-injection / header safety)',
+    /^[A-Za-z0-9-]{8,64}$/.test(echoed) && !echoed.includes('forged'),
+    echoed
+  );
+  const flood: number[] = [];
+  for (let i = 0; i < 130; i++) flood.push((await post(hydrationUrl, goodObservation, { origin: base })).status);
+  check(
+    'hydration endpoint: a process-wide budget (120/min) answers 429 beyond it, never more log lines than the budget',
+    flood.includes(429) && flood.filter((c) => c === 204).length <= 120,
+    `204×${flood.filter((c) => c === 204).length} 429×${flood.filter((c) => c === 429).length}`
+  );
+
   const stop = await stopServer(child);
   check(
     'graceful shutdown on SIGTERM',
@@ -424,6 +476,37 @@ try {
     `${Math.round(stop.ms)} ms, code ${stop.code}`
   );
   evidence['shutdownMs'] = Math.round(stop.ms);
+
+  {
+    const text = log.join('');
+    const events = text
+      .split('\n')
+      .filter((line) => line.startsWith('{'))
+      .flatMap((line) => {
+        try {
+          return [JSON.parse(line) as Record<string, unknown>];
+        } catch {
+          return [];
+        }
+      });
+    const types = new Set(events.map((e) => e['event']));
+    check(
+      'diagnostics: startup, requests, auth failure, authorization refusal, hydration, db health and shutdown are logged',
+      ['app.start', 'request.complete', 'auth.failure', 'authz.refusal', 'hydration', 'db.health', 'app.shutdown'].every((t) => types.has(t)),
+      [...types].join(',')
+    );
+    check(
+      'diagnostics: every event has ts, event, build; request events carry outcome and duration',
+      events.every((e) => typeof e['ts'] === 'string' && typeof e['event'] === 'string' && typeof e['build'] === 'string') &&
+        events.filter((e) => e['event'] === 'request.complete').every((e) => typeof e['outcome'] === 'string' && typeof e['durationMs'] === 'number')
+    );
+    const privateStrings = [SECRET, EDITORS.ana.email, EDITORS.ana.password, EDITORS.ben.email, CANARIES.anaDraft, CANARIES.benDraft, 'forge_session', 'evil-DRAFT', 'injected-line', databaseUrl, 'Bearer '];
+    const leaked = privateStrings.filter((value) => text.includes(value));
+    check('diagnostics: no secret, email, cookie, draft canary, hostile input or database path in any log line', leaked.length === 0, leaked.join(','));
+    const hostile = events.filter((e) => e['event'] === 'hydration').every((e) => ['review-status-island', 'post-document', 'reading-size-island', undefined].includes(e['host'] as string | undefined));
+    check('diagnostics: browser-supplied hydration fields are reduced to closed vocabularies', hostile);
+    evidence['diagnosticEventCounts'] = Object.fromEntries([...types].map((t) => [String(t), events.filter((e) => e['event'] === t).length]));
+  }
 
   // --- Unexpected failure and recovery ----------------------------------------------------------
   const missingDir = join(work, 'not-yet');
