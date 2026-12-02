@@ -42,6 +42,8 @@ async function startServer(
       PORT: String(port),
       HOST: '127.0.0.1',
       NODE_ENV: 'production',
+      // The trusted public origin the deployment declares (spec 110). `null`-valued omission is a negative control.
+      EDITORIAL_PUBLIC_ORIGIN: `http://127.0.0.1:${port}`,
       ...env
     },
     stdio: ['ignore', 'pipe', 'pipe']

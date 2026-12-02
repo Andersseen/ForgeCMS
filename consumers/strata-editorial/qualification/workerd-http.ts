@@ -2,7 +2,8 @@
 // against it. Usage (after `pnpm build:cloudflare`): node --experimental-strip-types qualification/workerd-http.ts
 import { spawn } from 'node:child_process';
 
-const PORT = '4630';
+// Same port as the e2e: the Cloudflare build embeds ONE trusted public origin (http://127.0.0.1:4610).
+const PORT = '4610';
 const root = new URL('..', import.meta.url).pathname;
 const server = spawn(process.execPath, ['--experimental-strip-types', 'e2e/serve-workerd.ts'], {
   cwd: root,

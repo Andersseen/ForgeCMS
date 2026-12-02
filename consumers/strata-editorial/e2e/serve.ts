@@ -21,7 +21,8 @@ const server = spawn(process.execPath, ['dist/analog/server/index.mjs'], {
     ...env,
     PORT: process.env['E2E_PORT'] ?? '4610',
     HOST: '127.0.0.1',
-    NODE_ENV: 'production'
+    NODE_ENV: 'production',
+    EDITORIAL_PUBLIC_ORIGIN: `http://127.0.0.1:${process.env['E2E_PORT'] ?? '4610'}`
   },
   stdio: 'inherit'
 });

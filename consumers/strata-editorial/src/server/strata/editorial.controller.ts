@@ -7,7 +7,7 @@ import type {
 import { assertCsrfSafe } from '@forge-cms/runtime';
 
 import type { EditorialService } from '../../app/cms/editorial.service';
-import { originRequest } from './request-env';
+import { configuredPublicOrigin } from '../lib/public-origin';
 
 /**
  * ForgeCMS's public envelope, unchanged: item `{ data }`, list `{ data, meta }`, error `{ error }`.
@@ -32,7 +32,10 @@ const notFound = () => envelope({ error: 'Not found' }, 404);
 /** Cross-site mutations riding on the session cookie are refused before the controller exists. */
 export const csrfGuard: StrataAnalogGuard = ({ request }) => {
   try {
-    assertCsrfSafe(originRequest(request));
+    // `request.url` carries exactly `publicOrigin` (the registration option). Without a configured trusted
+    // origin the transport origin is NOT deployment identity, so a mutation is refused outright.
+    if (configuredPublicOrigin() === undefined) return { allow: false, status: 403 };
+    assertCsrfSafe(new Request(request.url, { method: request.method, headers: request.headers }));
     return { allow: true };
   } catch {
     return { allow: false, status: 403 };
@@ -62,18 +65,7 @@ export const safeErrors: StrataAnalogInterceptor = async (_context, next) => {
  */
 @Controller('/api/editorial')
 export class EditorialController {
-  private readonly editorial: EditorialService;
-
-  /**
-   * The dependency is required in practice: only the registered `controllerFactory` constructs this class.
-   * Strata types controllers as `new () => object` (finding S-2), so the parameter is optional in the
-   * signature and a construction without it fails closed instead of serving without a service.
-   */
-  constructor(editorial?: EditorialService) {
-    if (!editorial)
-      throw new Error('EditorialController is constructed only by its controllerFactory.');
-    this.editorial = editorial;
-  }
+  constructor(private readonly editorial: EditorialService) {}
 
   @Get('/posts')
   async list() {
