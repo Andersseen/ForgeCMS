@@ -19,7 +19,8 @@ export const runtimeFor = (event: H3Event) => getEditorialRuntime(envOf(event));
  * `Secure` cookies follow the TRUSTED public origin's scheme, never `X-Forwarded-Proto`. An https public
  * origin therefore always yields `Secure` cookies, even if a proxy forgets to forward the scheme.
  */
-export const secureCookies = (_event: H3Event) => configuredPublicOrigin()?.startsWith('https:') === true;
+export const secureCookies = (_event: H3Event) =>
+  configuredPublicOrigin()?.startsWith('https:') === true;
 
 /**
  * The request URL ForgeCMS's CSRF policy compares `Origin` with: the trusted public origin plus the actual
@@ -28,7 +29,10 @@ export const secureCookies = (_event: H3Event) => configuredPublicOrigin()?.star
  */
 function trustedRequestUrl(event: H3Event): URL {
   const target = new URL(event.path ?? '/', 'http://placeholder.invalid');
-  return new URL(`${target.pathname}${target.search}`, configuredPublicOrigin() ?? UNTRUSTED_ORIGIN);
+  return new URL(
+    `${target.pathname}${target.search}`,
+    configuredPublicOrigin() ?? UNTRUSTED_ORIGIN
+  );
 }
 
 function headersOf(event: H3Event): Headers {

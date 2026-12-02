@@ -74,17 +74,25 @@ describe('trusted public origin configuration', () => {
     expect(parseOrigin('http://127.0.0.1:4610')).toBe('http://127.0.0.1:4610');
   });
 
-  it.each(['', 'editorial.example', 'ftp://x.example', 'https://x.example/path', 'https://u:p@x.example', 'https://x.example/?q=1'])(
-    'rejects %j at the initialization boundary',
-    (bad) => {
-      expect(() => parseOrigin(bad)).toThrow();
-    }
-  );
+  it.each([
+    '',
+    'editorial.example',
+    'ftp://x.example',
+    'https://x.example/path',
+    'https://u:p@x.example',
+    'https://x.example/?q=1'
+  ])('rejects %j at the initialization boundary', (bad) => {
+    expect(() => parseOrigin(bad)).toThrow();
+  });
 
   it('is undefined when unset and throws when set but malformed', () => {
     expect(configuredPublicOrigin({ process: { env: {} } })).toBeUndefined();
-    expect(configuredPublicOrigin({ process: { env: { EDITORIAL_PUBLIC_ORIGIN: 'https://a.example' } } })).toBe('https://a.example');
-    expect(() => configuredPublicOrigin({ process: { env: { EDITORIAL_PUBLIC_ORIGIN: 'nope' } } })).toThrow();
+    expect(
+      configuredPublicOrigin({ process: { env: { EDITORIAL_PUBLIC_ORIGIN: 'https://a.example' } } })
+    ).toBe('https://a.example');
+    expect(() =>
+      configuredPublicOrigin({ process: { env: { EDITORIAL_PUBLIC_ORIGIN: 'nope' } } })
+    ).toThrow();
   });
 });
 
@@ -101,15 +109,27 @@ describe('csrfGuard (ForgeCMS assertCsrfSafe against the trusted origin)', () =>
   it('fails closed when no trusted origin is configured', async () => {
     vi.stubEnv('EDITORIAL_PUBLIC_ORIGIN', '');
     // process.env is read live by configuredPublicOrigin(); an empty value means unset.
-    expect(await run({ cookie: `${SESSION_COOKIE_NAME}=x`, origin: 'https://editorial.example' })).toMatchObject({ allow: false, status: 403 });
+    expect(
+      await run({ cookie: `${SESSION_COOKIE_NAME}=x`, origin: 'https://editorial.example' })
+    ).toMatchObject({ allow: false, status: 403 });
     vi.unstubAllEnvs();
   });
 
   it('allows the same origin, refuses cross-origin and Origin-less cookie mutations', async () => {
     vi.stubEnv('EDITORIAL_PUBLIC_ORIGIN', 'https://editorial.example');
-    expect(await run({ cookie: `${SESSION_COOKIE_NAME}=x`, origin: 'https://editorial.example' })).toMatchObject({ allow: true });
-    expect(await run({ cookie: `${SESSION_COOKIE_NAME}=x`, origin: 'https://evil.example' })).toMatchObject({ allow: false, status: 403 });
-    expect(await run({ cookie: `${SESSION_COOKIE_NAME}=x`, origin: 'https://evil.example', 'x-forwarded-host': 'editorial.example' })).toMatchObject({ allow: false });
+    expect(
+      await run({ cookie: `${SESSION_COOKIE_NAME}=x`, origin: 'https://editorial.example' })
+    ).toMatchObject({ allow: true });
+    expect(
+      await run({ cookie: `${SESSION_COOKIE_NAME}=x`, origin: 'https://evil.example' })
+    ).toMatchObject({ allow: false, status: 403 });
+    expect(
+      await run({
+        cookie: `${SESSION_COOKIE_NAME}=x`,
+        origin: 'https://evil.example',
+        'x-forwarded-host': 'editorial.example'
+      })
+    ).toMatchObject({ allow: false });
     expect(await run({ cookie: `${SESSION_COOKIE_NAME}=x` })).toMatchObject({ allow: false });
     vi.unstubAllEnvs();
   });

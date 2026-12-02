@@ -1,0 +1,27 @@
+# /etc/systemd/system/forge-editorial.service. Layout: /opt/forge-editorial/releases/<id>/ (immutable, from
+# `pnpm build`) with /opt/forge-editorial/current -> releases/<id>. Retain the previous release for rollback.
+[Unit]
+Description=ForgeCMS editorial (Strata) on Nitro node-server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=forge-editorial
+Group=forge-editorial
+WorkingDirectory=/opt/forge-editorial/current
+EnvironmentFile=/etc/forge-editorial/app.env
+ExecStart=/usr/bin/node /opt/forge-editorial/current/server/index.mjs
+Restart=on-failure
+RestartSec=2
+# Graceful restart: Nitro handles SIGTERM (qualified: exits 0 in ~12 ms with no in-flight loss).
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/forge-editorial
+
+[Install]
+WantedBy=multi-user.target

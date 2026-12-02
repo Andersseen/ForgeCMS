@@ -1,5 +1,23 @@
 # Evidence for Strata maintainers: ForgeCMS editorial consumer
 
+> **2026-12-02 evidence status for the GA proofs (honest ledger; nothing here is PASS).**
+>
+> | Proof                | Available today                                                                                         | Still required                                                                                 |
+> | -------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+> | consumer-adoption    | branch `feat/strata-editorial-production-adoption` (PR open, unmerged)                                  | maintainer merge; the merge SHA = adopted revision                                             |
+> | consumer-lockfile    | `consumers/strata-editorial/pnpm-lock.yaml` on the branch: three Strata integrities equal npm/candidate | the same on `main` after merge                                                                 |
+> | consumer-ci          | local run of every suite                                                                                | hosted `strata-editorial.yml` push run on the adopted `main` SHA, all steps green              |
+> | consumer-deployment  | deploy files in `deploy/`; NO deployment                                                                | a real GitHub Deployment, environment `production`, adopted SHA, success, HTTPS URL (see note) |
+> | consumer-observation | plan + checklist in `OPERATIONAL-OBSERVATION.md`; status NOT RUN                                        | ≥ 14 days real use, ≥ 7 on persistent Node, agreed objectives met, maintainer acceptance       |
+> | consumer-rollback    | `strata-editorial-rollback.yml` (workflow_dispatch) = `rehearsal` classification only                   | a real deployed A→B→A tied to the adopted SHA                                                  |
+>
+> Mismatch for a maintainer decision: the repository's `production*` environment policy is written for the public
+> website and demos (spec 108). Whether the isolated editorial host may use the `production` environment name
+> without overwriting those records is undecided. No GitHub Deployment record was created or faked.
+>
+> Strata RC findings: none new. S-1 and S-2 are confirmed resolved on `1.0.0-rc.0` by executable pins in
+> `tests/strata-findings.test.ts`. Reproductions of the earlier pre-RC behaviour remain in the report history.
+
 For citation by a future, separately authorized Strata PR. **This file edits nothing in Strata** and closes no Strata
 criterion. Full context: [ADOPTION-REPORT.md](ADOPTION-REPORT.md).
 

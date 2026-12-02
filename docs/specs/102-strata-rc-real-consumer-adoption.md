@@ -1,6 +1,6 @@
 # 102 — Adopt the Strata RC in an independent ForgeCMS editorial consumer
 
-- **Status:** in-progress
+- **Status:** superseded for the RC tuple by [109](109-strata-editorial-production-adoption.md) (history below kept as written)
 - **Author:** agent draft (implementation explicitly requested by the maintainer, 2026-11-07)
 - **Date:** 2026-11-07
 - **Branch:** `feat/strata-rc-real-consumer-adoption`

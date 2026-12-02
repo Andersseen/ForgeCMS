@@ -35,7 +35,9 @@ export function parseOrigin(value: unknown): string {
 
 function embedded(): string | undefined {
   try {
-    return typeof __EDITORIAL_PUBLIC_ORIGIN__ === 'string' ? __EDITORIAL_PUBLIC_ORIGIN__ : undefined;
+    return typeof __EDITORIAL_PUBLIC_ORIGIN__ === 'string'
+      ? __EDITORIAL_PUBLIC_ORIGIN__
+      : undefined;
   } catch {
     return undefined;
   }

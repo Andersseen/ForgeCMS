@@ -46,7 +46,9 @@ const cloudflare = process.env['BUILD_PRESET'] === 'cloudflare-pages';
 if (cloudflare && !process.env['EDITORIAL_PUBLIC_ORIGIN']) {
   // Pages has no process environment at plugin init, so the trusted origin is a BUILD constant. Refuse to
   // produce a build whose cookie-authenticated mutations could never pass the CSRF check.
-  throw new Error('Cloudflare build requires EDITORIAL_PUBLIC_ORIGIN (e.g. https://editorial.example).');
+  throw new Error(
+    'Cloudflare build requires EDITORIAL_PUBLIC_ORIGIN (e.g. https://editorial.example).'
+  );
 }
 
 export default defineConfig(() => ({
@@ -69,15 +71,16 @@ export default defineConfig(() => ({
       prerender: { routes: [] },
       // Node (default `node-server`): libSQL is a native client, kept external and traced with its binding.
       // Cloudflare Pages (`BUILD_PRESET=cloudflare-pages`): everything is bundled into the Worker; D1 is used.
-      nitro:
-        cloudflare
-          ? {
-              // Pages has no process environment at plugin init: the trusted public origin is a build constant.
-              replace: {
-                __EDITORIAL_PUBLIC_ORIGIN__: JSON.stringify(process.env['EDITORIAL_PUBLIC_ORIGIN'] ?? '')
-              }
+      nitro: cloudflare
+        ? {
+            // Pages has no process environment at plugin init: the trusted public origin is a build constant.
+            replace: {
+              __EDITORIAL_PUBLIC_ORIGIN__: JSON.stringify(
+                process.env['EDITORIAL_PUBLIC_ORIGIN'] ?? ''
+              )
             }
-          : { externals: { external: ['@libsql/client'], traceInclude: libsqlNativeBindings() } }
+          }
+        : { externals: { external: ['@libsql/client'], traceInclude: libsqlNativeBindings() } }
     })
   ]
 }));

@@ -1,0 +1,47 @@
+name: Strata editorial migration and rollback
+
+# Consumer-owned, manually dispatched. It runs the A -> B -> retained-A REHEARSAL (qualify:upgrade) on the exact
+# revision it is dispatched on and records the result as classification `rehearsal`. It does NOT deploy and never
+# labels a rehearsal as an actual deployment. An actual deployed rollback is recorded by the maintainer in
+# consumers/strata-editorial/STRATA-EVIDENCE.md with the real deployment identifiers.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: consumers/strata-editorial
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+          cache-dependency-path: consumers/strata-editorial/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/verify-strata-tuple.mjs
+      - run: pnpm build
+        env:
+          EDITORIAL_BUILD_ID: ci-${{ github.sha }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm qualify:upgrade
+      - name: Record the classification
+        run: |
+          printf '{"classification":"rehearsal","deployed":false,"sha":"%s","run":"%s"}\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" | tee qualification/artifacts/rollback-classification.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strata-editorial-rollback-rehearsal
+          path: consumers/strata-editorial/qualification/artifacts/

@@ -1,4 +1,4 @@
-import { Controller, Get, Post } from '@strata-sc/core';
+import { Controller, Delete, Get, Post, Put } from '@strata-sc/core';
 import type {
   StrataAnalogGuard,
   StrataAnalogInterceptor,
@@ -6,7 +6,12 @@ import type {
 } from '@strata-sc/analog';
 import { assertCsrfSafe } from '@forge-cms/runtime';
 
-import type { EditorialService } from '../../app/cms/editorial.service';
+import type {
+  DeleteResult,
+  EditorialService,
+  PostInput,
+  SaveResult
+} from '../../app/cms/editorial.service';
 import { configuredPublicOrigin } from '../lib/public-origin';
 
 /**
@@ -28,6 +33,39 @@ function envelope(
 }
 
 const notFound = () => envelope({ error: 'Not found' }, 404);
+
+/** One mapping of the service's typed outcomes to ForgeCMS's error envelope. Never a raw exception text. */
+function failure(kind: Exclude<SaveResult['kind'] | DeleteResult['kind'], 'saved' | 'deleted'>) {
+  switch (kind) {
+    case 'unauthenticated':
+      return envelope({ error: 'Unauthorized' }, 401);
+    case 'forbidden':
+      return envelope({ error: 'Forbidden' }, 403);
+    case 'not-found':
+      return notFound();
+    case 'invalid':
+      return envelope({ error: 'Invalid post' }, 400);
+  }
+}
+
+/** Only the four editable fields are lifted from a body; anything else (author, _status, id) is dropped here. */
+function toInput(body: unknown): PostInput | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const { title, slug, summary, text } = body as Record<string, unknown>;
+  return {
+    ...(title !== undefined && { title }),
+    ...(slug !== undefined && { slug }),
+    ...(summary !== undefined && { summary }),
+    ...(text !== undefined && { text })
+  };
+}
+
+const saved = (result: SaveResult, status = 200): Response =>
+  result.kind === 'saved'
+    ? envelope({ data: result.post }, status)
+    : result.kind === 'invalid'
+      ? envelope({ error: 'Invalid post', details: result.errors }, 400)
+      : failure(result.kind);
 
 /** Cross-site mutations riding on the session cookie are refused before the controller exists. */
 export const csrfGuard: StrataAnalogGuard = ({ request }) => {
@@ -106,5 +144,56 @@ export class EditorialController {
       case 'not-found':
         return notFound();
     }
+  }
+
+  /** The caller's workspace: every post ForgeCMS lets them read, with optional `q` and `status` filters. */
+  @Get('/workspace')
+  async workspace(request: StrataAnalogRequest) {
+    const editor = await this.editorial.resolveEditor(request.headers);
+    if (!editor) return envelope({ error: 'Unauthorized' }, 401);
+    const q = request.query['q'];
+    const status = request.query['status'];
+    const docs = await this.editorial.listWorkspace(editor, {
+      ...(typeof q === 'string' && { q }),
+      ...((status === 'draft' || status === 'published') && { status })
+    });
+    return envelope({ data: docs, meta: { total: docs.length } });
+  }
+
+  /** The editor form's source: only for posts the caller may update. */
+  @Get('/posts/:id/edit')
+  async readForEdit(request: StrataAnalogRequest) {
+    const editor = await this.editorial.resolveEditor(request.headers);
+    if (!editor) return envelope({ error: 'Unauthorized' }, 401);
+    const post = await this.editorial.readForEdit(request.params['id'] ?? '', editor);
+    return post ? envelope({ data: post }) : notFound();
+  }
+
+  @Post('/posts')
+  async create(request: StrataAnalogRequest) {
+    const editor = await this.editorial.resolveEditor(request.headers);
+    if (!editor) return envelope({ error: 'Unauthorized' }, 401);
+    const input = toInput(await request.readJson().catch(() => null));
+    if (!input) return envelope({ error: 'Invalid JSON body' }, 400);
+    return saved(await this.editorial.createDraft(input, editor), 201);
+  }
+
+  @Put('/posts/:id')
+  async update(request: StrataAnalogRequest) {
+    const editor = await this.editorial.resolveEditor(request.headers);
+    if (!editor) return envelope({ error: 'Unauthorized' }, 401);
+    const input = toInput(await request.readJson().catch(() => null));
+    if (!input) return envelope({ error: 'Invalid JSON body' }, 400);
+    return saved(await this.editorial.updatePost(request.params['id'] ?? '', input, editor));
+  }
+
+  @Delete('/posts/:id')
+  async remove(request: StrataAnalogRequest) {
+    const editor = await this.editorial.resolveEditor(request.headers);
+    if (!editor) return envelope({ error: 'Unauthorized' }, 401);
+    const result = await this.editorial.deletePost(request.params['id'] ?? '', editor);
+    return result.kind === 'deleted'
+      ? new Response(null, { status: 204, headers: PRIVATE })
+      : failure(result.kind);
   }
 }

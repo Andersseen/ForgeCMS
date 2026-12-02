@@ -1,6 +1,6 @@
 name: Strata editorial consumer
 
-# Qualification of the independent ForgeCMS + Strata consumer (spec 102, consumers/strata-editorial).
+# Qualification of the independent ForgeCMS + Strata consumer (specs 102, 110: consumers/strata-editorial).
 # Isolated from the monorepo build: its own lockfile, Angular 22 / Vite 8 toolchain. Runs only when the consumer
 # changes. No deploy, no secrets, nothing remote: Node production + local workerd + Chromium on the runner.
 
@@ -50,13 +50,9 @@ jobs:
       - name: Install (frozen, isolated lockfile)
         run: pnpm install --frozen-lockfile
 
-      - name: Classify the installed Strata tuple (0 = published RC, 2 = pre-RC rehearsal)
-        run: |
-          set +e
-          node scripts/verify-strata-tuple.mjs
-          code=$?
-          if [ "$code" -eq 2 ]; then echo "::warning::Strata tuple is the pre-RC baseline: evidence is REHEARSAL ONLY"; exit 0; fi
-          exit $code
+      - name: Verify the installed tuple is the published Strata RC (exit 0 only)
+        # The adoption gate: a pre-RC (exit 2) or mixed tuple FAILS this job; it is never downgraded to a warning.
+        run: node scripts/verify-strata-tuple.mjs
 
       - name: Typecheck
         run: pnpm typecheck
@@ -88,6 +84,8 @@ jobs:
         run: pnpm build:cloudflare
         env:
           EDITORIAL_BUILD_ID: ci-cf-${{ github.sha }}
+          # The Pages build embeds its trusted public origin; the local workerd run is served from exactly it.
+          EDITORIAL_PUBLIC_ORIGIN: http://127.0.0.1:4610
 
       - name: Chromium e2e (local workerd + local D1)
         run: pnpm e2e:workerd
