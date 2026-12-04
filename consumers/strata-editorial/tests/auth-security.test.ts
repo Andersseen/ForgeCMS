@@ -8,7 +8,7 @@ import {
   handleMe
 } from '@forge-cms/runtime';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { collections } from '../src/app/cms/collections';
 import {
@@ -206,6 +206,67 @@ describe('durable login throttle (published DatabaseAuthThrottle)', () => {
     expect(dump).not.toContain('203.0.113.50');
     expect(rows.length).toBeGreaterThan(0);
     expect(await w.throttle.prune()).toBe(0); // nothing is expired yet
+  });
+});
+
+describe('login throttle boundaries (spec 110, F-01)', () => {
+  const tight = {
+    loginClient: { limit: 100, windowSeconds: 60 },
+    loginAccount: { limit: 2, windowSeconds: 60 }
+  };
+
+  it('performs no password verification once refused, for known and unknown accounts alike', async () => {
+    const w = await build({ limits: tight });
+    const verify = vi.spyOn(w.auth, 'login');
+    const attempt = (email: string) =>
+      handleLogin(
+        {
+          env: { AUTH_SECRET: SECRET },
+          request: post('/api/account/login', { email, password: 'wrong-password-123' })
+        },
+        { runtime: w.runtime, throttle: w.throttle.forClient('192.0.2.9') }
+      );
+    for (const email of [EDITORS.ana.email, 'nobody@editorial.test']) {
+      expect((await attempt(email)).status).toBe(401);
+      expect((await attempt(email)).status).toBe(401);
+      verify.mockClear();
+      const refused = await attempt(email);
+      expect(refused.status).toBe(429);
+      expect(await refused.json()).toMatchObject({ error: { code: 'RATE_LIMITED' } });
+      expect(verify).not.toHaveBeenCalled();
+    }
+  });
+
+  it('admits again after the window and keeps counting across a rebuilt limiter', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      const w = await build({ limits: tight });
+      await login(w, 'ana', '192.0.2.1', 'wrong-password-123');
+      await login(w, 'ana', '192.0.2.1', 'wrong-password-123');
+      // A new instance over the same database: a restarted process or a second one.
+      const restarted = {
+        ...w,
+        throttle: new DatabaseAuthThrottle({ database: w.database, limits: tight })
+      };
+      expect((await login(restarted, 'ana', '192.0.2.1')).status).toBe(429);
+      vi.setSystemTime(new Date('2026-01-01T00:01:01.000Z'));
+      expect((await login(restarted, 'ana', '192.0.2.1')).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('fails closed when the counter store is unavailable', async () => {
+    const w = await build();
+    const verify = vi.spyOn(w.auth, 'login');
+    for (const method of ['findById', 'findMany', 'create', 'updateIf', 'atomicWrite'] as const) {
+      vi.spyOn(w.database, method).mockRejectedValue(new Error('database down'));
+    }
+    const response = await login(w, 'ana');
+    expect(response.status).toBe(500);
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(verify).not.toHaveBeenCalled();
   });
 });
 

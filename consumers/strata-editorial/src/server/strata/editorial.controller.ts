@@ -35,8 +35,16 @@ function envelope(
 
 const notFound = () => envelope({ error: 'Not found' }, 404);
 
+const conflict = (code: string, error: string, details?: Readonly<Record<string, string>>) =>
+  envelope({ error, code, ...(details && { details }) }, 409);
+
 /** One mapping of the service's typed outcomes to ForgeCMS's error envelope. Never a raw exception text. */
-function failure(kind: Exclude<SaveResult['kind'] | DeleteResult['kind'], 'saved' | 'deleted'>) {
+function failure(
+  kind: Exclude<
+    SaveResult['kind'] | DeleteResult['kind'],
+    'saved' | 'deleted' | 'stale' | 'duplicate'
+  >
+) {
   switch (kind) {
     case 'unauthenticated':
       return envelope({ error: 'Unauthorized' }, 401);
@@ -49,24 +57,41 @@ function failure(kind: Exclude<SaveResult['kind'] | DeleteResult['kind'], 'saved
   }
 }
 
-/** Only the four editable fields are lifted from a body; anything else (author, _status, id) is dropped here. */
+/** Only the four editable fields and the revision are lifted from a body; anything else (author, _status, id) is dropped here. */
 function toInput(body: unknown): PostInput | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
-  const { title, slug, summary, text } = body as Record<string, unknown>;
+  const { title, slug, summary, text, revision } = body as Record<string, unknown>;
   return {
     ...(title !== undefined && { title }),
     ...(slug !== undefined && { slug }),
     ...(summary !== undefined && { summary }),
-    ...(text !== undefined && { text })
+    ...(text !== undefined && { text }),
+    ...(revision !== undefined && { revision })
   };
 }
 
-const saved = (result: SaveResult, status = 200): Response =>
-  result.kind === 'saved'
-    ? envelope({ data: result.post }, status)
-    : result.kind === 'invalid'
-      ? envelope({ error: 'Invalid post', details: result.errors }, 400)
-      : failure(result.kind);
+function saved(result: SaveResult, status = 200): Response {
+  switch (result.kind) {
+    case 'saved':
+      return envelope({ data: result.post }, status);
+    case 'invalid':
+      return envelope({ error: 'Invalid post', details: result.errors }, 400);
+    case 'duplicate':
+      return conflict('UNIQUE_CONSTRAINT', 'Conflicting post', result.errors);
+    case 'stale':
+      return conflict('CONCURRENT_MODIFICATION', 'The post changed since you opened it');
+    default:
+      return failure(result.kind);
+  }
+}
+
+/** `undefined` when absent, `null` when it is not a plain non-negative integer. */
+const integerParam = (value: unknown): number | undefined | null =>
+  value === undefined
+    ? undefined
+    : typeof value === 'string' && /^[0-9]{1,7}$/.test(value)
+      ? Number(value)
+      : null;
 
 /** Cross-site mutations riding on the session cookie are refused before the controller exists. */
 export const csrfGuard: StrataAnalogGuard = ({ request }) => {
@@ -152,18 +177,31 @@ export class EditorialController {
     }
   }
 
-  /** The caller's workspace: every post ForgeCMS lets them read, with optional `q` and `status` filters. */
+  /** One page of the caller's workspace: optional `q`, `status`, `limit` (1..100) and `offset`. */
   @Get('/workspace')
   async workspace(request: StrataAnalogRequest) {
     const editor = await this.editorial.resolveEditor(request.headers);
     if (!editor) return envelope({ error: 'Unauthorized' }, 401);
     const q = request.query['q'];
     const status = request.query['status'];
-    const docs = await this.editorial.listWorkspace(editor, {
+    const limit = integerParam(request.query['limit']);
+    const offset = integerParam(request.query['offset']);
+    if (limit === null || offset === null) return envelope({ error: 'Invalid pagination' }, 400);
+    const page = await this.editorial.listWorkspace(editor, {
       ...(typeof q === 'string' && { q }),
-      ...((status === 'draft' || status === 'published') && { status })
+      ...((status === 'draft' || status === 'published') && { status }),
+      ...(limit !== undefined && { limit }),
+      ...(offset !== undefined && { offset })
     });
-    return envelope({ data: docs, meta: { total: docs.length } });
+    return envelope({
+      data: page.posts,
+      meta: {
+        total: page.total,
+        limit: page.limit,
+        offset: page.offset,
+        hasNextPage: page.offset + page.posts.length < page.total
+      }
+    });
   }
 
   /** The editor form's source: only for posts the caller may update. */

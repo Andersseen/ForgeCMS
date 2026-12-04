@@ -351,6 +351,50 @@ try {
   };
   evidence['harnessRssDeltaBytes'] = process.memoryUsage().rss - rssBefore;
 
+  // --- Stale edits and pagination over HTTP (both targets) --------------------------------------
+  {
+    const send = (method: string, path: string, body: unknown, cookie: string) =>
+      fetch(`${base}${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', cookie, origin: base },
+        body: JSON.stringify(body)
+      });
+    const created = await send('POST', '/api/editorial/posts', { title: 'Conflict probe' }, ana);
+    const draft = ((await created.json()) as { data: { id: string; updatedAt: string } }).data;
+    const path = `/api/editorial/posts/${draft.id}`;
+    const results = await Promise.all(
+      ['one', 'two', 'three', 'four'].map((title) =>
+        send('PUT', path, { title, revision: draft.updatedAt }, ana)
+      )
+    );
+    const statuses = results.map((r) => r.status).sort();
+    check(
+      'stale edit: of four concurrent saves of one revision exactly one commits, three get 409',
+      statuses.join(',') === '200,409,409,409',
+      statuses.join(',')
+    );
+    const refused = results.find((r) => r.status === 409);
+    const refusal = (await refused?.json()) as { code?: string } | undefined;
+    check(
+      'a stale save is reported as CONCURRENT_MODIFICATION',
+      refusal?.code === 'CONCURRENT_MODIFICATION',
+      JSON.stringify(refusal)
+    );
+    const pageResponse = await get(`${base}/api/editorial/workspace?limit=1&offset=1`, ada);
+    const page = (await pageResponse.json()) as {
+      data: unknown[];
+      meta: { total: number; limit: number; offset: number; hasNextPage: boolean };
+    };
+    check(
+      'workspace pagination: one row, true total, next page announced',
+      page.data.length === 1 && page.meta.total > 2 && page.meta.hasNextPage,
+      JSON.stringify(page.meta)
+    );
+    const bad = await get(`${base}/api/editorial/workspace?limit=abc`, ada);
+    check('workspace refuses a non-numeric page size (400)', bad.status === 400);
+    await send('DELETE', path, undefined, ada);
+  }
+
   // --- Session cookie attributes and sign-out everywhere (HTTP-level, both targets) -------------
   {
     const response = await fetch(`${base}/api/account/login`, {
@@ -659,6 +703,17 @@ try {
         !retry.headers.get('set-cookie')
     );
     await stopServer(guarded.child);
+    const restarted = await startServer(PORT + 3, {
+      DATABASE_URL: throttleDb,
+      AUTH_SECRET: SECRET
+    });
+    const afterRestart = await attempt(gb, {}, EDITORS.ana.password);
+    check(
+      'throttle counters survive a restart (persisted in the application database)',
+      afterRestart.status === 429,
+      String(afterRestart.status)
+    );
+    await stopServer(restarted.child);
 
     const throttleDb2 = `file:${join(work, 'throttle2.db')}`;
     seed(throttleDb2);

@@ -35,6 +35,17 @@ import type { EditablePost } from './editorial-api';
           @if (formError()) {
             <p role="alert" data-form-error tabindex="-1" #summary>{{ formError() }}</p>
           }
+          @if (stale()) {
+            <div role="alert" data-conflict>
+              <p>
+                This post changed after you opened it, so your save was not applied. Your text is
+                still here: copy what you need before loading the latest version.
+              </p>
+              <button type="button" data-reload-latest (click)="reloadLatest()">
+                Discard my text and load the latest version
+              </button>
+            </div>
+          }
           <label for="title">Title</label>
           <input
             id="title"
@@ -87,13 +98,16 @@ export class PostEditor {
   protected readonly loadError = signal('');
   protected readonly formError = signal('');
   protected readonly errors = signal<Readonly<Record<string, string>>>({});
+  protected readonly stale = signal(false);
+  /** The `updatedAt` the current form content is based on. */
+  private revision = '';
 
   constructor() {
     afterNextRender(() => void this.load());
   }
 
   private async load(): Promise<void> {
-    const id = this.postId();
+    const id = this.currentId() ?? this.postId();
     if (!id) return;
     this.currentId.set(id);
     const result = await editorialApi.read(id);
@@ -106,7 +120,13 @@ export class PostEditor {
     this.fill(result.data);
   }
 
+  protected async reloadLatest(): Promise<void> {
+    this.stale.set(false);
+    await this.load();
+  }
+
   private fill(post: EditablePost): void {
+    this.revision = post.updatedAt;
     this.form.reset({ title: post.title, slug: post.slug, summary: post.summary, text: post.text });
   }
 
@@ -128,6 +148,7 @@ export class PostEditor {
     if (this.pending()) return; // one submit = one request
     this.errors.set({});
     this.formError.set('');
+    this.stale.set(false);
     if (this.form.controls.title.value.trim() === '') {
       this.errors.set({ title: 'Title is required.' });
       document.getElementById('title')?.focus();
@@ -137,7 +158,9 @@ export class PostEditor {
     this.message.set('');
     const fields = this.form.getRawValue();
     const id = this.currentId();
-    const result = id ? await editorialApi.update(id, fields) : await editorialApi.create(fields);
+    const result = id
+      ? await editorialApi.update(id, fields, this.revision)
+      : await editorialApi.create(fields);
     this.pending.set(false);
     if (result.ok) {
       this.form.markAsPristine();
@@ -151,6 +174,10 @@ export class PostEditor {
       return;
     }
     // Typed values stay in the form: nothing is reset on failure.
+    if (result.code === 'CONCURRENT_MODIFICATION') {
+      this.stale.set(true);
+      return;
+    }
     if (Object.keys(result.errors).length > 0) {
       this.errors.set(result.errors);
       const first = Object.keys(result.errors)[0];

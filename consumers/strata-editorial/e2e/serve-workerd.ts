@@ -66,11 +66,16 @@ const server = spawn(
     '127.0.0.1',
     '--binding',
     `AUTH_SECRET=${CANARIES.authSecret}`,
-    // Dozens of test sign-ins from one local address; the throttle itself is qualified in the Node matrix.
-    '--binding',
-    'EDITORIAL_LOGIN_CLIENT_LIMIT=1000',
-    '--binding',
-    'EDITORIAL_LOGIN_ACCOUNT_LIMIT=1000'
+    // Dozens of test sign-ins from one local address, so the budgets are raised. `E2E_DEFAULT_LIMITS=1`
+    // keeps the production defaults: the run that qualifies the throttle itself on D1.
+    ...(process.env['E2E_DEFAULT_LIMITS'] === '1'
+      ? []
+      : [
+          '--binding',
+          'EDITORIAL_LOGIN_CLIENT_LIMIT=1000',
+          '--binding',
+          'EDITORIAL_LOGIN_ACCOUNT_LIMIT=1000'
+        ])
   ],
   { cwd: root, stdio: 'inherit' }
 );

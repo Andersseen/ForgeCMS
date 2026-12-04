@@ -62,9 +62,14 @@ export const posts = defineCollection({
     },
     create: ({ user }) => isAdmin(user) || isEditor(user),
     update: ({ user }) => {
-      if (isAdmin(user)) return true;
-      if (isEditor(user) && user) return { author: { eq: user.id } };
-      return false;
+      const own =
+        isEditor(user) && user ? { author: { eq: user.id } } : isAdmin(user) ? true : false;
+      // A save from the editor names the revision it was based on (`EditorialService.updatePost`). ForgeCMS
+      // re-checks this rule inside the write, which makes the comparison atomic.
+      const revision = user?.metadata?.['editorialRevision'];
+      if (own === false || typeof revision !== 'string') return own;
+      const unchanged = { updated_at: { eq: revision } };
+      return own === true ? unchanged : { and: [own, unchanged] };
     },
     delete: ({ user }) => isAdmin(user)
   }
