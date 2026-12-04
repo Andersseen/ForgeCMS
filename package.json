@@ -27,7 +27,7 @@
   "packageManager": "pnpm@10.11.0",
   "engines": {
     "node": ">=22.0.0",
-    "pnpm": ">=10.0.0"
+    "pnpm": ">=10.11.0 <11"
   },
   "scripts": {
     "dev": "turbo run dev",
@@ -80,6 +80,7 @@
     "registry:consumers": "node scripts/registry/registry-consumers.mjs",
     "registry:compare": "node scripts/registry/artifact-compare.mjs",
     "check:api": "node scripts/check-public-api.mjs",
+    "audit:published": "node scripts/quality/dependency-audit.mjs",
     "check:api:update": "node scripts/check-public-api.mjs --update",
     "release:publish-unpublished": "node scripts/publish-unpublished.mjs",
     "release:github": "node scripts/create-github-release.mjs",

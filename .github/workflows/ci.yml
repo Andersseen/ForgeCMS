@@ -80,6 +80,11 @@ jobs:
       - name: Check public API surface
         run: pnpm check:api
 
+      # Spec 110: high/critical advisories in what the published packages actually install. Dev tooling and
+      # private apps are out of scope on purpose, so unrelated advisory noise cannot block a pull request.
+      - name: Audit published production dependencies
+        run: pnpm audit:published
+
       # Roadmap 0.12 / R04 (spec 091): the documentation can be trusted — every link and anchor resolves, the embedded
       # quickstart snippets equal the example sources, the reference covers all 15 public entry points, and no stale claim
       # is back. Offline and fast; the executable half (the quickstarts built from packed tarballs) runs in `certify`.
