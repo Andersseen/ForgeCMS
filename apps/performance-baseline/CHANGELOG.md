@@ -1,5 +1,18 @@
 # @forge-cms/performance-baseline
 
+## 0.0.8
+
+### Patch Changes
+
+- Updated dependencies [98fb90e]
+  - @forge-cms/runtime@1.2.0
+  - @forge-cms/core@1.2.0
+  - @forge-cms/db@1.2.0
+  - @forge-cms/auth@1.2.0
+  - @forge-cms/storage@1.2.0
+  - @forge-cms/angular@1.2.0
+  - @forge-cms/admin@1.2.0
+
 ## 0.0.7
 
 ### Patch Changes
