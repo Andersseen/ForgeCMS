@@ -1,27 +1,40 @@
 # Evidence for Strata maintainers: ForgeCMS editorial consumer
 
-> **2026-12-02 evidence status for the GA proofs (honest ledger; nothing here is PASS).**
->
-> | Proof                | Available today                                                                                         | Still required                                                                                 |
-> | -------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-> | consumer-adoption    | branch `feat/strata-editorial-production-adoption` (PR open, unmerged)                                  | maintainer merge; the merge SHA = adopted revision                                             |
-> | consumer-lockfile    | `consumers/strata-editorial/pnpm-lock.yaml` on the branch: three Strata integrities equal npm/candidate | the same on `main` after merge                                                                 |
-> | consumer-ci          | local run of every suite                                                                                | hosted `strata-editorial.yml` push run on the adopted `main` SHA, all steps green              |
-> | consumer-deployment  | deploy files in `deploy/`; NO deployment                                                                | a real GitHub Deployment, environment `production`, adopted SHA, success, HTTPS URL (see note) |
-> | consumer-observation | plan + checklist in `OPERATIONAL-OBSERVATION.md`; status NOT RUN                                        | ≥ 14 days real use, ≥ 7 on persistent Node, agreed objectives met, maintainer acceptance       |
-> | consumer-rollback    | `strata-editorial-rollback.yml` (workflow_dispatch) = `rehearsal` classification only                   | a real deployed A→B→A tied to the adopted SHA                                                  |
->
-> Mismatch for a maintainer decision: the repository's `production*` environment policy is written for the public
-> website and demos (spec 108). Whether the isolated editorial host may use the `production` environment name
-> without overwriting those records is undecided. No GitHub Deployment record was created or faked.
->
-> Strata RC findings: none new. S-1 and S-2 are confirmed resolved on `1.0.0-rc.0` by executable pins in
-> `tests/strata-findings.test.ts`. Reproductions of the earlier pre-RC behaviour remain in the report history.
+For citation by a future, separately authorized Strata PR. **This file edits nothing in Strata** and closes no Strata
+criterion. Only the section "Current evidence" is current; everything under "Historical baseline" is preserved as
+written and is not RC evidence.
+
+## Current evidence (2026-12-04)
+
+| Item                                                                           | State                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Strata packages                                                                | `@strata-sc/{core,analog,server-components}` `1.0.0-rc.0`, from npm                                                                                                                                        |
+| core integrity                                                                 | `sha512-bWViceY3fIFrUDPwAHJkIUTr/PfYAWzK3Qy1nzA3ihh1FGlXcxLcGbP5lGDd8A6O5TjVYsmG8KWN4M/9/tFEMA==`                                                                                                          |
+| analog integrity                                                               | `sha512-NgcmdxJTzuUY2UUNhXDo1hviRwQ/e6RllWClLfYA+pxgPIGPTd6dHf0PRNm+PROllfP+NU5h2XOO00ovUR7LFw==`                                                                                                          |
+| server-components integrity                                                    | `sha512-WuZYJsed9FWj7eB9QdsXvngtwMciOvw65IOb/fb+2C3bLRnzrMpzfW/PFZT2CzVgDAJoJCxFc0N2lk1z0TyyHA==`                                                                                                          |
+| Lockfile                                                                       | `consumers/strata-editorial/pnpm-lock.yaml` (no `link:`, `file:` or `workspace:`)                                                                                                                          |
+| Framework tuple                                                                | Angular 22.2.7, Analog 2.9.7 (router 2.8.1), Nitro 2.13.6, H3 1.15.11, Vite 8.3.8, TypeScript 6.0.3, Wrangler 4.161.0 (compat date 2026-09-21, no flags), Playwright 1.65.0, Node 22; `@forge-cms/*` 1.1.0 |
+| First adoption                                                                 | PR #130, merged to `main` as `067154e60521cf7fd82d87773e1b60183a2b2628`                                                                                                                                    |
+| Hosted CI on `067154e`                                                         | `Strata editorial consumer`, push run `46967782518`, success. Covers #130 only                                                                                                                             |
+| Production readiness (admin, auth, diagnostics, provisioning, release tooling) | local only until its own PR is merged; the adopted revision for GA proofs should then be that merge commit, with its own push run                                                                          |
+| Local qualification (2026-12-02)                                               | unit 55, leaks 7, Node 68, Chromium 15, upgrade 12, provisioning 10, release layout 21, local workerd + D1: HTTP 40 and Chromium 15                                                                        |
+| Deployment                                                                     | **NOT RUN**. No deployment to `production-editorial` exists                                                                                                                                                |
+| Deployed rollback (A → B → A)                                                  | **NOT RUN** (rehearsals only)                                                                                                                                                                              |
+| Observation (≥ 14 days, ≥ 7 on persistent Node)                                | **NOT RUN**                                                                                                                                                                                                |
+
+Strata's GA catalog (`tools/ga/lib/ga-catalog.ts`, read at Strata `d498162`) approves `Andersseen/ForgeCMS` with CI
+workflow `.github/workflows/strata-editorial.yml` and deployment environment **`production-editorial`**. The
+`production` deployments that GitHub records for ForgeCMS revisions belong to the website and demos and are not
+consumer evidence.
+
+Findings: none new on `1.0.0-rc.0`. S-1 and S-2 are resolved and pinned by `tests/strata-findings.test.ts`.
+
+## Historical baseline (2026-11-07, pre-RC tuple)
 
 For citation by a future, separately authorized Strata PR. **This file edits nothing in Strata** and closes no Strata
 criterion. Full context: [ADOPTION-REPORT.md](ADOPTION-REPORT.md).
 
-## Identification
+### Identification
 
 - Consumer: `Andersseen/ForgeCMS`, `consumers/strata-editorial`, branch `feat/strata-rc-real-consumer-adoption`
   (base `main` `a57c494`). Cite the merge commit once merged; until then, the PR head.
@@ -32,7 +45,7 @@ criterion. Full context: [ADOPTION-REPORT.md](ADOPTION-REPORT.md).
   Wrangler 4.135.0, Node 22, compatibility date 2026-09-21, no flags.
 - Consumer packages: published `@forge-cms/*` 1.0.0 server packages (no Angular dependency).
 
-## Evidence level per RC contract id (rehearsal on the RC0 baseline)
+### Evidence level per RC contract id (rehearsal on the RC0 baseline)
 
 | Id                   | Consumer evidence                                                                                         | Level                        |
 | -------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------- |
@@ -49,7 +62,7 @@ criterion. Full context: [ADOPTION-REPORT.md](ADOPTION-REPORT.md).
 | `SC-ROLLBACK`        | A → B → retained A on one database; sessions/data/schema preserved                                        | LOCAL A/B (not deployed)     |
 | Real application use | —                                                                                                         | **NOT RUN**                  |
 
-## Findings for separate Strata work
+### Findings for separate Strata work
 
 - **S-1** `StrataAnalogRequest.url` has a placeholder origin (`http://localhost`) on Node `node-server`; origin
   checks built on it refuse legitimate same-origin mutations. Minimal reproduction (published analog 0.12.1):
@@ -60,6 +73,6 @@ criterion. Full context: [ADOPTION-REPORT.md](ADOPTION-REPORT.md).
 - **R-1** (operational, informative): Nitro `node-server` cannot serve a previous release's hashed assets added after
   build. Strata's skew handling stays fail-safe in that case; seamless retention is a host/CDN responsibility.
 
-## Not claimed
+### Not claimed
 
 No RC qualification, no deployed endpoint, no operational adoption, no human acceptance, no GA criterion.

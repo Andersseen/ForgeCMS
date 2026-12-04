@@ -24,9 +24,20 @@ const timed = async (path, init) => {
   try {
     const response = await fetch(`${origin}${path}`, { redirect: 'manual', ...init });
     const text = await response.text();
-    return { status: response.status, ms: Math.round(performance.now() - started), headers: response.headers, text };
+    return {
+      status: response.status,
+      ms: Math.round(performance.now() - started),
+      headers: response.headers,
+      text
+    };
   } catch (error) {
-    return { status: 0, ms: Math.round(performance.now() - started), headers: new Headers(), text: '', error: error.name };
+    return {
+      status: 0,
+      ms: Math.round(performance.now() - started),
+      headers: new Headers(),
+      text: '',
+      error: error.name
+    };
   }
 };
 
@@ -45,7 +56,8 @@ const firstSlug = (() => {
   }
 })();
 const build = firstSlug
-  ? (/data-strata-build="([^"]{1,64})"/.exec((await timed(`/posts/${firstSlug}`)).text)?.[1] ?? null)
+  ? (/data-strata-build="([^"]{1,64})"/.exec((await timed(`/posts/${firstSlug}`)).text)?.[1] ??
+    null)
   : null;
 const listBody = (() => {
   try {
@@ -58,7 +70,10 @@ const listBody = (() => {
 const checks = {
   health: health.status === 200,
   homeServed: home.status === 200,
-  publishedListEnvelope: list.status === 200 && Array.isArray(listBody?.data) && typeof listBody?.meta?.total === 'number',
+  publishedListEnvelope:
+    list.status === 200 &&
+    Array.isArray(listBody?.data) &&
+    typeof listBody?.meta?.total === 'number',
   publishedListRevalidates: /no-cache|no-store/.test(list.headers.get('cache-control') ?? ''),
   protectedWorkspaceRefusesAnonymous: workspaceApi.status === 401,
   missingDocumentIs404: doc.status === 404,

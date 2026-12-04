@@ -38,7 +38,10 @@ for await (const line of createInterface({ input: process.stdin })) {
   }
 }
 durations.sort((a, b) => a - b);
-const pct = (p) => (durations.length ? durations[Math.min(durations.length - 1, Math.floor((p / 100) * durations.length))] : null);
+const pct = (p) =>
+  durations.length
+    ? durations[Math.min(durations.length - 1, Math.floor((p / 100) * durations.length))]
+    : null;
 console.log(
   JSON.stringify(
     {
@@ -49,7 +52,11 @@ console.log(
       requests,
       serverErrorRate: requests ? Number((serverErrors / requests).toFixed(4)) : null,
       latencyMs: { p50: pct(50), p95: pct(95), p99: pct(99) },
-      hydration: { observations: hydration, committedRate: hydration ? Number((committed / hydration).toFixed(4)) : null, buildMismatches: mismatches }
+      hydration: {
+        observations: hydration,
+        committedRate: hydration ? Number((committed / hydration).toFixed(4)) : null,
+        buildMismatches: mismatches
+      }
     },
     null,
     2

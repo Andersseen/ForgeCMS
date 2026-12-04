@@ -5,13 +5,13 @@ observation time has elapsed. Nothing below may be read as evidence until it is 
 
 ## Preconditions (all open)
 
-1. `1.0.0-rc.0` published, the three Strata pins switched and every suite green locally (done in this branch, spec 109). **Still open:** the consumer's own hosted CI green on the ADOPTED `main` revision after the maintainer merges the adoption PR.
-2. A maintainer authorizes **one** host: a new, isolated Cloudflare Pages project with a dedicated D1 database, or
+1. `1.0.0-rc.0` published, the three Strata pins switched and every suite green locally (done in this branch, spec 109). **Still open:** the consumer's own hosted CI green on the ADOPTED `main` revision (done for `067154e`; repeat after the production-readiness merge).
+2. A maintainer authorizes **one** host, deployed to the GitHub environment `production-editorial`: a new, isolated Cloudflare Pages project with a dedicated D1 database, or
    a Node host with a durable libSQL volume. Never an existing production project.
-3. `AUTH_SECRET` (≥ 32 bytes) and `EDITORIAL_BUILD_ID` per release set by the deploy pipeline; the database seeded
-   with **real** editor accounts (not the synthetic fixture), first account = admin.
+3. `AUTH_SECRET` (≥ 32 bytes) and `EDITORIAL_BUILD_ID` per release set by the deploy pipeline; the database the
+   first admin created with `pnpm provision:admin` and **real** editor accounts (never the synthetic fixture).
 4. The previous release artifact retained for rollback; the static layer keeps the previous release's hashed assets
-   (finding R-1), or the fail-safe stale-document behaviour is accepted explicitly.
+   (finding R-1; `scripts/ops/release.mjs` does this on the Node layout), or the fail-safe stale-document behaviour is accepted explicitly.
 
 ## Observation period (revised 2026-12-02 for Strata's GA catalog)
 
@@ -46,12 +46,11 @@ in a response; unexpected 5xx above 2 % for 15 minutes; data loss or a schema ch
 ## Daily checklist (5 minutes, privacy-safe)
 
 1. `GET /api/health` 200; note process uptime and restart count (`systemctl show forge-editorial -p NRestarts`).
-2. Error classes only: `journalctl -u forge-editorial --since yesterday | grep '\[editorial\]'` — count by class name;
-   no message, path, email or session value is ever logged by the app.
+2. Structured events only: `journalctl -u forge-editorial --since yesterday -o cat | node scripts/ops/summarize-logs.mjs`.
 3. RSS and CPU of the service (`systemctl status`, or host metrics); compare with the previous day.
 4. Aggregate counts from the proxy access log (status classes, request volume, p95 latency). Never copy raw logs out.
 5. Editors' feedback: any wrong visibility, lost edit or odd behaviour. Record the incident class (below).
-6. Re-run the HTTP security matrix against the deployment once per day: `EXTERNAL=<origin> pnpm qualify:node`.
+6. Read-only probe: `pnpm ops:probe --url <origin> --authorize <origin>`. Never run `qualify:node` against the real host: it writes.
 7. Backup exists for today (libSQL `.backup`).
 
 ## Incident classes

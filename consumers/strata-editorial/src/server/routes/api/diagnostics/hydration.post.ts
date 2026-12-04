@@ -1,4 +1,10 @@
-import { defineEventHandler, getRequestHeader, readRawBody, setResponseHeader, setResponseStatus } from 'h3';
+import {
+  defineEventHandler,
+  getRequestHeader,
+  readRawBody,
+  setResponseHeader,
+  setResponseStatus
+} from 'h3';
 
 import { configuredPublicOrigin } from '../../../lib/public-origin';
 import { correlationId } from '../../../diagnostics/diagnostics';
@@ -42,7 +48,8 @@ export default defineEventHandler(async (event) => {
     const raw = await readRawBody(event, 'utf8');
     if (!raw || raw.length > MAX_BODY_BYTES) throw new Error('size');
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('shape');
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+      throw new Error('shape');
     body = parsed as Record<string, unknown>;
   } catch {
     setResponseStatus(event, 400);

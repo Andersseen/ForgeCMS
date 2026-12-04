@@ -35,10 +35,13 @@ export async function contentContext(
 }
 
 export const tooLarge = () =>
-  new Response(JSON.stringify({ error: { code: 'payload_too_large', message: 'Payload too large' } }), {
-    status: 413,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
-  });
+  new Response(
+    JSON.stringify({ error: { code: 'payload_too_large', message: 'Payload too large' } }),
+    {
+      status: 413,
+      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+    }
+  );
 
 /** A headers-only request carrying the trusted URL: authentication runs before any body is buffered. */
 function authRequest(event: H3Event): Request {
@@ -77,7 +80,8 @@ export async function readUserBody(event: H3Event): Promise<Record<string, unkno
   try {
     return await readBoundedJsonObject(request);
   } catch (error) {
-    if (isForgeError(error)) throw createError({ statusCode: error.status, statusMessage: error.message });
+    if (isForgeError(error))
+      throw createError({ statusCode: error.status, statusMessage: error.message });
     throw error;
   }
 }
@@ -85,7 +89,8 @@ export async function readUserBody(event: H3Event): Promise<Record<string, unkno
 export function optionalString(body: Record<string, unknown>, key: string): string | undefined {
   const value = body[key];
   if (value === undefined) return undefined;
-  if (typeof value !== 'string') throw createError({ statusCode: 400, statusMessage: `Invalid ${key}` });
+  if (typeof value !== 'string')
+    throw createError({ statusCode: 400, statusMessage: `Invalid ${key}` });
   return value;
 }
 

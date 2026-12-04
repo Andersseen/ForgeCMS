@@ -68,8 +68,12 @@ test('studio: admin manages users; navigation into a Server Component route is a
 });
 
 test('studio API: the admin cannot be used to bypass the editorial policy', async ({ browser }) => {
-  const post = (ctx: BrowserContext, path: string, data: unknown, method: 'POST' | 'PUT' = 'POST') =>
-    ctx.request.fetch(path, { method, data, headers: { origin: ORIGIN } });
+  const post = (
+    ctx: BrowserContext,
+    path: string,
+    data: unknown,
+    method: 'POST' | 'PUT' = 'POST'
+  ) => ctx.request.fetch(path, { method, data, headers: { origin: ORIGIN } });
 
   const ana = await browser.newContext();
   await signInViaApi(ana, 'ana');
@@ -82,26 +86,41 @@ test('studio API: the admin cannot be used to bypass the editorial policy', asyn
 
   // Resolve ids through the admin's own read API (what a hand-made client could do).
   const list = await (await ana.request.get('/api/content/posts?limit=50&status=all')).json();
-  const mine = (list.data as { id: string; slug: string; author: unknown }[]).find((p) => p.slug === 'ana-draft-investigation');
+  const mine = (list.data as { id: string; slug: string; author: unknown }[]).find(
+    (p) => p.slug === 'ana-draft-investigation'
+  );
   expect(mine).toBeTruthy();
   const adminList = await (await ada.request.get('/api/content/posts?limit=50&status=all')).json();
   const users = await (await ada.request.get('/api/account/users')).json();
-  const benId = (users.data as { id: string; email: string }[]).find((u) => u.email === EDITORS.ben.email)?.id;
-  const anaId = (users.data as { id: string; email: string }[]).find((u) => u.email === EDITORS.ana.email)?.id;
+  const benId = (users.data as { id: string; email: string }[]).find(
+    (u) => u.email === EDITORS.ben.email
+  )?.id;
+  const anaId = (users.data as { id: string; email: string }[]).find(
+    (u) => u.email === EDITORS.ana.email
+  )?.id;
   expect(benId && anaId).toBeTruthy();
 
   // 1. Ownership: an editor creating through the admin API cannot choose the author.
-  const forged = await post(ana, '/api/content/posts', { title: 'Forged author', author: benId, _status: 'draft' });
+  const forged = await post(ana, '/api/content/posts', {
+    title: 'Forged author',
+    author: benId,
+    _status: 'draft'
+  });
   expect(forged.status()).toBeLessThan(300);
   const forgedDoc = (await forged.json()).data as { id: string; author: unknown };
-  const authorId = typeof forgedDoc.author === 'object' ? (forgedDoc.author as { id: string }).id : forgedDoc.author;
+  const authorId =
+    typeof forgedDoc.author === 'object'
+      ? (forgedDoc.author as { id: string }).id
+      : forgedDoc.author;
   expect(authorId).toBe(anaId);
 
   // 2. Ownership: an editor cannot reassign their own post, nor edit another editor's.
   const reassign = await post(ana, `/api/content/posts/${forgedDoc.id}`, { author: benId }, 'PUT');
   expect(reassign.status()).toBeLessThan(300);
-  const after = (await (await ada.request.get(`/api/content/posts/${forgedDoc.id}`)).json()).data as { author: unknown };
-  const afterId = typeof after.author === 'object' ? (after.author as { id: string }).id : after.author;
+  const after = (await (await ada.request.get(`/api/content/posts/${forgedDoc.id}`)).json())
+    .data as { author: unknown };
+  const afterId =
+    typeof after.author === 'object' ? (after.author as { id: string }).id : after.author;
   expect(afterId).toBe(anaId);
   const benEdit = await post(ben, `/api/content/posts/${mine?.id}`, { title: 'hijack' }, 'PUT');
   expect([403, 404]).toContain(benEdit.status());
@@ -111,27 +130,55 @@ test('studio API: the admin cannot be used to bypass the editorial policy', asyn
   expect(roleChange.status()).toBe(403);
   expect((await ana.request.get('/api/account/users')).status()).toBe(403);
   expect((await vic.request.get('/api/account/users')).status()).toBe(403);
-  const viaContent = await post(ana, '/api/content/users', { email: 'x@evil.test', password: 'whatever-long-pass-1', role: 'admin' });
+  const viaContent = await post(ana, '/api/content/users', {
+    email: 'x@evil.test',
+    password: 'whatever-long-pass-1',
+    role: 'admin'
+  });
   expect(viaContent.status()).toBeGreaterThanOrEqual(400);
   const viaContentPut = await post(ana, `/api/content/users/${anaId}`, { role: 'admin' }, 'PUT');
   expect(viaContentPut.status()).toBeGreaterThanOrEqual(400);
 
   // 4. Viewer: no create; delete is admin-only.
   expect((await post(vic, '/api/content/posts', { title: 'v' })).status()).toBe(403);
-  const del = await ana.request.fetch(`/api/content/posts/${forgedDoc.id}`, { method: 'DELETE', headers: { origin: ORIGIN } });
+  const del = await ana.request.fetch(`/api/content/posts/${forgedDoc.id}`, {
+    method: 'DELETE',
+    headers: { origin: ORIGIN }
+  });
   expect(del.status()).toBe(403);
 
   // 5. CSRF on the admin API: cross-origin and Origin-less cookie writes are refused.
-  expect((await ana.request.fetch('/api/content/posts', { method: 'POST', data: { title: 'c' }, headers: { origin: 'https://evil.example' } })).status()).toBe(403);
-  expect((await ana.request.fetch('/api/content/posts', { method: 'POST', data: { title: 'c' } })).status()).toBe(403);
+  expect(
+    (
+      await ana.request.fetch('/api/content/posts', {
+        method: 'POST',
+        data: { title: 'c' },
+        headers: { origin: 'https://evil.example' }
+      })
+    ).status()
+  ).toBe(403);
+  expect(
+    (
+      await ana.request.fetch('/api/content/posts', { method: 'POST', data: { title: 'c' } })
+    ).status()
+  ).toBe(403);
 
   // 6. Unauthenticated: drafts are never listed.
   const anonymous = await browser.newContext();
-  const anonList = await (await anonymous.request.get('/api/content/posts?limit=50&status=all')).text();
+  const anonList = await (
+    await anonymous.request.get('/api/content/posts?limit=50&status=all')
+  ).text();
   expect(anonList).not.toContain('Unfinished investigation');
   expect(adminList.data.length).toBeGreaterThan(0);
 
   // Cleanup: the admin removes the forged-author test document.
-  expect((await ada.request.fetch(`/api/content/posts/${forgedDoc.id}`, { method: 'DELETE', headers: { origin: ORIGIN } })).status()).toBeLessThan(300);
+  expect(
+    (
+      await ada.request.fetch(`/api/content/posts/${forgedDoc.id}`, {
+        method: 'DELETE',
+        headers: { origin: ORIGIN }
+      })
+    ).status()
+  ).toBeLessThan(300);
   for (const c of [ana, ben, vic, ada, anonymous]) await c.close();
 });

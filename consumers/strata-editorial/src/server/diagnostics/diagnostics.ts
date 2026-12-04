@@ -77,7 +77,13 @@ const RECOVERY = enumOf('none', 'disabled', 'reloading', 'exhausted', 'storage-u
 const SCHEMA: Record<DiagnosticType, Readonly<Record<string, FieldKind>>> = {
   'app.start': { runtime: RUNTIME },
   'app.shutdown': { runtime: RUNTIME },
-  'request.complete': { route: ROUTES, method: METHOD, status: INT, outcome: OUTCOME, durationMs: INT },
+  'request.complete': {
+    route: ROUTES,
+    method: METHOD,
+    status: INT,
+    outcome: OUTCOME,
+    durationMs: INT
+  },
   'auth.failure': { route: ROUTES, status: INT },
   'auth.throttled': { route: ROUTES, status: INT },
   'authz.refusal': { route: ROUTES, method: METHOD, status: INT },
@@ -104,7 +110,10 @@ export interface DiagnosticSink {
 }
 
 /** A correlation id is accepted from the client ONLY when it is a short token; anything else is replaced. */
-export function correlationId(candidate: string | null | undefined, generate: () => string): string {
+export function correlationId(
+  candidate: string | null | undefined,
+  generate: () => string
+): string {
   return typeof candidate === 'string' && CORRELATION.test(candidate) ? candidate : generate();
 }
 
@@ -146,7 +155,8 @@ export function sanitize(
   for (const [name, kind] of Object.entries(SCHEMA[type])) {
     const value = fields[name];
     if (kind.t === 'enum' && typeof value === 'string' && kind.values.has(value)) out[name] = value;
-    else if (kind.t === 'shape' && typeof value === 'string' && kind.re.test(value)) out[name] = value;
+    else if (kind.t === 'shape' && typeof value === 'string' && kind.re.test(value))
+      out[name] = value;
     else if (kind.t === 'int' && typeof value === 'number' && Number.isFinite(value)) {
       out[name] = Math.min(MAX_INT, Math.max(0, Math.round(value)));
     } else if (kind.t === 'bool' && typeof value === 'boolean') out[name] = value;

@@ -15,8 +15,19 @@
 // Nothing here touches the database: releases that change a collection need their own reviewed migration.
 import { createHash } from 'node:crypto';
 import {
-  chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync,
-  renameSync, rmSync, statSync, symlinkSync, writeFileSync
+  chmodSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  renameSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync
 } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 
@@ -59,7 +70,10 @@ function point(link, targetId) {
   symlinkSync(join('releases', targetId), tmp);
   renameSync(tmp, link); // rename(2) over the old symlink: atomic
 }
-const targetOf = (link) => (existsSync(link) || lstatSync(link, { throwIfNoEntry: false }) ? basename(readlinkSync(link)) : undefined);
+const targetOf = (link) =>
+  existsSync(link) || lstatSync(link, { throwIfNoEntry: false })
+    ? basename(readlinkSync(link))
+    : undefined;
 
 if (command === 'install') {
   const dist = resolve(operand ?? '');
@@ -98,19 +112,24 @@ if (command === 'install') {
   console.log(`installed ${id} ${record.digest}`);
 } else if (command === 'switch') {
   const id = operand ?? '';
-  if (!ID.test(id) || !existsSync(join(root, 'releases', id, 'RELEASE.json'))) fail(`unknown release ${id}`);
+  if (!ID.test(id) || !existsSync(join(root, 'releases', id, 'RELEASE.json')))
+    fail(`unknown release ${id}`);
   const current = targetOf(join(root, 'current'));
   if (current === id) fail(`${id} is already current`);
   if (current) point(join(root, 'previous'), current);
   point(join(root, 'current'), id);
-  console.log(`current -> ${id}${current ? ` (previous -> ${current})` : ''}. Now: systemctl restart forge-editorial`);
+  console.log(
+    `current -> ${id}${current ? ` (previous -> ${current})` : ''}. Now: systemctl restart forge-editorial`
+  );
 } else if (command === 'rollback') {
   const previous = targetOf(join(root, 'previous'));
   const current = targetOf(join(root, 'current'));
   if (!previous) fail('no previous release recorded');
   point(join(root, 'previous'), current ?? previous);
   point(join(root, 'current'), previous);
-  console.log(`current -> ${previous} (retained). The database was NOT rolled back. Now: systemctl restart forge-editorial`);
+  console.log(
+    `current -> ${previous} (retained). The database was NOT rolled back. Now: systemctl restart forge-editorial`
+  );
 } else if (command === 'list') {
   const current = targetOf(join(root, 'current'));
   for (const id of readdirSync(join(root, 'releases')).filter((n) => !n.endsWith('.staging'))) {

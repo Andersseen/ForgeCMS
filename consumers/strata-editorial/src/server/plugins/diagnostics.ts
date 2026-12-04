@@ -26,7 +26,9 @@ export default function diagnosticsPlugin(nitroApp: NitroHooks): void {
   nitroApp.hooks.hook('close', () => log.emit('app.shutdown', { runtime: 'node' }));
 
   nitroApp.hooks.hook('request', (event) => {
-    const cid = correlationId(getRequestHeader(event, 'x-request-id'), () => globalThis.crypto.randomUUID());
+    const cid = correlationId(getRequestHeader(event, 'x-request-id'), () =>
+      globalThis.crypto.randomUUID()
+    );
     event.context[CORRELATION_CONTEXT_KEY] = cid;
     event.context['editorialStartedAt'] = performance.now();
     // Echoed for operators; it is a log label and is never used for identity or authorization.
@@ -42,12 +44,18 @@ export default function diagnosticsPlugin(nitroApp: NitroHooks): void {
     const method = safeMethod(event.method);
 
     if (route === 'auth.login' && status === 401) log.emit('auth.failure', { route, status }, cid);
-    else if (route === 'auth.login' && status === 429) log.emit('auth.throttled', { route, status }, cid);
-    else if (status === 401 || status === 403) log.emit('authz.refusal', { route, method, status }, cid);
+    else if (route === 'auth.login' && status === 429)
+      log.emit('auth.throttled', { route, status }, cid);
+    else if (status === 401 || status === 403)
+      log.emit('authz.refusal', { route, method, status }, cid);
     if (route === 'post.document' && status >= 500) {
       log.emit('ssr.failure', { route, status, durationMs }, cid);
     }
     if ((route === 'asset' || route === 'health') && status < 400) return;
-    log.emit('request.complete', { route, method, status, outcome: outcomeOf(status), durationMs }, cid);
+    log.emit(
+      'request.complete',
+      { route, method, status, outcome: outcomeOf(status), durationMs },
+      cid
+    );
   });
 }

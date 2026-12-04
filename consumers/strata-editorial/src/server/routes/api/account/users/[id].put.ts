@@ -32,7 +32,10 @@ export default defineEventHandler(async (event) => {
     return { data: updated };
   } catch (error) {
     if (error instanceof UserMutationError) {
-      throw createError({ statusCode: error.reason === 'last-admin' ? 409 : 400, statusMessage: error.message });
+      throw createError({
+        statusCode: error.reason === 'last-admin' ? 409 : 400,
+        statusMessage: error.message
+      });
     }
     throw error;
   }

@@ -20,7 +20,8 @@ export default defineEventHandler(async (event) => {
   if (!request) return payloadTooLarge();
   const runtime = await runtimeFor(event);
   const env = envOf(event);
-  const cloudflare = (event.context['cloudflare'] as { env?: unknown } | undefined)?.env !== undefined;
+  const cloudflare =
+    (event.context['cloudflare'] as { env?: unknown } | undefined)?.env !== undefined;
   return handleLogin(
     { request, env },
     {

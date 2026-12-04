@@ -105,7 +105,10 @@ check(
 const mapHitsOutsideAdmin = serverPackageHits
   .filter((hit) => hit.file.endsWith('.map'))
   .filter((hit) => {
-    const map = JSON.parse(readFileSync(join(ROOT, hit.file), 'utf8')) as { sources: string[]; sourcesContent?: string[] };
+    const map = JSON.parse(readFileSync(join(ROOT, hit.file), 'utf8')) as {
+      sources: string[];
+      sourcesContent?: string[];
+    };
     return map.sources.some(
       (source, index) =>
         (map.sourcesContent?.[index] ?? '').includes(hit.marker) &&

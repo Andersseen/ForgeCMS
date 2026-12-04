@@ -94,7 +94,9 @@ export function assertProductionConfig(
     throw new Error('AUTH_SECRET is missing or shorter than 32 bytes.');
   }
   if (publicOrigin === undefined) {
-    throw new Error('EDITORIAL_PUBLIC_ORIGIN is required: cookie-authenticated writes need a trusted origin.');
+    throw new Error(
+      'EDITORIAL_PUBLIC_ORIGIN is required: cookie-authenticated writes need a trusted origin.'
+    );
   }
   const { protocol, hostname } = new URL(publicOrigin);
   const loopback = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
@@ -114,8 +116,16 @@ export function parseLimit(name: string, raw: string | undefined, fallback: numb
 }
 
 export function throttleLimits(env: EditorialEnv) {
-  const loginClient = parseLimit('EDITORIAL_LOGIN_CLIENT_LIMIT', env.EDITORIAL_LOGIN_CLIENT_LIMIT, 10);
-  const loginAccount = parseLimit('EDITORIAL_LOGIN_ACCOUNT_LIMIT', env.EDITORIAL_LOGIN_ACCOUNT_LIMIT, 30);
+  const loginClient = parseLimit(
+    'EDITORIAL_LOGIN_CLIENT_LIMIT',
+    env.EDITORIAL_LOGIN_CLIENT_LIMIT,
+    10
+  );
+  const loginAccount = parseLimit(
+    'EDITORIAL_LOGIN_ACCOUNT_LIMIT',
+    env.EDITORIAL_LOGIN_ACCOUNT_LIMIT,
+    30
+  );
   return {
     loginClient: { limit: loginClient, windowSeconds: 60 },
     loginAccount: { limit: loginAccount, windowSeconds: 60 }

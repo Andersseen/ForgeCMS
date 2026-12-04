@@ -15,7 +15,8 @@ export default defineEventHandler(async (event) => {
   const email = optionalString(body, 'email');
   const password = optionalString(body, 'password');
   const name = optionalString(body, 'name');
-  if (!email || !password) throw createError({ statusCode: 400, statusMessage: 'Missing email or password' });
+  if (!email || !password)
+    throw createError({ statusCode: 400, statusMessage: 'Missing email or password' });
   const result = await auth.createUser({
     email,
     password,

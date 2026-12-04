@@ -11,7 +11,8 @@ export default defineEventHandler(async (event) => {
   try {
     await auth.deleteUser(id);
   } catch (error) {
-    if (error instanceof UserMutationError) throw createError({ statusCode: 409, statusMessage: error.message });
+    if (error instanceof UserMutationError)
+      throw createError({ statusCode: 409, statusMessage: error.message });
     throw error;
   }
   return new Response(null, { status: 204 });

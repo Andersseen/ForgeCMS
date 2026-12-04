@@ -48,9 +48,12 @@ export async function provisionFirstAdmin(input: ProvisionInput): Promise<void> 
     // fall through to the refusal below
   }
   if (confirmed !== origin) {
-    throw new ProvisionError('--confirm must name this deployment: pass the exact EDITORIAL_PUBLIC_ORIGIN.');
+    throw new ProvisionError(
+      '--confirm must name this deployment: pass the exact EDITORIAL_PUBLIC_ORIGIN.'
+    );
   }
-  if (!input.databaseUrl) throw new ProvisionError('DATABASE_URL is required (a durable libSQL database).');
+  if (!input.databaseUrl)
+    throw new ProvisionError('DATABASE_URL is required (a durable libSQL database).');
 
   const database = new LibSqlDatabaseAdapter(input.databaseUrl);
   const auth = new UsersCollectionAuthAdapter({
@@ -65,7 +68,9 @@ export async function provisionFirstAdmin(input: ProvisionInput): Promise<void> 
   runtime.init();
   await runtime.syncSchema();
   if ((await runtime.count({ collection: 'users' })) > 0) {
-    throw new ProvisionError('Refusing to provision: this database already has users (bootstrap runs once).');
+    throw new ProvisionError(
+      'Refusing to provision: this database already has users (bootstrap runs once).'
+    );
   }
   const created = await auth.createUser({
     email: input.email,
@@ -73,20 +78,29 @@ export async function provisionFirstAdmin(input: ProvisionInput): Promise<void> 
     name: input.name,
     role: 'admin'
   });
-  if (!created.ok) throw new ProvisionError(`Could not create the administrator (${created.reason}).`);
-  if (created.user.role !== 'admin') throw new ProvisionError('The first account was not provisioned as admin.');
+  if (!created.ok)
+    throw new ProvisionError(`Could not create the administrator (${created.reason}).`);
+  if (created.user.role !== 'admin')
+    throw new ProvisionError('The first account was not provisioned as admin.');
 }
 
-async function readCredentials(useStdin: boolean): Promise<{ email: string; name: string; password: string }> {
+async function readCredentials(
+  useStdin: boolean
+): Promise<{ email: string; name: string; password: string }> {
   if (useStdin) {
     const lines: string[] = [];
     for await (const line of createInterface({ input: process.stdin })) lines.push(line);
-    if (lines.length !== 3) throw new ProvisionError('--stdin expects exactly three lines: email, display name, password.');
+    if (lines.length !== 3)
+      throw new ProvisionError(
+        '--stdin expects exactly three lines: email, display name, password.'
+      );
     return { email: lines[0]!.trim(), name: lines[1]!.trim(), password: lines[2]! };
   }
-  if (!process.stdin.isTTY) throw new ProvisionError('No terminal: use --stdin (three lines: email, name, password).');
+  if (!process.stdin.isTTY)
+    throw new ProvisionError('No terminal: use --stdin (three lines: email, name, password).');
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const ask = (question: string) => new Promise<string>((resolve) => rl.question(question, resolve));
+  const ask = (question: string) =>
+    new Promise<string>((resolve) => rl.question(question, resolve));
   const email = (await ask('Administrator email: ')).trim();
   const name = (await ask('Display name: ')).trim();
   rl.close();
@@ -128,9 +142,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       confirm: at >= 0 ? (args[at + 1] ?? '') : '',
       ...credentials
     });
-    console.log('Provisioned 1 administrator. Sign in at /studio and rotate the password if it was shared.');
+    console.log(
+      'Provisioned 1 administrator. Sign in at /studio and rotate the password if it was shared.'
+    );
   } catch (error) {
-    console.error(error instanceof ProvisionError ? `provision-admin: ${error.message}` : 'provision-admin: failed.');
+    console.error(
+      error instanceof ProvisionError
+        ? `provision-admin: ${error.message}`
+        : 'provision-admin: failed.'
+    );
     process.exitCode = 1;
   }
 }
