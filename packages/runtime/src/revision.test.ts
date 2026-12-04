@@ -48,7 +48,14 @@ describe.each(adapters)('expectedUpdatedAt on %s', (_name, make) => {
           ...(expectedUpdatedAt !== undefined && { expectedUpdatedAt })
         });
       const read = () => runtime.findByID({ collection: 'notes', id: doc.id as string });
-      return { runtime, database, id: doc.id as string, revision: String(doc.updated_at), edit, read };
+      return {
+        runtime,
+        database,
+        id: doc.id as string,
+        revision: String(doc.updated_at),
+        edit,
+        read
+      };
     }
 
     it('rejects the second of two sessions and accepts a fresh read', async () => {

@@ -555,9 +555,7 @@ async function parseMultipartBody<TEnv>(
 async function readFormData(request: Request, limits?: UploadLimits): Promise<FormData> {
   const ceiling =
     limits?.maxBodyBytes ??
-    (limits?.maxFileSize !== undefined
-      ? limits.maxFileSize + MULTIPART_OVERHEAD_BYTES
-      : undefined);
+    (limits?.maxFileSize !== undefined ? limits.maxFileSize + MULTIPART_OVERHEAD_BYTES : undefined);
   const bounded =
     ceiling === undefined
       ? request

@@ -118,9 +118,7 @@ const INLINE_TYPES = new Set([
 function deliveryHeaders(contentType: string, extra: string[] = []): Record<string, string> {
   const type = (contentType.split(';')[0] ?? '').trim().toLowerCase();
   const inline =
-    INLINE_TYPES.has(type) ||
-    /^(audio|video)\/[a-z0-9.+-]+$/.test(type) ||
-    extra.includes(type);
+    INLINE_TYPES.has(type) || /^(audio|video)\/[a-z0-9.+-]+$/.test(type) || extra.includes(type);
   return {
     'x-content-type-options': 'nosniff',
     ...(!inline && {

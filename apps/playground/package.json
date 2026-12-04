@@ -14,10 +14,10 @@
     "clean": "rm -rf dist .analog coverage"
   },
   "dependencies": {
-    "@angular/common": "21.2.10",
-    "@angular/compiler": "21.2.10",
-    "@angular/core": "21.2.10",
-    "@angular/platform-browser": "21.2.10",
+    "@angular/common": "21.2.27",
+    "@angular/compiler": "21.2.27",
+    "@angular/core": "21.2.27",
+    "@angular/platform-browser": "21.2.27",
     "@forge-cms/auth": "workspace:*",
     "@forge-cms/core": "workspace:*",
     "@forge-cms/db": "workspace:*",
@@ -29,8 +29,8 @@
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "2.4.8",
-    "@angular/build": "21.2.10",
-    "@angular/compiler-cli": "21.2.10",
+    "@angular/build": "21.2.31",
+    "@angular/compiler-cli": "21.2.27",
     "jsdom": "27.3.0",
     "typescript": "catalog:",
     "vite": "catalog:",
