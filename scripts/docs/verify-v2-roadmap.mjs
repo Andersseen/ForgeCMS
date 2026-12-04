@@ -56,11 +56,23 @@ export function verifyV2Roadmap(root) {
     }
   }
 
-  if (
-    inventory.filter(({ status }) => status === 'Next').length !== 1 ||
-    inventory[0].status !== 'Next'
-  ) {
-    failures.push('V2-01 must be the only Next milestone until evidence changes');
+  failures.push(...statusOrderFailures(inventory));
+  return failures;
+}
+
+const STATUS_RANK = { Shipped: 0, 'In Progress': 1, Next: 2, Planned: 3 };
+
+/** Milestones progress in order: shipped ones first, then work in progress, one Next, then the planned. */
+export function statusOrderFailures(inventory) {
+  const failures = [];
+  const ranks = inventory.map(({ status }) => STATUS_RANK[status] ?? STATUS_RANK.Planned);
+  ranks.forEach((rank, index) => {
+    if (index > 0 && rank < ranks[index - 1]) {
+      failures.push(`${inventory[index].id} cannot be ahead of the milestone before it`);
+    }
+  });
+  if (inventory.filter(({ status }) => status === 'Next').length > 1) {
+    failures.push('at most one milestone can be Next');
   }
   return failures;
 }

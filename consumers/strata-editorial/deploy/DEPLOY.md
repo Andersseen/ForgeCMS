@@ -47,6 +47,12 @@ sudo -u forge-editorial bash -c 'set -a; . /etc/forge-editorial/app.env; set +a;
 Prompts for email, name and a non-echoed password (or `--stdin` with exactly three lines from a secret store).
 Refuses if any user exists. Never use `scripts/seed.ts` (a synthetic fixture) outside an isolated test database.
 
+**Schema and throttle bootstrap.** The application creates its own tables at start (`syncSchema`), including
+`_forge_auth_throttle`, the login limiter's counters (keys are hashed). No manual step. If the limiter's table is
+unreadable, sign-in fails with 500 rather than running unthrottled. Behind a proxy set
+`EDITORIAL_TRUST_PROXY=true` only if the proxy **overwrites** `X-Forwarded-For`; without it every visitor shares
+one client budget.
+
 ## 4. Verify
 
 `node scripts/ops/probe.mjs --url https://editorial.example --authorize https://editorial.example` (read-only).
@@ -67,6 +73,20 @@ backup. Password hashes written by the Node profile (v2, 600 000 iterations) are
 `sqlite3 /var/lib/forge-editorial/editorial.db ".backup '/var/backups/forge-editorial/$(date -u +%FT%TZ).db'"` before
 each release and daily. Restore: stop the service, copy a verified backup over the file (keep the corrupt one),
 start, run the probe. Verify a backup by opening it read-only and counting users/posts.
+
+### Recovery checklist
+
+1. Stop the service (`systemctl stop forge-editorial`) so nothing writes.
+2. Keep the damaged database file (and `-wal`/`-shm`) aside; never overwrite the only copy.
+3. Copy the chosen backup over the database file; check ownership (`forge-editorial`) and mode.
+4. Run `sqlite3 <file> 'PRAGMA integrity_check; SELECT COUNT(*) FROM users; SELECT COUNT(*) FROM posts;'`.
+5. Start the service, run the probe, sign in once, open one published post.
+6. Throttle counters come back with the backup; they expire by themselves.
+7. If the backup predates a password change or a deleted account, repeat that action now. Rotate `AUTH_SECRET`
+   if the incident may have exposed it (this ends every session).
+8. Record what was lost (time of backup to time of failure).
+
+This checklist has **not** been exercised on a real host.
 
 ## 7. Operations
 

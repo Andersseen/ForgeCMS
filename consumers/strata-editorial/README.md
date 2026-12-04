@@ -43,6 +43,13 @@ Optional: `EDITORIAL_TRUST_PROXY=true` (only behind a proxy that overwrites `X-F
 - Login is limited by a durable, database-backed throttle; refused attempts are answered before any hashing.
 - Password change, user deletion and secret rotation end sessions; "sign out everywhere" does so on demand. A role
   change does not end the session, and there is no per-session revocation.
+- A save carries the revision the editor read and is refused (`409 CONCURRENT_MODIFICATION`) if the post changed;
+  the typed text is kept. The comparison is part of the `update` access rule, which ForgeCMS re-checks inside the
+  write, so it works on the published 1.1.0. The official admin at `/studio` does **not** send a revision: edits
+  made there are still last-write-wins. Once `@forge-cms/runtime` 1.2 is adopted, `expectedUpdatedAt` replaces
+  the access-rule technique.
+- The workspace searches and pages in the database (`q`, `status`, `limit` 1..100, `offset`). Search is the
+  adapter's `contains`: ASCII-only case folding on SQL, `%`/`_` act as wildcards, input is cut to 48 bytes.
 - Bylines (author display name) are public by design. No public registration. The first user becomes admin, so run
   `pnpm provision:admin` before exposing the host ([deploy/](deploy/DEPLOY.md)).
 

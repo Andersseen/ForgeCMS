@@ -6,7 +6,7 @@ How ForgeCMS versions, what is supported, and what a "supported" claim is backed
 ## One version for twelve packages
 
 `@forge-cms/core`, `db`, `auth`, `storage`, `s3`, `api`, `runtime`, `cloudflare`, `angular`, `admin`, `testing` and the experimental `agent` form one Changesets **fixed** group: they are always released
-together at the same version, and you should install matching versions. The current stable release is **`1.0.0`**. Roadmap checkpoints (0.5–0.12) are planning labels, not versions.
+together at the same version, and you should install matching versions. The current stable release is **`1.1.0`**. Roadmap checkpoints (0.5–0.12) are planning labels, not versions.
 
 ## Semantic versioning from 1.0
 

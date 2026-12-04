@@ -96,12 +96,12 @@ Cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE` must come from the same origi
 ### `413 PAYLOAD_TOO_LARGE`
 
 The login/signup JSON body is bounded (8 KiB by default; `maxBodyBytes` up to 1 MiB, raise it only together with `passwordPolicy.maxLength`). It is also what your platform (Workers request-body limit, reverse proxy)
-returns for a very large upload before Forge sees it — raise that limit at the platform.
+returns for a very large upload before Forge sees it — raise that limit at the platform. Forge also returns it when a multipart body passes the upload bound you configured.
 
 ### Upload rejected (size or MIME type)
 
 Forge has **no default size cap**. When you configure `upload: { maxFileSize, mimeTypes }` on the create handler, a file over the size or outside the allowed MIME list is `400 INVALID_INPUT` with a message naming the limit
-(not 413). A missing `file` part is also `400`: the multipart part must be named `file`.
+(not 413). A request body over `maxBodyBytes` (default: `maxFileSize` plus 1 MiB) is `413`. A missing `file` part is also `400`: the multipart part must be named `file`.
 
 ### Validation errors (`400 VALIDATION_ERROR`)
 

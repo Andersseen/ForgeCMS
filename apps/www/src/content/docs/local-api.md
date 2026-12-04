@@ -216,6 +216,20 @@ the record does not have to be repeated. Sending back the whole document you rea
 timestamps and `_storageKey` are dropped when they equal the stored values, and the adapter stamps a
 fresh `updated_at`.
 
+### Refusing stale edits
+
+Without a precondition the last write wins. When you save on behalf of someone who read the document earlier,
+pass the `updated_at` they read (since 1.2):
+
+```ts
+await runtime.update({ collection: 'posts', id, data, expectedUpdatedAt: post.updated_at });
+```
+
+The update commits only if the document is still at that revision, checked atomically with the write;
+otherwise it throws `ConcurrentModificationError` (`409 CONCURRENT_MODIFICATION`) and writes nothing. Keep the
+user's input, tell them, and let them reload. Access is decided first. The REST handlers and the admin do not
+send this precondition.
+
 ## System metadata
 
 `id`, `created_at`, `updated_at` and `_storageKey` belong to Forge. The CMS mutation API (`create`,

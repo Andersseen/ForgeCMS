@@ -29,7 +29,7 @@ Change a product commitment only through a reviewed documentation change that ex
 - **Next** — the next bounded product checkpoint; no claim that implementation has started.
 - **Planned** — accepted direction with no active implementation commitment.
 
-Status is not a percentage. Move a milestone to In Progress only with an approved feature spec and active implementation. Mark it Shipped only after its acceptance criteria and required evidence pass. V2-01 is Next because the 1.0 post-publication dossier records incomplete closeout verification and open governance/security follow-up. V2-02 through V2-10 are Planned.
+Status is not a percentage. Move a milestone to In Progress only with an approved feature spec and active implementation. Mark it Shipped only after its acceptance criteria and required evidence pass. V2-01's work was published in 1.1.0; it stays Next only until the public site has a translated `Shipped` label (see [MILESTONES.md](MILESTONES.md)). V2-02 through V2-10 are Planned.
 
 ## Definition of done
 

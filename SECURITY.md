@@ -2,9 +2,9 @@
 
 ## Supported versions
 
-ForgeCMS is published as eleven `@forge-cms/*` packages that always share one version. Security fixes are made against, and released as a patch of, the
-**latest published version line** (currently `0.13.x`). Once 1.0 is released the policy is: the latest `1.x` receives security fixes; see
-[docs/SUPPORT.md](docs/SUPPORT.md) for the semver and deprecation rules. Older lines are not patched — upgrade to the latest patch.
+ForgeCMS is published as twelve `@forge-cms/*` packages that always share one version. Security fixes are made against, and released on, the **latest `1.x`**
+(currently `1.1.x`); see [docs/SUPPORT.md](docs/SUPPORT.md) for the semver and deprecation rules. Older lines are not patched — upgrade to the latest release.
+`0.x` and release candidates are unsupported.
 
 ## Reporting a vulnerability
 
@@ -36,3 +36,5 @@ The auth, access-control, CSRF, upload-ownership and secret-handling guarantees 
 [access control](apps/www/src/content/docs/access-control.md) and [uploads](apps/www/src/content/docs/uploads.md) guides, and the evidence for them is in the
 [release dossier](docs/1.0-RELEASE-DOSSIER.md#g-security). Known design bounds (for example stateless-token logout and the password-hash cost) are listed there
 and in [docs/LIMITATIONS.md](docs/LIMITATIONS.md); they are documented limits, not undisclosed issues.
+
+Upload defaults deserve a deliberate choice: Forge sets no size cap unless the host does. See [uploads](apps/www/src/content/docs/uploads.md#limits-and-delivery).
