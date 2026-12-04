@@ -129,7 +129,6 @@ describe('runAfterChangeHooks', () => {
             throw named;
           },
           () => {
-            // eslint-disable-next-line @typescript-eslint/only-throw-error
             throw secret;
           }
         ]

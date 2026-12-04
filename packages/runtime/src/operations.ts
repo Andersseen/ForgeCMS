@@ -767,6 +767,7 @@ export async function uploadFile(
   assertNotAuthManaged(ctx, args.collection);
 
   // A file name is client input: separators and control characters never reach the object key.
+  // eslint-disable-next-line no-control-regex -- stripping them is the point
   const keyName = file.name.replace(/[\\/\u0000-\u001f\u007f]/g, '_');
   const storageKey = `${collection.slug}/${crypto.randomUUID()}-${keyName}`;
   const intentId = await recordUploadIntent(ctx.adapters.database, collection.slug, storageKey);

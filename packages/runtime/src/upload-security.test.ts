@@ -107,6 +107,13 @@ describe('bounded multipart bodies', () => {
     await nothingStored(w);
   });
 
+  it.each([Number.NaN, -1, 0])('refuses to run with maxBodyBytes %s', async (maxBodyBytes) => {
+    const w = await setup();
+    const response = await upload(w, multipart('x', 'a.txt', 'text/plain'), { maxBodyBytes });
+    expect(response.status).toBe(500);
+    await nothingStored(w);
+  });
+
   it('keeps 400 for a file over maxFileSize inside the body ceiling', async () => {
     const w = await setup();
     const response = await upload(w, multipart('x'.repeat(2000), 'a.txt', 'text/plain'), limits);

@@ -556,6 +556,10 @@ async function readFormData(request: Request, limits?: UploadLimits): Promise<Fo
   const ceiling =
     limits?.maxBodyBytes ??
     (limits?.maxFileSize !== undefined ? limits.maxFileSize + MULTIPART_OVERHEAD_BYTES : undefined);
+  // A bound that compares false with every size (NaN, negative) must not silently mean "unbounded".
+  if (ceiling !== undefined && !(ceiling > 0)) {
+    throw new Error(`upload.maxBodyBytes must be a positive number; got ${String(ceiling)}.`);
+  }
   const bounded =
     ceiling === undefined
       ? request
