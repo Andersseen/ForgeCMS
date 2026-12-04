@@ -38,7 +38,7 @@ export const VERSIONS = {
 
 function BASE_VERSIONS() {
   return {
-    angular: '21.2.10',
+    angular: '21.2.27',
     analog: '2.5.2',
     typescript: '5.9.2',
     rxjs: '7.8.2',

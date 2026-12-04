@@ -6,7 +6,7 @@ maintainers should also read [CLAUDE.md](CLAUDE.md) (hard rules and gotchas) and
 ## Requirements
 
 - **Node.js >= 22** (`.nvmrc` pins the major; `engines` enforces it).
-- **pnpm 10.11.0**, selected through the `packageManager` field (`corepack enable`). Never use npm or yarn: the workspace depends on pnpm's linking.
+- **pnpm 10.11.0**, selected through the `packageManager` field (`corepack enable`). pnpm 11 is not qualified: `engines.pnpm` is `>=10.11.0 <11`. Never use npm or yarn: the workspace depends on pnpm's linking.
 - Git. Docker is needed only for `pnpm test:s3` and `pnpm release:certify` (a real S3 service, Garage); Chromium for Playwright
   (`pnpm --filter @forge-cms/www exec playwright install chromium`).
 

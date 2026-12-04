@@ -62,12 +62,10 @@ Rules encoded in this graph:
 - Only bodyless reads move. `StrataAnalogRequest` exposes no Web `Request` (no body, no
   `AbortSignal`, synthetic origin), so mutations, auth and uploads stay on H3. The app-local
   `createForgeReadContext` throws for any method other than GET/HEAD.
-- **Strata Server Components are not consumed.** `@strata-sc/server-components` is private and
-  unpublished, and it targets Angular 22 / Analog 2.7 / Vite 8. The candidate first slice, once it is
-  published with a compatible peer range, an accepted navigation contract and Cloudflare
-  qualification: `demo-aesthetics` `/journal/:slug` as a `PostDetails` server component reading
-  posts, author and media through the Local API, with a small interactive Angular island. Documented
-  only; no code exists.
+- **No app in this workspace consumes Strata Server Components.** The one consumer that does is
+  `consumers/strata-editorial`: an isolated workspace (Angular 22, Analog 2.9, Vite 8) on the published
+  `@strata-sc/*` `1.0.0-rc.0` and published `@forge-cms/*`, qualified locally and in CI and not deployed
+  (specs 102, 109).
 
 ## Request lifecycle (the core data flow)
 

@@ -36,6 +36,53 @@ function cancelQuietly(body: ReadableStream<Uint8Array> | null): void {
 }
 
 /**
+ * Reads a request body without ever holding more than `maxBytes` of it: a declared `Content-Length` over
+ * the bound is refused before any read, and the stream is cancelled as soon as the running total passes it
+ * (so a missing or lying `Content-Length` cannot get past). Package-private: not exported from the entry point.
+ */
+export async function readBoundedBytes(
+  request: Request,
+  maxBytes: number
+): Promise<Uint8Array<ArrayBuffer>> {
+  const declared = request.headers.get('content-length');
+  if (declared !== null && /^\d+$/.test(declared.trim()) && Number(declared) > maxBytes) {
+    cancelQuietly(request.body);
+    throw new PayloadTooLargeError();
+  }
+
+  if (request.bodyUsed) throw new InvalidInputError('Request body was already read');
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  if (request.body) {
+    const reader = request.body.getReader();
+    for (;;) {
+      let chunk: Awaited<ReturnType<typeof reader.read>>;
+      try {
+        chunk = await reader.read();
+      } catch {
+        // An aborted or broken upload is the sender's failure, not an internal one.
+        throw new InvalidInputError('Request body could not be read');
+      }
+      if (chunk.done) break;
+      total += chunk.value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new PayloadTooLargeError();
+      }
+      chunks.push(chunk.value);
+    }
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+/**
  * Reads a JSON-object request body without ever holding more than `maxBytes` of it (spec 069).
  *
  * 1. A valid `Content-Length` over the bound is refused before any read.
@@ -52,35 +99,7 @@ export async function readBoundedJsonObject(
 ): Promise<Record<string, unknown>> {
   const maxBytes = resolveMaxBodyBytes(options.maxBytes);
 
-  const declared = request.headers.get('content-length');
-  if (declared !== null && /^\d+$/.test(declared.trim()) && Number(declared) > maxBytes) {
-    cancelQuietly(request.body);
-    throw new PayloadTooLargeError();
-  }
-
-  if (request.bodyUsed) throw new InvalidInputError('Request body was already read');
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  if (request.body) {
-    const reader = request.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => undefined);
-        throw new PayloadTooLargeError();
-      }
-      chunks.push(value);
-    }
-  }
-
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  const bytes = await readBoundedBytes(request, maxBytes);
 
   let parsed: unknown;
   try {

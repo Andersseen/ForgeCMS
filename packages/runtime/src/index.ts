@@ -14,6 +14,8 @@ export {
   handleRestoreVersion,
   handlePreview,
   type HandlerOptions,
+  type UploadLimits,
+  UPLOAD_PRESETS,
   DEFAULT_LIMIT,
   MAX_LIMIT
 } from './handlers.js';

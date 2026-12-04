@@ -22,12 +22,20 @@ export interface PostFields {
   readonly text: string;
 }
 
+export interface PageMeta {
+  readonly total: number;
+  readonly limit: number;
+  readonly offset: number;
+  readonly hasNextPage: boolean;
+}
+
 export type ApiResult<T> =
-  | { readonly ok: true; readonly data: T }
+  | { readonly ok: true; readonly data: T; readonly meta?: PageMeta }
   | {
       readonly ok: false;
       readonly status: number;
       readonly errors: Readonly<Record<string, string>>;
+      readonly code?: string;
     };
 
 async function call<T>(url: string, init: RequestInit = {}): Promise<ApiResult<T>> {
@@ -41,26 +49,35 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<ApiResult<T
     const body = (await response.json().catch(() => ({}))) as {
       data?: T;
       details?: Record<string, string>;
+      meta?: PageMeta;
+      code?: string;
     };
-    if (response.ok) return { ok: true, data: body.data as T };
-    return { ok: false, status: response.status, errors: body.details ?? {} };
+    if (response.ok) {
+      return { ok: true, data: body.data as T, ...(body.meta && { meta: body.meta }) };
+    }
+    return {
+      ok: false,
+      status: response.status,
+      errors: body.details ?? {},
+      ...(body.code !== undefined && { code: body.code })
+    };
   } catch {
     return { ok: false, status: 0, errors: {} };
   }
 }
 
 export const editorialApi = {
-  workspace: (q: string, status: string) =>
+  workspace: (q: string, status: string, offset = 0) =>
     call<WorkspacePost[]>(
-      `/api/editorial/workspace?${new URLSearchParams({ ...(q && { q }), ...(status && { status }) })}`
+      `/api/editorial/workspace?${new URLSearchParams({ ...(q && { q }), ...(status && { status }), ...(offset > 0 && { offset: String(offset) }) })}`
     ),
   read: (id: string) => call<EditablePost>(`/api/editorial/posts/${encodeURIComponent(id)}/edit`),
   create: (fields: PostFields) =>
     call<EditablePost>('/api/editorial/posts', { method: 'POST', body: JSON.stringify(fields) }),
-  update: (id: string, fields: PostFields) =>
+  update: (id: string, fields: PostFields, revision: string) =>
     call<EditablePost>(`/api/editorial/posts/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      body: JSON.stringify(fields)
+      body: JSON.stringify({ ...fields, revision })
     }),
   remove: (id: string) =>
     call<void>(`/api/editorial/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),

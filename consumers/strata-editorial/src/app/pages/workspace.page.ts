@@ -6,7 +6,7 @@ import {
 } from '@strata-sc/server-components/navigation';
 
 import { editorialApi } from '../workspace/editorial-api';
-import type { WorkspacePost } from '../workspace/editorial-api';
+import type { PageMeta, WorkspacePost } from '../workspace/editorial-api';
 
 /**
  * The protected editorial workspace: a CONVENTIONAL Angular route (an interactive list, no Server Component).
@@ -87,6 +87,30 @@ import type { WorkspacePost } from '../workspace/editorial-api';
               <li data-empty>No posts match. <a routerLink="/workspace/new">Start a draft</a>.</li>
             }
           </ul>
+          @if (meta(); as page) {
+            <nav aria-label="Pages" data-pagination>
+              <span data-page-summary
+                >{{ posts().length ? page.offset + 1 : 0 }}–{{ page.offset + posts().length }} of
+                {{ page.total }}</span
+              >
+              <button
+                type="button"
+                data-page-previous
+                [disabled]="page.offset === 0"
+                (click)="goTo(page.offset - page.limit)"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                data-page-next
+                [disabled]="!page.hasNextPage"
+                (click)="goTo(page.offset + page.limit)"
+              >
+                Next
+              </button>
+            </nav>
+          }
         }
       }
     </main>
@@ -98,24 +122,40 @@ export default class WorkspacePage {
   protected readonly state = signal<'loading' | 'ready' | 'signed-out' | 'error'>('loading');
   protected readonly message = signal('');
   protected readonly confirming = signal<string | null>(null);
+  protected readonly meta = signal<PageMeta | null>(null);
+  /** The search the visible pages belong to: paging never picks up half-typed input. */
+  private query = { q: '', status: '' };
 
   constructor() {
     afterNextRender(() => void this.load('', ''));
   }
 
-  protected async load(q: string, status: string): Promise<void> {
-    const result = await editorialApi.workspace(q, status);
+  protected async load(q: string, status: string, offset = 0): Promise<void> {
+    this.query = { q, status };
+    const result = await editorialApi.workspace(q, status, offset);
     if (result.ok) {
       this.posts.set(result.data);
+      this.meta.set(result.meta ?? null);
       this.state.set('ready');
     } else this.state.set(result.status === 401 ? 'signed-out' : 'error');
+  }
+
+  protected goTo(offset: number): void {
+    void this.load(this.query.q, this.query.status, Math.max(0, offset));
   }
 
   protected async remove(post: WorkspacePost): Promise<void> {
     this.confirming.set(null);
     const result = await editorialApi.remove(post.id);
     if (result.ok) {
-      this.posts.update((list) => list.filter((p) => p.id !== post.id));
+      // Reload so the page refills and the total stays true; a now-empty last page steps back.
+      const page = this.meta();
+      const offset = page?.offset ?? 0;
+      await this.load(
+        this.query.q,
+        this.query.status,
+        this.posts().length === 1 ? Math.max(0, offset - (page?.limit ?? 0)) : offset
+      );
       this.message.set(`Deleted "${post.title}".`);
     } else this.message.set(`Could not delete (${result.status}). Nothing was changed.`);
   }

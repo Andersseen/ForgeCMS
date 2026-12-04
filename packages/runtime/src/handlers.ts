@@ -17,6 +17,8 @@ import {
 import { assertCsrfSafe } from './csrf.js';
 import { assertNotAuthManaged } from './auth-managed.js';
 import { describeErrorForLog } from './safe-error.js';
+import { readBoundedBytes } from './body.js';
+import { contentMatchesType } from './upload-content.js';
 
 const WHERE_OPERATORS = new Set([
   'eq',
@@ -56,11 +58,39 @@ export interface HandlerOptions<TEnv = unknown> {
   runtime: AnyForgeCmsRuntime<TEnv>;
   requireAuth?: boolean;
   allowedRoles?: UserRole[];
-  upload?: {
-    maxFileSize?: number;
-    mimeTypes?: string[];
-  };
+  upload?: UploadLimits;
 }
+
+/** Bounds for a multipart upload create. Omitted limits stay unlimited (the 1.x contract). */
+export interface UploadLimits {
+  /** Largest accepted `file` part, in bytes (`400`). Also bounds the whole request body, see `maxBodyBytes`. */
+  maxFileSize?: number;
+  /**
+   * Accepted media types, matched against the declared type of the `file` part. For PNG, JPEG, GIF, WebP,
+   * AVIF and PDF the file's leading bytes must also match the declared type. This is a type check, not
+   * malware scanning.
+   */
+  mimeTypes?: string[];
+  /**
+   * Largest accepted request body, in bytes (`413`), enforced while the body is read. Defaults to
+   * `maxFileSize` plus 1 MiB for the multipart framing and the other fields.
+   */
+  maxBodyBytes?: number;
+}
+
+/** Room a multipart body gets beyond the file itself when only `maxFileSize` is configured. */
+const MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
+
+/**
+ * Conservative limits for public-facing uploads: 10 MiB, common raster images and PDF. Opt in with
+ * `upload: UPLOAD_PRESETS.conservative`.
+ */
+export const UPLOAD_PRESETS: { readonly conservative: UploadLimits } = {
+  conservative: {
+    maxFileSize: 10 * 1024 * 1024,
+    mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf']
+  }
+};
 
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -484,9 +514,9 @@ export async function handleRead<TEnv = unknown>(
 async function parseMultipartBody<TEnv>(
   context: ApiContext<TEnv>,
   collection: CollectionDefinition,
-  uploadConfig?: { maxFileSize?: number; mimeTypes?: string[] }
+  uploadConfig?: UploadLimits
 ): Promise<{ file: File; fields: Record<string, unknown> }> {
-  const formData = await context.request.formData();
+  const formData = await readFormData(context.request, uploadConfig);
   const file = formData.get('file');
   if (!(file instanceof File)) {
     throw new InvalidInputError('Missing or invalid "file" part in multipart body');
@@ -504,6 +534,9 @@ async function parseMultipartBody<TEnv>(
         `File type '${file.type}' is not allowed. Allowed types: ${uploadConfig.mimeTypes.join(', ')}`
       );
     }
+    if (!(await contentMatchesType(file))) {
+      throw new InvalidInputError(`File content does not match the declared type '${file.type}'`);
+    }
   }
 
   const fields: Record<string, unknown> = {};
@@ -513,6 +546,31 @@ async function parseMultipartBody<TEnv>(
     }
   });
   return { file, fields };
+}
+
+/**
+ * The multipart body. With a configured bound the bytes are counted while they are read and only a body
+ * within it is ever parsed; `request.formData()` alone would buffer whatever the client sends.
+ */
+async function readFormData(request: Request, limits?: UploadLimits): Promise<FormData> {
+  const ceiling =
+    limits?.maxBodyBytes ??
+    (limits?.maxFileSize !== undefined ? limits.maxFileSize + MULTIPART_OVERHEAD_BYTES : undefined);
+  // A bound that compares false with every size (NaN, negative) must not silently mean "unbounded".
+  if (ceiling !== undefined && !(ceiling > 0)) {
+    throw new Error(`upload.maxBodyBytes must be a positive number; got ${String(ceiling)}.`);
+  }
+  const bounded =
+    ceiling === undefined
+      ? request
+      : new Response(await readBoundedBytes(request, ceiling), {
+          headers: { 'content-type': request.headers.get('content-type') ?? '' }
+        });
+  try {
+    return await bounded.formData();
+  } catch {
+    throw new InvalidInputError('Invalid multipart body');
+  }
 }
 
 async function readJsonBody(request: Request): Promise<Record<string, unknown>> {

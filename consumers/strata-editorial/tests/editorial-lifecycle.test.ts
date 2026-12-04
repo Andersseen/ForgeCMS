@@ -23,7 +23,7 @@ describe('editorial lifecycle through ForgeCMS access rules', () => {
 
     const edited = await service.updatePost(
       created.post.id,
-      { title: 'My story v2', summary: 'S' },
+      { title: 'My story v2', summary: 'S', revision: created.post.updatedAt },
       ana
     );
     expect(edited.kind).toBe('saved');
@@ -36,7 +36,12 @@ describe('editorial lifecycle through ForgeCMS access rules', () => {
     expect((await service.readBySlug('my-story', null))?.title).toBe('My story v2');
 
     // Updating a PUBLISHED post keeps it published and visible.
-    const live = await service.updatePost(created.post.id, { summary: 'Live edit' }, ana);
+    const current = await service.readById(created.post.id, ana);
+    const live = await service.updatePost(
+      created.post.id,
+      { summary: 'Live edit', revision: current!.updatedAt },
+      ana
+    );
     expect(live.kind).toBe('saved');
     expect((await service.readBySlug('my-story', null))?.summary).toBe('Live edit');
 
@@ -102,7 +107,7 @@ describe('editorial lifecycle through ForgeCMS access rules', () => {
   it('the workspace lists only what the caller may read, with search and status filters', async () => {
     const { service, editors } = await setup();
     const slugs = async (e: typeof editors.ana | null, q = {}) =>
-      (await service.listWorkspace(e, q)).map((p) => p.slug).sort();
+      (await service.listWorkspace(e, q)).posts.map((p) => p.slug).sort();
     expect(await slugs(null)).toEqual([]);
     const ana = await slugs(editors.ana);
     expect(ana).toContain('ana-draft-investigation');
@@ -119,7 +124,7 @@ describe('editorial lifecycle through ForgeCMS access rules', () => {
 
   it('validates input: required title, bounded lengths, slug shape; nothing is written on failure', async () => {
     const { service, editors } = await setup();
-    const before = (await service.listWorkspace(editors.ada)).length;
+    const before = (await service.listWorkspace(editors.ada)).total;
     const empty = await service.createDraft({ title: '  ' }, editors.ana);
     expect(empty).toMatchObject({ kind: 'invalid', errors: { title: expect.any(String) } });
     expect(await service.createDraft({ title: 'x'.repeat(201) }, editors.ana)).toMatchObject({
@@ -131,7 +136,7 @@ describe('editorial lifecycle through ForgeCMS access rules', () => {
     expect(await service.createDraft({ title: 5 as never }, editors.ana)).toMatchObject({
       kind: 'invalid'
     });
-    expect((await service.listWorkspace(editors.ada)).length).toBe(before);
+    expect((await service.listWorkspace(editors.ada)).total).toBe(before);
   });
 
   it('a duplicate slug is reported as a safe field error, not an exception', async () => {
@@ -140,6 +145,6 @@ describe('editorial lifecycle through ForgeCMS access rules', () => {
       { title: 'Dup', slug: 'welcome-to-the-desk' },
       editors.ana
     );
-    expect(result.kind).toBe('invalid');
+    expect(result.kind).toBe('duplicate');
   });
 });

@@ -47,7 +47,7 @@ production target; deploying or creating infrastructure; claiming observation, d
 - [x] Negative controls: viewer/anonymous/cross-origin/other-editor writes refused; admin-only delete.
 - [x] Local suites: unit 26, leaks 6, node 44, e2e 12, upgrade 12, workerd 35, e2e:workerd 12.
 - [x] Hosted CI green on adopted `main` for PR #130 (`067154e`, run 46967782518).
-- [ ] Hosted CI green for the production-readiness PR and its merge commit.
+- [x] Hosted CI green for the production-readiness merge commit (PR #131, `7611e8c`: CI run 47307399417 checks, E2E, certify, reliability, stability; consumer run 47307399526). This is CI evidence, not deployment evidence.
 - [x] Official admin mounted at `/studio`.
 - [x] Structured diagnostics and 1.1 auth configuration. Local: unit 55, leaks 7, node 68, e2e 15, upgrade 12,
       provision 10, layout 21, workerd 40 + 15.

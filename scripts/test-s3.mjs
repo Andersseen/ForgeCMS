@@ -42,7 +42,13 @@ const STAGES = [
     name: 'recovery',
     command: ['pnpm', '--filter', '@forge-cms/upgrade-rehearsal', 'test:s3-recovery']
   },
-  { name: 'profiles', command: ['node', 'scripts/verify-ssr-consumer.mjs', 'journey'] }
+  { name: 'profiles', command: ['node', 'scripts/verify-ssr-consumer.mjs', 'journey'] },
+  // Spec 110: the same Node + libSQL + S3 journey on Angular 22 (its workerd half is certify's `admin-22`).
+  {
+    name: 'profiles-angular-22',
+    command: ['node', 'scripts/verify-ssr-consumer.mjs', 'journey'],
+    env: { FORGE_SSR_TUPLE: 'angular-22', FORGE_SSR_PROFILES: 'node' }
+  }
 ];
 const requested = process.argv.slice(2);
 const unknown = requested.filter((name) => !STAGES.some((stage) => stage.name === name));
@@ -92,7 +98,7 @@ for (const stage of selected) {
   console.log(`\n▶ test:s3 stage '${stage.name}' — ${stage.command.join(' ')}`);
   const started = Date.now();
   const [command, ...args] = stage.command;
-  const child = spawn(command, args, { stdio: 'inherit', env });
+  const child = spawn(command, args, { stdio: 'inherit', env: { ...env, ...stage.env } });
   code = await new Promise((resolve) => {
     child.on('error', (err) => {
       console.error(`could not run stage '${stage.name}': ${err.message}`);

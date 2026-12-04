@@ -39,6 +39,8 @@ export interface PostInput {
   readonly slug?: unknown;
   readonly summary?: unknown;
   readonly text?: unknown;
+  /** Updates only: the `updatedAt` of the post as the editing session read it. Never stored. */
+  readonly revision?: unknown;
 }
 
 /** A post as the editor form needs it: the public projection plus the plain-text body. */
@@ -51,6 +53,10 @@ export type SaveResult =
   | { readonly kind: 'unauthenticated' }
   | { readonly kind: 'forbidden' }
   | { readonly kind: 'not-found' }
+  /** The post changed after this session read it. Nothing was written. */
+  | { readonly kind: 'stale' }
+  /** A domain conflict with other content, e.g. a slug already in use. */
+  | { readonly kind: 'duplicate'; readonly errors: Readonly<Record<string, string>> }
   | { readonly kind: 'invalid'; readonly errors: Readonly<Record<string, string>> };
 
 export type DeleteResult =
@@ -62,7 +68,23 @@ export type DeleteResult =
 export interface WorkspaceQuery {
   readonly q?: string;
   readonly status?: 'draft' | 'published' | 'all';
+  /** Page size, 1..100 (default 20). Out-of-range values are clamped. */
+  readonly limit?: number;
+  /** Number of matching posts to skip (default 0). */
+  readonly offset?: number;
 }
+
+export interface WorkspacePage {
+  readonly posts: readonly PostView[];
+  /** Posts matching the search and status that the caller may read, across all pages. */
+  readonly total: number;
+  readonly limit: number;
+  readonly offset: number;
+}
+
+export const WORKSPACE_PAGE_SIZE = 20;
+/** D1 rejects a LIKE pattern over 50 bytes; two of them are the surrounding wildcards. */
+const MAX_SEARCH_BYTES = 48;
 
 const LIMITS = { title: 200, slug: 120, summary: 500, text: 50_000 } as const;
 
@@ -116,17 +138,14 @@ export class EditorialService {
       order: 'desc',
       limit
     });
-    return Promise.all(
-      result.docs.map(async (doc) => {
-        const record = doc as Record<string, unknown>;
-        return {
-          slug: String(record['slug'] ?? ''),
-          title: String(record['title'] ?? ''),
-          summary: String(record['summary'] ?? ''),
-          byline: await this.byline(record['author'])
-        };
-      })
-    );
+    const records = result.docs as Record<string, unknown>[];
+    const names = await this.bylines(records);
+    return records.map((record) => ({
+      slug: String(record['slug'] ?? ''),
+      title: String(record['title'] ?? ''),
+      summary: String(record['summary'] ?? ''),
+      byline: bylineOf(names, record['author'])
+    }));
   }
 
   /**
@@ -186,31 +205,39 @@ export class EditorialService {
   }
 
   /**
-   * The editorial workspace: every post THIS caller may read (ForgeCMS's read rule: own drafts + published for
-   * editors, everything for admins), filtered by an optional title search and status.
+   * One page of the editorial workspace: the posts THIS caller may read (ForgeCMS's read rule: own drafts +
+   * published for editors, everything for admins). Search and status are part of the database query, so they
+   * apply before pagination and `total` counts every match. ForgeCMS ANDs them with the access rule.
    */
-  async listWorkspace(editor: Editor | null, query: WorkspaceQuery = {}): Promise<PostView[]> {
-    if (!editor) return [];
+  async listWorkspace(editor: Editor | null, query: WorkspaceQuery = {}): Promise<WorkspacePage> {
+    const limit = clamp(query.limit, WORKSPACE_PAGE_SIZE, 1, 100);
+    const offset = clamp(query.offset, 0, 0, 1_000_000);
+    if (!editor) return { posts: [], total: 0, limit, offset };
+    const needle = searchTerm(query.q);
     const result = await this.runtime.find({
       collection: 'posts',
       user: toCmsUser(editor),
       overrideAccess: false,
-      status: 'all',
-      sort: 'updated_at',
-      order: 'desc',
-      limit: 100
+      status: query.status ?? 'all',
+      ...(needle !== '' && {
+        where: { or: [{ title: { contains: needle } }, { summary: { contains: needle } }] }
+      }),
+      // `id` breaks ties, so a post can neither repeat nor vanish between two pages.
+      sort: [
+        { field: 'updated_at', order: 'desc' },
+        { field: 'id', order: 'asc' }
+      ],
+      limit,
+      offset
     });
-    const needle = (query.q ?? '').trim().toLowerCase().slice(0, 100);
-    const views = await Promise.all(
-      result.docs.map((doc) => this.toView(doc as Record<string, unknown>, editor))
-    );
-    return views.filter(
-      (post) =>
-        (query.status === undefined || query.status === 'all' || post.status === query.status) &&
-        (needle === '' ||
-          post.title.toLowerCase().includes(needle) ||
-          post.summary.toLowerCase().includes(needle))
-    );
+    const records = result.docs as Record<string, unknown>[];
+    const names = await this.bylines(records);
+    return {
+      posts: records.map((record) => viewOf(record, editor, bylineOf(names, record['author']))),
+      total: result.totalDocs,
+      limit,
+      offset
+    };
   }
 
   /** One post for the editor form (title, slug, summary, plain text), only if the caller may update it. */
@@ -238,22 +265,43 @@ export class EditorialService {
     }
   }
 
-  /** Edits content only. The publication status keeps its value; `author` cannot be reassigned here. */
+  /**
+   * Edits content only. The publication status keeps its value; `author` cannot be reassigned here.
+   *
+   * `input.revision` is required: the write applies only if the post is still at that revision. The check
+   * is part of the update access rule, which ForgeCMS re-evaluates inside the write itself, so two sessions
+   * holding the same revision cannot both commit.
+   */
   async updatePost(id: string, input: PostInput, editor: Editor | null): Promise<SaveResult> {
     if (!editor) return { kind: 'unauthenticated' };
     const checked = validateInput(input, false);
     if (!checked.ok) return { kind: 'invalid', errors: checked.errors };
-    if (!(await this.readById(id, editor))) return { kind: 'not-found' };
+    const current = await this.readById(id, editor);
+    if (!current) return { kind: 'not-found' };
+    if (!current.canChangeStatus) return { kind: 'forbidden' };
+    const revision = input.revision;
+    if (typeof revision !== 'string' || Number.isNaN(Date.parse(revision))) {
+      return { kind: 'invalid', errors: { form: 'Reload the post before saving.' } };
+    }
+    if (current.updatedAt !== revision) return { kind: 'stale' };
+    // `updated_at` has millisecond resolution: this write must stamp a later one than the revision.
+    while (Date.now() <= Date.parse(revision)) await new Promise((done) => setTimeout(done, 1));
     try {
       const doc = await this.runtime.update({
         collection: 'posts',
         id,
         data: checked.data,
-        user: toCmsUser(editor),
+        user: { ...toCmsUser(editor)!, metadata: { editorialRevision: revision } },
         overrideAccess: false
       });
       return { kind: 'saved', post: await this.toEditable(doc as Record<string, unknown>, editor) };
     } catch (error) {
+      if (isForgeError(error) && error.code === 'CONCURRENT_MODIFICATION') return { kind: 'stale' };
+      // A revision that moved before ForgeCMS read the document is refused by the access rule.
+      if (isForgeError(error) && error.status === 403) {
+        const latest = await this.readById(id, editor);
+        if (latest && latest.updatedAt !== revision) return { kind: 'stale' };
+      }
       return mapWriteError(error);
     }
   }
@@ -283,40 +331,76 @@ export class EditorialService {
   }
 
   private async toView(record: Record<string, unknown>, editor: Editor | null): Promise<PostView> {
-    const authorId = typeof record['author'] === 'string' ? record['author'] : null;
-    return {
-      id: String(record['id']),
-      slug: String(record['slug'] ?? ''),
-      title: String(record['title'] ?? ''),
-      summary: String(record['summary'] ?? ''),
-      paragraphs: toParagraphs(record['body']),
-      status: record['_status'] === 'published' ? 'published' : 'draft',
-      byline: await this.byline(authorId),
-      updatedAt: String(record['updatedAt'] ?? ''),
-      canChangeStatus:
-        editor !== null &&
-        (editor.role === 'admin' || (editor.role === 'editor' && authorId === editor.id)),
-      canDelete: editor?.role === 'admin'
-    };
+    const names = await this.bylines([record]);
+    return viewOf(record, editor, bylineOf(names, record['author']));
   }
 
   /**
-   * Bylines are public by editorial decision: trusted server code reads the author's display name only.
-   * The users collection itself stays private (emails, roles and session data never leave this method).
+   * Bylines are public by editorial decision: trusted server code reads the authors' display names only,
+   * in ONE query per page. The users collection itself stays private (emails, roles and session data never
+   * leave this method).
    */
-  private async byline(authorId: unknown): Promise<string> {
-    if (typeof authorId !== 'string' || !ID.test(authorId)) return 'Staff writer';
+  private async bylines(
+    records: readonly Record<string, unknown>[]
+  ): Promise<ReadonlyMap<string, string>> {
+    const ids = [...new Set(records.map((record) => record['author']))].filter(
+      (id): id is string => typeof id === 'string' && ID.test(id)
+    );
+    if (ids.length === 0) return new Map();
     try {
-      const author = (await this.runtime.findByID({ collection: 'users', id: authorId })) as Record<
-        string,
-        unknown
-      >;
-      const name = author['name'];
-      return typeof name === 'string' && name.trim() !== '' ? name : 'Staff writer';
+      const result = await this.runtime.find({
+        collection: 'users',
+        where: { id: { in: ids } },
+        limit: ids.length
+      });
+      return new Map(
+        (result.docs as Record<string, unknown>[]).flatMap((author) => {
+          const name = author['name'];
+          return typeof name === 'string' && name.trim() !== ''
+            ? [[String(author['id']), name] as const]
+            : [];
+        })
+      );
     } catch {
-      return 'Staff writer';
+      return new Map();
     }
   }
+}
+
+const bylineOf = (names: ReadonlyMap<string, string>, authorId: unknown): string =>
+  (typeof authorId === 'string' ? names.get(authorId) : undefined) ?? 'Staff writer';
+
+function viewOf(record: Record<string, unknown>, editor: Editor | null, byline: string): PostView {
+  const authorId = typeof record['author'] === 'string' ? record['author'] : null;
+  return {
+    id: String(record['id']),
+    slug: String(record['slug'] ?? ''),
+    title: String(record['title'] ?? ''),
+    summary: String(record['summary'] ?? ''),
+    paragraphs: toParagraphs(record['body']),
+    status: record['_status'] === 'published' ? 'published' : 'draft',
+    byline,
+    updatedAt: String(record['updated_at'] ?? ''),
+    canChangeStatus:
+      editor !== null &&
+      (editor.role === 'admin' || (editor.role === 'editor' && authorId === editor.id)),
+    canDelete: editor?.role === 'admin'
+  };
+}
+
+const clamp = (value: number | undefined, fallback: number, min: number, max: number): number =>
+  value === undefined || !Number.isInteger(value) ? fallback : Math.min(max, Math.max(min, value));
+
+/** Trimmed and cut, on a character boundary, to what every supported database accepts. */
+function searchTerm(raw: string | undefined): string {
+  let term = '';
+  let bytes = 0;
+  for (const char of (raw ?? '').trim()) {
+    bytes += new TextEncoder().encode(char).byteLength;
+    if (bytes > MAX_SEARCH_BYTES) break;
+    term += char;
+  }
+  return term;
 }
 
 function toEditor(user: CmsUser): Editor {
@@ -339,8 +423,12 @@ function mapWriteError(error: unknown): SaveResult {
   if (isForgeError(error)) {
     if (error.status === 403) return { kind: 'forbidden' };
     if (error.status === 404) return { kind: 'not-found' };
-    // Unique slug, or a field the schema refused: a safe, field-level message (never the raw error text).
-    if (error.status === 400 || error.status === 409 || error.status === 422) {
+    // A safe, field-level message (never the raw error text).
+    if (error.code === 'UNIQUE_CONSTRAINT') {
+      return { kind: 'duplicate', errors: { slug: 'This slug is already in use.' } };
+    }
+    if (error.code === 'CONCURRENT_MODIFICATION') return { kind: 'stale' };
+    if (error.status === 400 || error.status === 422) {
       return {
         kind: 'invalid',
         errors: { form: 'The post could not be saved. Check the fields.' }

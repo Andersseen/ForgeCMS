@@ -150,6 +150,7 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
   versions and globals, `preview`, `getCollections()`.
 - Handlers: `handleList`, `handleRead`, `handleCreate`, `handleUpdate`, `handleDelete`, `handleFile`, `handleLogin`, `handleSignup`, `handleLogout`, `handleLogoutEverywhere` (1.1), `handleMe`, `handleListVersions`,
   `handleGetVersion`, `handleRestoreVersion`, `handlePreview`, `handleGlobalRead`, `handleGlobalUpdate`.
+- Upload (1.2): `UPLOAD_PRESETS`, the `UploadLimits` type.
 - Helpers: `describeCollections`, `describeCollection`, `assertCsrfSafe`, `readBoundedJsonObject`, `isForgeError`, `toApiErrorBody`.
 
 **Important options and defaults.**
@@ -160,8 +161,10 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 | Local API `overrideAccess`                                      | `true`                                | Trusted server code. Pass `false` and a `user` to enforce access                                                              |
 | HTTP handlers                                                   | access always enforced                | A caller can never set `overrideAccess`                                                                                       |
 | list `limit`                                                    | `50` (max `500`)                      | Also `page`, `sort`, `where`, `depth` (only `0` or `1`), `locale`                                                             |
-| handler options                                                 | —                                     | `allowedRoles`, `requireAuth`, `upload.maxFileSize`, `upload.mimeTypes` (no default cap)                                      |
+| handler options                                                 | —                                     | `allowedRoles`, `requireAuth`, `upload.maxFileSize`, `upload.mimeTypes`, `upload.maxBodyBytes` (1.2; no default cap)          |
 | `handleFile` `cacheControl`                                     | `public, max-age=60`                  | Anonymous hits only; authenticated hits are always `private, no-store`                                                        |
+| Local API `update.expectedUpdatedAt`                            | none (1.2)                            | Commit only at that `updated_at`, else `409 CONCURRENT_MODIFICATION`                                                          |
+| `handleFile` `inlineContentTypes`                               | none (1.2)                            | Extra types served inline; active and unknown types are otherwise sandboxed downloads                                         |
 | auth handlers `cookie.secure`                                   | `true`                                | `false` only for local `http://` development                                                                                  |
 | auth handlers `maxBodyBytes`                                    | `DEFAULT_AUTH_MAX_BODY_BYTES` = 8 KiB | Integer 1–1 MiB (`413 PAYLOAD_TOO_LARGE` when exceeded)                                                                       |
 | auth handlers `throttle`                                        | none                                  | Your attempt limiter (`AuthAttemptThrottle`); `429 RATE_LIMITED`. 1.1: `DatabaseAuthThrottle`, `rateLimitBindingAuthThrottle` |

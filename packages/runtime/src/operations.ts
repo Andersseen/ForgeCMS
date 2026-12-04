@@ -152,6 +152,13 @@ export interface UpdateArgs extends BaseOperationArgs {
    * through a second bespoke write path (spec 058 §2).
    */
   versionLabel?: string;
+  /**
+   * Optimistic concurrency (spec 110): the `updated_at` of the document as the caller last read it. The
+   * update commits only if the stored document still carries it, checked atomically with the write;
+   * otherwise it throws `ConcurrentModificationError` (`409 CONCURRENT_MODIFICATION`) and writes nothing.
+   * Omitted: the update is unconditional, as before.
+   */
+  expectedUpdatedAt?: string;
 }
 
 export interface DeleteArgs extends BaseOperationArgs {
@@ -250,6 +257,15 @@ function toVersionedWriteError(
         );
   }
   return err;
+}
+
+function staleRevision(collection: CollectionDefinition, id: string): ConcurrentModificationError {
+  return new ConcurrentModificationError(
+    collection.slug,
+    id,
+    `Document '${id}' in '${collection.slug}' is no longer at the expected revision; nothing was ` +
+      `written. Reload it and try again.`
+  );
 }
 
 /**
@@ -750,7 +766,10 @@ export async function uploadFile(
   }
   assertNotAuthManaged(ctx, args.collection);
 
-  const storageKey = `${collection.slug}/${crypto.randomUUID()}-${file.name}`;
+  // A file name is client input: separators and control characters never reach the object key.
+  // eslint-disable-next-line no-control-regex -- stripping them is the point
+  const keyName = file.name.replace(/[\\/\u0000-\u001f\u007f]/g, '_');
+  const storageKey = `${collection.slug}/${crypto.randomUUID()}-${keyName}`;
   const intentId = await recordUploadIntent(ctx.adapters.database, collection.slug, storageKey);
   try {
     await ctx.adapters.storage.put({ key: storageKey, body: file, contentType: file.type });
@@ -974,6 +993,15 @@ async function prepareUpdate(
     throw new AccessDeniedError();
   }
 
+  // After the access decision, so a caller who may not update learns nothing about the revision.
+  const expected = args.expectedUpdatedAt;
+  if (expected !== undefined) {
+    if (typeof expected !== 'string' || expected === '') {
+      throw new InvalidInputError(`'expectedUpdatedAt' must be a non-empty string`);
+    }
+    if (existing.updated_at !== expected) throw staleRevision(collection, args.id);
+  }
+
   // Spec 063: echoes of the stored metadata are dropped; changing `id`, a timestamp or `_storageKey`
   // is refused for every caller, `overrideAccess` included.
   const input = screenUpdateInput(requested, existing);
@@ -1110,10 +1138,13 @@ async function updateDocument(
   // A locale write merged into the stored per-locale maps must not overwrite a concurrent edit of
   // another locale: it commits only while the row is still the one it merged from (spec 067).
   const localeGuard = localeMergeGuard(prepared);
-  if (localeGuard) await afterStamp(prepared.existing.updated_at);
+  const revisionGuard: DatabaseWhere | undefined =
+    args.expectedUpdatedAt === undefined ? undefined : { updated_at: args.expectedUpdatedAt };
+  // `updated_at` is the revision marker, so this write must stamp a later one than the revision it replaces.
+  if (localeGuard || revisionGuard) await afterStamp(prepared.existing.updated_at);
   // A query-returning update rule is a row-level grant: the row must still match it when the write
   // commits, not only when it was read (spec 068).
-  const guard = allOf([echoGuard, localeGuard, prepared.accessWhere]);
+  const guard = allOf([echoGuard, localeGuard, revisionGuard, prepared.accessWhere]);
   const record = await commitUpdate(ctx, prepared, assertions, guard);
   return finalizeUpdate(ctx, prepared, record);
 }

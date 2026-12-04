@@ -47,6 +47,30 @@ The part **must be named `file`** — anything else is a `400`. What happens nex
 So the media document is not special: it is validated, hooked, access-checked and listed like
 anything else.
 
+## Limits and delivery
+
+Forge sets **no size cap and no type restriction by default**. Set them on the create route:
+
+```ts
+import { handleCreate, UPLOAD_PRESETS } from '@forge-cms/runtime';
+
+// 10 MiB, PNG/JPEG/GIF/WebP/PDF
+return handleCreate(context, { runtime, upload: UPLOAD_PRESETS.conservative });
+// or your own
+return handleCreate(context, { runtime, upload: { maxFileSize: 50 * 1024 * 1024 } });
+```
+
+- With `maxFileSize` or `maxBodyBytes`, the body is counted while it is read and refused with `413` once it
+  passes the bound, whatever `Content-Length` claims. `maxBodyBytes` defaults to `maxFileSize` plus 1 MiB for
+  the multipart framing and other fields. This protects memory only if your server adapter hands Forge a
+  streaming request; keep a body limit at the proxy or platform too.
+- With `mimeTypes`, the declared type must be listed, and PNG, JPEG, GIF, WebP, AVIF and PDF files must start
+  with that format's signature. It is a type check, not malware scanning.
+- `handleFile` sends `X-Content-Type-Options: nosniff` and serves HTML, SVG, XML, scripts and unknown types
+  as sandboxed downloads. `<img>` still renders an SVG. `inlineContentTypes` opts a type back in.
+- **A public bucket or CDN URL bypasses all of this**, including access control. Keep buckets private, or serve
+  them from a separate origin and set `Content-Disposition` and `nosniff` there.
+
 ## 3. Serve the bytes
 
 Storing a file does not make it reachable. Mount `handleFile` on the path your storage adapter's

@@ -171,3 +171,48 @@ test('mobile viewport: workspace and editor stay usable without horizontal scrol
   }
   await context.close();
 });
+
+test('a stale editor is told, keeps its text, and can deliberately load the latest version', async ({
+  browser
+}) => {
+  const context = await browser.newContext();
+  await signIn(context, 'ana');
+  const first = await context.newPage();
+  // Reach the editor by client navigation: text typed into a directly loaded editor before it hydrates is lost.
+  await first.goto('/workspace');
+  await expect(first.locator('[data-workspace-list]')).toBeVisible();
+  await first.locator('[data-new-post]').click();
+  await first.waitForURL('**/workspace/new');
+  await first.getByLabel('Title', { exact: true }).fill('Conflict story');
+  await first.locator('[data-save]').click();
+  await first.waitForURL(/\/workspace\/(?!new)[A-Za-z0-9_-]+$/);
+  const url = first.url();
+
+  const second = await context.newPage();
+  await second.goto(url);
+  await expect(second.getByLabel('Title', { exact: true })).toHaveValue('Conflict story');
+
+  await first.getByLabel(/^Summary/).fill('Saved by the first session');
+  await first.locator('[data-save]').click();
+  await expect(first.locator('[data-save-result]')).toHaveText('Saved.');
+
+  await second.getByLabel(/^Summary/).fill('Unsaved words of the second session');
+  await second.locator('[data-save]').click();
+  await expect(second.locator('[data-conflict]')).toBeVisible();
+  await expect(second.getByLabel(/^Summary/)).toHaveValue('Unsaved words of the second session');
+  await axe(second, 'conflict');
+
+  // A reload that fails must not cost the typed text.
+  await second.route('**/api/editorial/posts/*/edit', (route) => route.abort());
+  await second.locator('[data-reload-latest]').click();
+  await expect(second.locator('[data-form-error]')).toContainText('could not be loaded');
+  await expect(second.getByLabel(/^Summary/)).toHaveValue('Unsaved words of the second session');
+  await second.unroute('**/api/editorial/posts/*/edit');
+
+  await second.locator('[data-reload-latest]').click();
+  await expect(second.getByLabel(/^Summary/)).toHaveValue('Saved by the first session');
+  await second.getByLabel(/^Summary/).fill('Second session, after reloading');
+  await second.locator('[data-save]').click();
+  await expect(second.locator('[data-save-result]')).toHaveText('Saved.');
+  await context.close();
+});
