@@ -12,6 +12,7 @@ import type {
   PostInput,
   SaveResult
 } from '../../app/cms/editorial.service';
+import { diagnostics } from '../diagnostics/runtime-diagnostics';
 import { configuredPublicOrigin } from '../lib/public-origin';
 
 /**
@@ -72,7 +73,8 @@ export const csrfGuard: StrataAnalogGuard = ({ request }) => {
   try {
     // `request.url` carries exactly `publicOrigin` (the registration option). Without a configured trusted
     // origin the transport origin is NOT deployment identity, so a mutation is refused outright.
-    if (configuredPublicOrigin() === undefined) return { allow: false, status: 403 };
+    const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+    if (mutating && configuredPublicOrigin() === undefined) return { allow: false, status: 403 };
     assertCsrfSafe(new Request(request.url, { method: request.method, headers: request.headers }));
     return { allow: true };
   } catch {
@@ -84,13 +86,17 @@ export const csrfGuard: StrataAnalogGuard = ({ request }) => {
  * An unexpected failure answers ForgeCMS's generic error envelope. The cause is logged by NAME only:
  * never its message, stack, the request, a database URL or a secret.
  */
-export const safeErrors: StrataAnalogInterceptor = async (_context, next) => {
+export const safeErrors: StrataAnalogInterceptor = async (context, next) => {
   try {
     return await next();
   } catch (error) {
-    console.error(
-      '[editorial] controller failure:',
-      error instanceof Error ? error.name : typeof error
+    // Structured and privacy-safe: the error CLASS only (never message, stack, request or data).
+    diagnostics().emit(
+      'controller.failure',
+      { errorClass: error instanceof Error ? error.name : typeof error, route: 'editorial.api' },
+      typeof context.request.headers.get('x-request-id') === 'string'
+        ? (context.request.headers.get('x-request-id') ?? undefined)
+        : undefined
     );
     return envelope({ error: 'Internal server error' }, 500);
   }

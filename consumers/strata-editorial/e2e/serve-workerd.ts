@@ -65,7 +65,12 @@ const server = spawn(
     '--ip',
     '127.0.0.1',
     '--binding',
-    `AUTH_SECRET=${CANARIES.authSecret}`
+    `AUTH_SECRET=${CANARIES.authSecret}`,
+    // Dozens of test sign-ins from one local address; the throttle itself is qualified in the Node matrix.
+    '--binding',
+    'EDITORIAL_LOGIN_CLIENT_LIMIT=1000',
+    '--binding',
+    'EDITORIAL_LOGIN_ACCOUNT_LIMIT=1000'
   ],
   { cwd: root, stdio: 'inherit' }
 );

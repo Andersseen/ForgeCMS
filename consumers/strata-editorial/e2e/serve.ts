@@ -22,6 +22,9 @@ const server = spawn(process.execPath, ['dist/analog/server/index.mjs'], {
     PORT: process.env['E2E_PORT'] ?? '4610',
     HOST: '127.0.0.1',
     NODE_ENV: 'production',
+    // The browser suite signs in dozens of times from ONE address; the throttle itself is qualified in qualify:node.
+    EDITORIAL_LOGIN_CLIENT_LIMIT: '1000',
+    EDITORIAL_LOGIN_ACCOUNT_LIMIT: '1000',
     EDITORIAL_PUBLIC_ORIGIN: `http://127.0.0.1:${process.env['E2E_PORT'] ?? '4610'}`
   },
   stdio: 'inherit'

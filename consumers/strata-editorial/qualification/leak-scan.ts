@@ -87,14 +87,38 @@ check(
   'no server marker in the generated client surrogates',
   scan(join(ROOT, 'src/generated'), sourceOnlyMarkers).length === 0
 );
+const SERVER_PACKAGE_MARKERS = [
+  'UsersCollectionAuthAdapter',
+  'LibSqlDatabaseAdapter',
+  'D1DatabaseAdapter',
+  'ForgeCmsRuntime'
+];
+const serverPackageHits = scan(PUBLIC, SERVER_PACKAGE_MARKERS);
 check(
-  'the browser bundle does not contain ForgeCMS server packages',
-  scan(PUBLIC, [
-    'UsersCollectionAuthAdapter',
-    'LibSqlDatabaseAdapter',
-    'D1DatabaseAdapter',
-    'ForgeCmsRuntime'
-  ]).length === 0
+  'the browser CODE does not contain ForgeCMS server packages',
+  serverPackageHits.filter((hit) => !hit.file.endsWith('.map')).length === 0,
+  serverPackageHits.map((hit) => `${hit.file}: ${hit.marker}`).join('; ')
+);
+// The published admin ships its own doc comments (e.g. "the server (`UsersCollectionAuthAdapter`) is the real
+// backstop") and source maps embed them. A map hit is accepted ONLY when it comes from @forge-cms/admin's or
+// @forge-cms/angular's published sources, and only as a comment: never application code.
+const mapHitsOutsideAdmin = serverPackageHits
+  .filter((hit) => hit.file.endsWith('.map'))
+  .filter((hit) => {
+    const map = JSON.parse(readFileSync(join(ROOT, hit.file), 'utf8')) as {
+      sources: string[];
+      sourcesContent?: string[];
+    };
+    return map.sources.some(
+      (source, index) =>
+        (map.sourcesContent?.[index] ?? '').includes(hit.marker) &&
+        !/node_modules\/@forge-cms\/(admin|angular)\//.test(source)
+    );
+  });
+check(
+  'source-map hits for server-package names come only from the published admin/angular packages',
+  mapHitsOutsideAdmin.length === 0,
+  mapHitsOutsideAdmin.map((hit) => hit.file).join(', ')
 );
 const allBuildHits = scan(join(ROOT, 'dist'), DATA_MARKERS);
 check(

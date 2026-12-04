@@ -2,7 +2,7 @@
 
 - **Status:** in-progress (implemented and locally verified; no deployment, no observation)
 - **Author:** agent, maintainer-requested (2026-12-02)
-- **Branch:** `feat/strata-editorial-production-adoption`
+- **Branch:** `feat/strata-editorial-production-adoption` (PR #130), then `feat/strata-editorial-production-readiness`
 - **Affected:** `consumers/strata-editorial`, `.github/workflows/strata-editorial*.yml`, docs. **No `packages/*`
   change, no changeset, no npm publish.** Strata is untouched and remains an optional integration.
 
@@ -31,7 +31,13 @@ production target; deploying or creating infrastructure; claiming observation, d
 3. **Lifecycle** in `EditorialService` (Local API, `overrideAccess: false`); author = session, status only via its
    own route, delete = ForgeCMS admin-only rule; refusals on invisible posts are indistinguishable from not-found.
 4. **UI.** Conventional Angular screens for workspace/editor; Server Components + islands only for article/preview.
-5. **Admin reuse.** Peers resolve on the tuple; mount at `/studio` deferred (not attempted this cycle).
+5. **Admin reuse.** `@forge-cms/admin` 1.1.0 is mounted at `/studio` over application-local HTTP adapters; ownership is
+   enforced by a collection hook, so the admin cannot bypass the editorial policy.
+6. **Auth.** Explicit hashing preset per profile, durable login throttle with validated limits, sign out everywhere,
+   production configuration guard.
+7. **Diagnostics.** Allowlisted structured events (closed enums, no free text) and a narrow hydration endpoint.
+8. **Operations.** Provisioning that refuses a non-empty database, immutable releases with retained assets, read-only
+   probe.
 
 ## Acceptance criteria
 
@@ -40,7 +46,10 @@ production target; deploying or creating infrastructure; claiming observation, d
 - [x] Full lifecycle in a real browser on Node and local workerd/D1; axe WCAG 2 A/AA; 360 px no overflow.
 - [x] Negative controls: viewer/anonymous/cross-origin/other-editor writes refused; admin-only delete.
 - [x] Local suites: unit 26, leaks 6, node 44, e2e 12, upgrade 12, workerd 35, e2e:workerd 12.
-- [ ] Hosted CI green on the PR head, then on adopted `main` (maintainer merge required).
-- [ ] Mount the official admin at `/studio`.
-- [ ] Structured diagnostics, 1.1 auth tuning review, Node vs SC performance comparison.
+- [x] Hosted CI green on adopted `main` for PR #130 (`067154e`, run 46967782518).
+- [ ] Hosted CI green for the production-readiness PR and its merge commit.
+- [x] Official admin mounted at `/studio`.
+- [x] Structured diagnostics and 1.1 auth configuration. Local: unit 55, leaks 7, node 68, e2e 15, upgrade 12,
+      provision 10, layout 21, workerd 40 + 15.
+- [ ] Node vs Server Component performance comparison.
 - [ ] Authorized real deployment, deployed rollback, ≥ 14-day observation (maintainer-owned).

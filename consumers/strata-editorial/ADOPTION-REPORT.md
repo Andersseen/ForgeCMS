@@ -1,5 +1,12 @@
 # Strata real-consumer adoption report: ForgeCMS editorial desk
 
+> **2026-12-04 — production readiness (spec 109).** Supersedes the "NOT done" list of the 2026-12-02 note below.
+> PR #130 (RC adoption and editorial app) is merged as `067154e`, with a successful push run of the consumer CI.
+> The follow-up adds: the official admin at `/studio`, explicit password hashing, a durable login throttle, "sign out
+> everywhere", structured diagnostics, first-admin provisioning, release/rollback tooling with retained assets (which
+> answers R-1 on the Node profile) and a read-only probe. Still **NOT RUN**: deployment, deployed rollback,
+> observation, performance comparison, real Caddy/TLS. Current numbers: [STRATA-EVIDENCE.md](STRATA-EVIDENCE.md).
+
 > **2026-12-02 — RC adoption update (spec 109).** The history below describes the pre-RC baseline (Strata 0.2.2 /
 > 0.12.1 / 0.17.0) and is preserved unchanged; it is REHEARSAL evidence from that baseline and is not re-labelled
 > as RC evidence. This section is what changed.

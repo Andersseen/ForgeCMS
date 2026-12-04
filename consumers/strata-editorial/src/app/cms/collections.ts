@@ -36,6 +36,22 @@ export const posts = defineCollection({
     body: defineField.richtext(),
     author: defineField.relation({ collection: 'users', required: true })
   },
+  hooks: {
+    /**
+     * Ownership is a ForgeCMS invariant, not a UI rule, so it holds for EVERY path that writes posts (the
+     * workspace service, the official admin, any future client). A non-admin caller cannot choose the author on
+     * create (it is the session user) and cannot reassign it on update. Trusted server code (`overrideAccess`,
+     * e.g. the seed) is untouched.
+     */
+    beforeValidate: [
+      ({ operation, user, overrideAccess, data }) => {
+        if (overrideAccess || !user || isAdmin(user)) return data;
+        if (operation === 'create') return { ...data, author: user.id };
+        const { author: _ignored, ...rest } = data;
+        return rest;
+      }
+    ]
+  },
   access: {
     read: ({ user }) => {
       if (!user || isAdmin(user)) return true;

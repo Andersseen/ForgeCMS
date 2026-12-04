@@ -1,19 +1,74 @@
-# Deploying the editorial app (Node profile)
+# Deploying the editorial application (persistent Node profile)
 
-> Preparation only. Nothing here has been executed against a real host; no deployment evidence exists yet.
+> **Status: prepared and rehearsed locally; NOT executed on any real host.** `pnpm qualify:layout` rehearses this
+> procedure with the real tooling and an emulation of the Caddyfile's routing (no Caddy binary or container runtime
+> was available, no TLS). No deployment evidence exists until an authorized host is used.
 
-1. **Host:** a Linux machine with Node 22, a persistent volume (`/var/lib/forge-editorial`), systemd and a TLS
-   reverse proxy (Caddy example included). A dedicated host or container, not an existing ForgeCMS production target.
-2. **Build** on CI or a build host, never on the server:
-   `EDITORIAL_BUILD_ID=$(git rev-parse HEAD) pnpm install --frozen-lockfile && pnpm build`. Record the artifact digest:
-   `tar -C dist/analog -cf - . | sha256sum`.
-3. **Install** into `/opt/forge-editorial/releases/<EDITORIAL_BUILD_ID>/`; copy its `public/assets/*` into
-   `/opt/forge-editorial/assets/` (never delete older ones until two releases later); point `current` at it.
-4. **Secrets** (names only): `AUTH_SECRET`, `DATABASE_URL`, `EDITORIAL_PUBLIC_ORIGIN` in `/etc/forge-editorial/app.env`.
-5. **First admin:** run `scripts/seed.ts`-style provisioning with real credentials supplied by the operator at the
-   console (the first user of an empty database is the admin). The synthetic fixture users must never exist in production.
-6. **Start / restart:** `systemctl restart forge-editorial`; health: `GET /api/health` (200 = database reachable).
-7. **Rollback:** repoint `current` to the retained previous release and restart. The database is NOT rolled back:
-   this release adds no schema change relative to the previous baseline (the posts/users schema is unchanged), so
-   old and new builds read the same data. Re-verify that statement before any future release that changes a collection.
-8. **Backups:** snapshot the libSQL file before each release (`sqlite3 editorial.db ".backup …"`).
+## Prerequisites (operator-owned)
+
+- A dedicated Linux host or container (NOT an existing ForgeCMS production target), Node **22**, systemd, Caddy (or an
+  equivalent TLS proxy), a persistent volume at `/var/lib/forge-editorial`, a service account `forge-editorial`
+  (no shell, no sudo), DNS for the public name.
+- Secrets, **by name**: `AUTH_SECRET` (≥ 32 random bytes), `DATABASE_URL`, `EDITORIAL_PUBLIC_ORIGIN` — in
+  `/etc/forge-editorial/app.env`, `chmod 0600`, owner `forge-editorial` (template: `deploy/app.env.example`).
+
+## 1. Build (on CI or a build host, never on the server)
+
+```sh
+cd consumers/strata-editorial
+export EDITORIAL_BUILD_ID="$(git rev-parse --short=12 HEAD)"   # build-time only; read by vite, not by the server
+pnpm install --frozen-lockfile && pnpm verify:tuple             # must print RC TUPLE: 1.0.0-rc.0
+pnpm build                                                       # → dist/analog/{server,public}
+```
+
+The Nitro output is `dist/analog/server/index.mjs` (self-contained, with its traced `node_modules`) and
+`dist/analog/public/` (`assets/` + `index.html`). Source maps are written beside the assets by design (`hidden`);
+`release.mjs install` NEVER copies them.
+
+## 2. Install an immutable release and switch atomically
+
+```sh
+node scripts/ops/release.mjs install dist/analog --root /opt/forge-editorial --id "$EDITORIAL_BUILD_ID" --sha "$(git rev-parse HEAD)"
+node scripts/ops/release.mjs switch  "$EDITORIAL_BUILD_ID" --root /opt/forge-editorial
+sudo systemctl restart forge-editorial
+```
+
+`install` records `RELEASE.json` (`id`, `sha`, tree `digest`); the release becomes read-only; its hashed assets are
+merged into `/opt/forge-editorial/assets` (never overwritten or deleted). `switch` updates `current` (and records
+`previous`) with an atomic symlink rename. Record the printed digest in the release notes.
+
+## 3. First administrator (once, on the host)
+
+```sh
+sudo -u forge-editorial bash -c 'set -a; . /etc/forge-editorial/app.env; set +a;
+  node --experimental-strip-types scripts/provision-admin.ts --confirm "$EDITORIAL_PUBLIC_ORIGIN"'
+```
+
+Prompts for email, name and a non-echoed password (or `--stdin` with exactly three lines from a secret store).
+Refuses if any user exists. Never use `scripts/seed.ts` (a synthetic fixture) outside an isolated test database.
+
+## 4. Verify
+
+`node scripts/ops/probe.mjs --url https://editorial.example --authorize https://editorial.example` (read-only).
+
+## 5. Rollback
+
+```sh
+node scripts/ops/release.mjs rollback --root /opt/forge-editorial && sudo systemctl restart forge-editorial
+```
+
+Returns to the retained release. **The database is not rolled back.** This is only safe while old and new releases
+read the same schema; a release that changes a collection needs its own reviewed forward-compatible migration and
+backup. Password hashes written by the Node profile (v2, 600 000 iterations) are readable by any `@forge-cms/auth`
+≥ 1.1; do not roll back below 1.1 after accounts exist.
+
+## 6. Backup and restore
+
+`sqlite3 /var/lib/forge-editorial/editorial.db ".backup '/var/backups/forge-editorial/$(date -u +%FT%TZ).db'"` before
+each release and daily. Restore: stop the service, copy a verified backup over the file (keep the corrupt one),
+start, run the probe. Verify a backup by opening it read-only and counting users/posts.
+
+## 7. Operations
+
+Logs are JSON lines in journald (`journalctl -u forge-editorial -o cat`); summarize with
+`scripts/ops/summarize-logs.mjs`. See `OPERATIONAL-OBSERVATION.md` for the checklist.

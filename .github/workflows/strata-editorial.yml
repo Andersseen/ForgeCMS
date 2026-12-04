@@ -1,6 +1,6 @@
 name: Strata editorial consumer
 
-# Qualification of the independent ForgeCMS + Strata consumer (specs 102, 110: consumers/strata-editorial).
+# Qualification of the independent ForgeCMS + Strata consumer (specs 102, 109: consumers/strata-editorial).
 # Isolated from the monorepo build: its own lockfile, Angular 22 / Vite 8 toolchain. Runs only when the consumer
 # changes. No deploy, no secrets, nothing remote: Node production + local workerd + Chromium on the runner.
 
@@ -79,6 +79,12 @@ jobs:
 
       - name: Upgrade / rollback rehearsal
         run: pnpm qualify:upgrade
+
+      - name: First-admin provisioning rehearsal
+        run: pnpm qualify:provision
+
+      - name: Release layout rehearsal (retained assets, rollback)
+        run: pnpm qualify:layout
 
       - name: Build (Cloudflare Pages)
         run: pnpm build:cloudflare

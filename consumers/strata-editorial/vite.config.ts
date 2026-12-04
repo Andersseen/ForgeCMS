@@ -1,4 +1,5 @@
 import analog from '@analogjs/platform';
+import { angularLinker } from '@forge-cms/admin/vite';
 import { strataServerComponents } from '@strata-sc/server-components/vite';
 import { createRequire } from 'node:module';
 import { defineConfig } from 'vite';
@@ -60,6 +61,8 @@ export default defineConfig(() => ({
   resolve: { mainFields: ['module'] },
   ssr: { noExternal: ['tslib'] },
   plugins: [
+    // The published admin is partially compiled: the Angular linker (Babel) must run for it. Before Strata and Analog.
+    angularLinker(),
     strataServerComponents({
       root: import.meta.dirname,
       sourceDir: 'src/app',
@@ -75,12 +78,19 @@ export default defineConfig(() => ({
         ? {
             // Pages has no process environment at plugin init: the trusted public origin is a build constant.
             replace: {
+              __EDITORIAL_BUILD_ID__: JSON.stringify(process.env['EDITORIAL_BUILD_ID'] ?? 'dev'),
               __EDITORIAL_PUBLIC_ORIGIN__: JSON.stringify(
                 process.env['EDITORIAL_PUBLIC_ORIGIN'] ?? ''
               )
             }
           }
-        : { externals: { external: ['@libsql/client'], traceInclude: libsqlNativeBindings() } }
+        : {
+            externals: { external: ['@libsql/client'], traceInclude: libsqlNativeBindings() },
+            // The build identity the running server reports in its diagnostics (same value as Strata's buildId).
+            replace: {
+              __EDITORIAL_BUILD_ID__: JSON.stringify(process.env['EDITORIAL_BUILD_ID'] ?? 'dev')
+            }
+          }
     })
   ]
 }));
