@@ -249,3 +249,17 @@ test('open redirect refused; unknown pages and API paths are 404', async ({ page
   expect(api.status()).toBe(404);
   expect(api.headers()['content-type']).toContain('json');
 });
+
+test('sign-in before JavaScript runs can never put the password in the URL', async ({
+  browser
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/login');
+  await expect(page.locator('#login form')).toHaveAttribute('method', 'post');
+  await expect(page.locator('[data-login-submit]')).toBeDisabled();
+  await page.locator('input[name=password]').fill(EDITORS.vic.password);
+  await page.locator('input[name=password]').press('Enter');
+  expect(page.url()).not.toContain('password');
+  await context.close();
+});

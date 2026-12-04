@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { StrataDocumentNavigator } from '@strata-sc/server-components/navigation';
 
@@ -13,7 +13,8 @@ const SAFE_RETURN = /^\/(?:posts\/[a-z0-9-]+|workspace(?:\/[A-Za-z0-9_-]+)?)?$/;
   template: `
     <main id="login">
       <h1>Editor sign-in</h1>
-      <form (submit)="$event.preventDefault(); submit(email.value, password.value)">
+      <!-- method="post": a native submit must never put the password in the URL. -->
+      <form method="post" (submit)="$event.preventDefault(); submit(email.value, password.value)">
         <label
           >Email <input #email name="email" type="email" autocomplete="username" required
         /></label>
@@ -21,7 +22,7 @@ const SAFE_RETURN = /^\/(?:posts\/[a-z0-9-]+|workspace(?:\/[A-Za-z0-9_-]+)?)?$/;
           >Password
           <input #password name="password" type="password" autocomplete="current-password" required
         /></label>
-        <button type="submit" data-login-submit [disabled]="pending()">Sign in</button>
+        <button type="submit" data-login-submit [disabled]="!ready() || pending()">Sign in</button>
       </form>
       <output data-login-result aria-live="polite">{{ message() }}</output>
       <p><a routerLink="/">Back to the desk</a></p>
@@ -33,6 +34,12 @@ export default class LoginPage {
   private readonly returnTo = inject(ActivatedRoute).snapshot.queryParamMap.get('returnTo') ?? '/';
   protected readonly pending = signal(false);
   protected readonly message = signal('');
+  /** False in the server HTML: the button stays disabled until the browser can handle the submit. */
+  protected readonly ready = signal(false);
+
+  constructor() {
+    afterNextRender(() => this.ready.set(true));
+  }
 
   protected async submit(email: string, password: string): Promise<void> {
     if (this.pending()) return;
