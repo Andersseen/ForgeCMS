@@ -178,7 +178,11 @@ test('a stale editor is told, keeps its text, and can deliberately load the late
   const context = await browser.newContext();
   await signIn(context, 'ana');
   const first = await context.newPage();
-  await first.goto('/workspace/new');
+  // Reach the editor by client navigation: text typed into a directly loaded editor before it hydrates is lost.
+  await first.goto('/workspace');
+  await expect(first.locator('[data-workspace-list]')).toBeVisible();
+  await first.locator('[data-new-post]').click();
+  await first.waitForURL('**/workspace/new');
   await first.getByLabel('Title', { exact: true }).fill('Conflict story');
   await first.locator('[data-save]').click();
   await first.waitForURL(/\/workspace\/(?!new)[A-Za-z0-9_-]+$/);
