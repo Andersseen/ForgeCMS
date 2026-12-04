@@ -11,7 +11,7 @@ import { InMemoryStorageAdapter } from '@forge-cms/storage';
 import { describe, expect, it } from 'vitest';
 
 import { collections } from '../src/app/cms/collections';
-import { assertProductionConfig, passwordHashingFor } from '../src/app/cms/runtime';
+import { assertProductionConfig, parseLimit, passwordHashingFor, throttleLimits } from '../src/app/cms/runtime';
 import { CANARIES, EDITORS } from '../scripts/fixture';
 
 const SECRET = CANARIES.authSecret;
@@ -197,5 +197,23 @@ describe('session revocation (ForgeCMS 1.x guarantees, no per-session revocation
 
     await w.auth.deleteUser(w.ids['vic']!);
     expect((await me(w, v)).status).toBe(401);
+  });
+});
+
+describe('throttle limits are configured explicitly and validated', () => {
+  it('defaults to 10 per client and 30 per account per minute', () => {
+    expect(throttleLimits({})).toEqual({
+      loginClient: { limit: 10, windowSeconds: 60 },
+      loginAccount: { limit: 30, windowSeconds: 60 }
+    });
+    expect(throttleLimits({ EDITORIAL_LOGIN_CLIENT_LIMIT: '50', EDITORIAL_LOGIN_ACCOUNT_LIMIT: '200' }).loginClient.limit).toBe(50);
+  });
+  it.each(['0', '-1', '1001', '10.5', 'abc', '1e3'])('rejects %j (a configuration error that names the variable only)', (bad) => {
+    expect(() => parseLimit('EDITORIAL_LOGIN_CLIENT_LIMIT', bad, 10)).toThrow(/EDITORIAL_LOGIN_CLIENT_LIMIT/);
+    try {
+      parseLimit('EDITORIAL_LOGIN_CLIENT_LIMIT', bad, 10);
+    } catch (error) {
+      expect((error as Error).message).not.toContain(bad === 'abc' ? 'abc' : '\u0000');
+    }
   });
 });

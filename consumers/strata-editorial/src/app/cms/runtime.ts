@@ -19,6 +19,10 @@ export interface EditorialEnv {
   AUTH_SECRET?: string;
   /** `true` only behind a reverse proxy that OVERWRITES X-Forwarded-For (deployment-owned, see deploy/). */
   EDITORIAL_TRUST_PROXY?: string;
+  /** Failed+successful login attempts per CLIENT per 60 s (1..1000, default 10). */
+  EDITORIAL_LOGIN_CLIENT_LIMIT?: string;
+  /** Login attempts per ACCOUNT per 60 s (1..1000, default 30; keep it above the client limit). */
+  EDITORIAL_LOGIN_ACCOUNT_LIMIT?: string;
 }
 
 export type EditorialRuntime = ForgeCmsRuntime<EditorialEnv>;
@@ -99,6 +103,25 @@ export function assertProductionConfig(
   }
 }
 
+/** Parses an optional integer limit; anything outside 1..1000 is a CONFIGURATION error (names only, no values). */
+export function parseLimit(name: string, raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw === '') return fallback;
+  const value = /^[0-9]{1,4}$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!Number.isInteger(value) || value < 1 || value > 1000) {
+    throw new Error(`${name} must be an integer between 1 and 1000.`);
+  }
+  return value;
+}
+
+export function throttleLimits(env: EditorialEnv) {
+  const loginClient = parseLimit('EDITORIAL_LOGIN_CLIENT_LIMIT', env.EDITORIAL_LOGIN_CLIENT_LIMIT, 10);
+  const loginAccount = parseLimit('EDITORIAL_LOGIN_ACCOUNT_LIMIT', env.EDITORIAL_LOGIN_ACCOUNT_LIMIT, 30);
+  return {
+    loginClient: { limit: loginClient, windowSeconds: 60 },
+    loginAccount: { limit: loginAccount, windowSeconds: 60 }
+  };
+}
+
 const throttles = new WeakMap<object, DatabaseAuthThrottle>();
 
 /** The durable (database-backed) login/signup throttle of this runtime's database. */
@@ -155,7 +178,7 @@ async function buildRuntime(env: EditorialEnv): Promise<EditorialRuntime> {
   runtime.init();
   await runtime.syncSchema();
   // Durable, application-owned attempt counters in the SAME database (hashed keys, no email or address stored).
-  const throttle = new DatabaseAuthThrottle({ database });
+  const throttle = new DatabaseAuthThrottle({ database, limits: throttleLimits(env) });
   await throttle.syncSchema();
   throttles.set(runtime, throttle);
   void throttle.prune().catch(() => undefined);
@@ -171,5 +194,9 @@ export function nodeEnv(): EditorialEnv {
   if (source?.['AUTH_SECRET'] !== undefined) env.AUTH_SECRET = source['AUTH_SECRET'];
   if (source?.['EDITORIAL_TRUST_PROXY'] !== undefined)
     env.EDITORIAL_TRUST_PROXY = source['EDITORIAL_TRUST_PROXY'];
+  if (source?.['EDITORIAL_LOGIN_CLIENT_LIMIT'] !== undefined)
+    env.EDITORIAL_LOGIN_CLIENT_LIMIT = source['EDITORIAL_LOGIN_CLIENT_LIMIT'];
+  if (source?.['EDITORIAL_LOGIN_ACCOUNT_LIMIT'] !== undefined)
+    env.EDITORIAL_LOGIN_ACCOUNT_LIMIT = source['EDITORIAL_LOGIN_ACCOUNT_LIMIT'];
   return env;
 }

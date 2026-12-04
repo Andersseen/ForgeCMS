@@ -35,7 +35,18 @@ const home = await timed('/');
 const list = await timed('/api/editorial/posts');
 const workspaceApi = await timed('/api/editorial/workspace');
 const doc = await timed('/posts/__probe-does-not-exist__');
-const build = /data-strata-build="([^"]{1,64})"/.exec((await timed('/posts/__probe__')).text)?.[1] ?? null;
+// Build identity: read from the first PUBLISHED article's document (public, read-only), if any exists yet.
+const firstSlug = (() => {
+  try {
+    const slug = JSON.parse(list.text)?.data?.[0]?.slug;
+    return typeof slug === 'string' && /^[a-z0-9-]{1,120}$/.test(slug) ? slug : null;
+  } catch {
+    return null;
+  }
+})();
+const build = firstSlug
+  ? (/data-strata-build="([^"]{1,64})"/.exec((await timed(`/posts/${firstSlug}`)).text)?.[1] ?? null)
+  : null;
 const listBody = (() => {
   try {
     return JSON.parse(list.text);
