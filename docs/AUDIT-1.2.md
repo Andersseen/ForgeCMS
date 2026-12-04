@@ -40,6 +40,14 @@ Counts are advisory matches, not proof of exploitability.
   advisories), `sharp`, `undici`, `ws` under Wrangler/Miniflare, `tar` under the Angular build chain. Follow-up:
   a toolchain upgrade milestone (Vite, Wrangler, Angular build) with its own compatibility run.
 
+## First-attempt failures during qualification
+
+- Consumer unit tests: the `vitest` security update moved the tests onto Vite 8, whose transformer does not lower
+  standard decorators, so one suite did not load. Fixed in the test configuration.
+- Consumer workerd browser tests: one new test typed into a directly loaded editor before hydration. The test now
+  navigates client-side. The app behaviour remains: text typed there before hydration is lost.
+- Root gate: lint failed on a missing rule exception in the new code; fixed.
+
 ## Release governance, read 2026-12-04
 
 - Verified: ruleset `Protect main` active (pull request required, 8 strict checks, resolved conversations, no
