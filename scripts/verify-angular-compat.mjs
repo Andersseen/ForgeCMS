@@ -69,7 +69,7 @@ export const COMBINATIONS = [
     id: 'current',
     description: 'the versions the first-party apps use',
     admin: true,
-    angular: '21.2.10',
+    angular: '21.2.27',
     typescript: '5.9.2',
     rxjs: '7.8.2',
     vite: '7.1.4',
