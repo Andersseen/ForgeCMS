@@ -11,6 +11,8 @@ import type {
   HookContext,
   HookOperation
 } from '@forge-cms/core';
+import { getLogger } from '@forge-cms/core';
+import { describeErrorForLog } from './safe-error.js';
 
 type ChangeCtx = Omit<HookContext, 'collection'>;
 
@@ -29,7 +31,12 @@ async function runSideEffects<TCtx>(
     try {
       await hook(ctx);
     } catch (err) {
-      console.error(`${label} hook failed for collection '${collection.slug}':`, err);
+      // Metadata only: a hook's error can quote credentials, headers or personal data (spec 110).
+      getLogger().error(`${label} hook failed for collection '${collection.slug}'`, {
+        hook: label,
+        collection: collection.slug,
+        error: describeErrorForLog(err)
+      });
     }
   }
 }

@@ -107,4 +107,43 @@ describe('runAfterChangeHooks', () => {
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
+
+  it('never logs the message, stack or properties of a hook error (spec 110)', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const secret = 'sk_live_SYNTHETIC_SECRET_0000';
+    const failure = Object.assign(new Error(`POST failed: Authorization: Bearer ${secret}`), {
+      code: 'ECONNRESET',
+      response: { headers: { authorization: secret }, body: 'ada@example.com' }
+    });
+    const named = new Error('x');
+    named.name = `Leak ${secret}`;
+    const posts = defineCollection({
+      slug: 'posts',
+      fields: { title: defineField.text() },
+      hooks: {
+        afterChange: [
+          () => {
+            throw failure;
+          },
+          () => {
+            throw named;
+          },
+          () => {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error
+            throw secret;
+          }
+        ]
+      }
+    });
+
+    await runAfterChangeHooks(posts, { operation: 'create', data: {}, result: { id: '1' } });
+
+    const logged = JSON.stringify(consoleErrorSpy.mock.calls);
+    expect(logged).not.toContain(secret);
+    expect(logged).not.toContain('ada@example.com');
+    expect(logged).toContain('Error (ECONNRESET)');
+    expect(logged).toContain('afterChange hook failed');
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(3);
+    consoleErrorSpy.mockRestore();
+  });
 });

@@ -7,8 +7,10 @@
  */
 export function describeErrorForLog(err: unknown): string {
   if (!(err instanceof Error)) return typeof err;
+  // `name` is writable too, so it is held to the same shape as the code.
+  const name = SHORT_TOKEN.test(err.name) ? err.name : 'Error';
   const code = (err as { code?: unknown }).code;
-  return typeof code === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(code)
-    ? `${err.name} (${code})`
-    : err.name;
+  return typeof code === 'string' && SHORT_TOKEN.test(code) ? `${name} (${code})` : name;
 }
+
+const SHORT_TOKEN = /^[A-Za-z0-9_.-]{1,64}$/;
