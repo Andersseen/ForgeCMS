@@ -198,6 +198,13 @@ test('a stale editor is told, keeps its text, and can deliberately load the late
   await expect(second.getByLabel(/^Summary/)).toHaveValue('Unsaved words of the second session');
   await axe(second, 'conflict');
 
+  // A reload that fails must not cost the typed text.
+  await second.route('**/api/editorial/posts/*/edit', (route) => route.abort());
+  await second.locator('[data-reload-latest]').click();
+  await expect(second.locator('[data-form-error]')).toContainText('could not be loaded');
+  await expect(second.getByLabel(/^Summary/)).toHaveValue('Unsaved words of the second session');
+  await second.unroute('**/api/editorial/posts/*/edit');
+
   await second.locator('[data-reload-latest]').click();
   await expect(second.getByLabel(/^Summary/)).toHaveValue('Saved by the first session');
   await second.getByLabel(/^Summary/).fill('Second session, after reloading');

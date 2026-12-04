@@ -107,7 +107,7 @@ export class PostEditor {
   }
 
   private async load(): Promise<void> {
-    const id = this.currentId() ?? this.postId();
+    const id = this.postId();
     if (!id) return;
     this.currentId.set(id);
     const result = await editorialApi.read(id);
@@ -120,9 +120,16 @@ export class PostEditor {
     this.fill(result.data);
   }
 
+  /** Replaces the form only once the latest version has arrived: a failed read keeps the typed text. */
   protected async reloadLatest(): Promise<void> {
+    const result = await editorialApi.read(this.currentId() ?? '');
+    if (!result.ok) {
+      this.formError.set('The latest version could not be loaded. Your text is kept; try again.');
+      return;
+    }
     this.stale.set(false);
-    await this.load();
+    this.formError.set('');
+    this.fill(result.data);
   }
 
   private fill(post: EditablePost): void {
