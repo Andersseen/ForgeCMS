@@ -11,5 +11,11 @@ export default defineEventHandler(async (event) => {
     params: { collection: routeParam(event, 'collection') },
     env: event.context.cloudflare?.env
   };
-  return handleCreate(context, { runtime, allowedRoles: ['admin', 'editor'] });
+  // Uploads have no size limit unless the route sets one (spec 110). Any type is accepted here;
+  // `handleFile` serves active types as sandboxed downloads.
+  return handleCreate(context, {
+    runtime,
+    allowedRoles: ['admin', 'editor'],
+    upload: { maxFileSize: 10 * 1024 * 1024 }
+  });
 });

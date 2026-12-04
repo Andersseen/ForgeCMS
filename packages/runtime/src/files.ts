@@ -12,6 +12,11 @@ export interface FileHandlerOptions<TEnv = unknown> {
    * hand a file one user may read to another who may not.
    */
   cacheControl?: string;
+  /**
+   * Further media types to serve inline, e.g. `['text/html']`. Only for files you trust to run on this
+   * origin. Raster images, audio, video, PDF and plain text are always inline.
+   */
+  inlineContentTypes?: string[];
 }
 
 /**
@@ -75,10 +80,12 @@ export async function handleFile<TEnv = unknown>(
     const object = await runtime.adapters.storage.get(key);
     if (!object?.body) return notFound(key);
 
+    const contentType = object.contentType ?? 'application/octet-stream';
     return new Response(object.body, {
       status: 200,
       headers: {
-        'content-type': object.contentType ?? 'application/octet-stream',
+        'content-type': contentType,
+        ...deliveryHeaders(contentType, options.inlineContentTypes),
         'cache-control':
           user === null ? (options.cacheControl ?? 'public, max-age=60') : 'private, no-store',
         ...(object.size !== undefined && { 'content-length': String(object.size) })
@@ -88,6 +95,39 @@ export async function handleFile<TEnv = unknown>(
     // No driver or storage message reaches the client (it can name buckets, tables or credentials).
     return json({ error: 'Failed to read file' }, 500);
   }
+}
+
+const INLINE_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'image/bmp',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+  'application/pdf',
+  'text/plain'
+]);
+
+/**
+ * The stored type is whatever the uploader declared, so it is never trusted to be harmless: nothing is
+ * sniffed, and anything that could execute on this origin (HTML, SVG, XML, scripts, unknown types) is a
+ * sandboxed download. `<img src>` still renders an SVG served this way; opening it directly downloads it.
+ */
+function deliveryHeaders(contentType: string, extra: string[] = []): Record<string, string> {
+  const type = (contentType.split(';')[0] ?? '').trim().toLowerCase();
+  const inline =
+    INLINE_TYPES.has(type) ||
+    /^(audio|video)\/[a-z0-9.+-]+$/.test(type) ||
+    extra.includes(type);
+  return {
+    'x-content-type-options': 'nosniff',
+    ...(!inline && {
+      'content-disposition': 'attachment',
+      'content-security-policy': "default-src 'none'; sandbox"
+    })
+  };
 }
 
 function notFound(key: string): Response {
