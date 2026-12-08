@@ -131,6 +131,23 @@ curl "…/api/v1/posts?status=all"     # requires authentication
 Reserved parameter names — `limit`, `offset`, `sort`, `order`, `depth`, `status`, `where` — cannot be
 used as filter field names.
 
+## Refusing a stale update
+
+`PUT` is last-write-wins unless the request names the revision it was editing. Send the `updated_at` you read
+in the `Forge-Expected-Updated-At` header (a header, never a query parameter):
+
+```sh
+curl -X PUT https://example.com/api/v1/posts/42 \
+  -H 'Content-Type: application/json' \
+  -H 'Forge-Expected-Updated-At: 2026-12-08T10:15:00.000Z' \
+  -d '{"title":"Edited"}'
+```
+
+If the stored document was changed since, the answer is `409` with the error code `CONCURRENT_MODIFICATION` and nothing is written: read the document again, reapply the change, retry. Authentication, authorization and validation
+answer first (`401`, `403`, `400`), so a caller who may not update the document learns nothing from the
+precondition. A malformed, empty or repeated header is `400`. Without the header nothing changes from 1.2. The
+check is atomic with the write on every supported database; it applies to collections, not globals.
+
 ## Authentication
 
 ```sh
@@ -146,21 +163,21 @@ drafts and field-level read rules resolve as "not logged in".
 
 ## Status codes
 
-| Code  | When                                                                                                                                                               |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `200` | OK                                                                                                                                                                 |
-| `201` | Created                                                                                                                                                            |
-| `204` | Deleted                                                                                                                                                            |
-| `400` | Validation failed (`details`), malformed query, bad JSON/multipart, a write of `id`/`created_at`/`updated_at`/`_storageKey` (`INVALID_INPUT`)                      |
-| `401` | Authentication required, or access denied while unauthenticated                                                                                                    |
-| `403` | Authenticated but not permitted (including field-level writes)                                                                                                     |
-| `403` | `AUTH_MANAGED_COLLECTION`: create/update/delete of a collection an auth adapter manages (e.g. `users`) — use the auth user-management routes; reads are unaffected |
-| `404` | Unknown collection or id — also an id an access rule hides                                                                                                         |
-| `409` | `UNIQUE_CONSTRAINT`: a unique field/index value (or an `id`) is already taken — `details.fields` names it                                                          |
-| `409` | `CONCURRENT_MODIFICATION`: another write to the same versioned document committed first; nothing was saved — reload and retry                                      |
-| `413` | `PAYLOAD_TOO_LARGE`: a login/signup body over the auth bound (8 KiB by default)                                                                                    |
-| `429` | `RATE_LIMITED`: the host's login/signup throttle refused the attempt; may carry `Retry-After`                                                                      |
-| `500` | Unexpected                                                                                                                                                         |
+| Code  | When                                                                                                                                                                       |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200` | OK                                                                                                                                                                         |
+| `201` | Created                                                                                                                                                                    |
+| `204` | Deleted                                                                                                                                                                    |
+| `400` | Validation failed (`details`), malformed query, bad JSON/multipart, a write of `id`/`created_at`/`updated_at`/`_storageKey` (`INVALID_INPUT`)                              |
+| `401` | Authentication required, or access denied while unauthenticated                                                                                                            |
+| `403` | Authenticated but not permitted (including field-level writes)                                                                                                             |
+| `403` | `AUTH_MANAGED_COLLECTION`: create/update/delete of a collection an auth adapter manages (e.g. `users`) — use the auth user-management routes; reads are unaffected         |
+| `404` | Unknown collection or id — also an id an access rule hides                                                                                                                 |
+| `409` | `UNIQUE_CONSTRAINT`: a unique field/index value (or an `id`) is already taken — `details.fields` names it                                                                  |
+| `409` | `CONCURRENT_MODIFICATION`: another write committed first (a versioned document, or any update sent with `Forge-Expected-Updated-At`); nothing was saved — reload and retry |
+| `413` | `PAYLOAD_TOO_LARGE`: a login/signup body over the auth bound (8 KiB by default)                                                                                            |
+| `429` | `RATE_LIMITED`: the host's login/signup throttle refused the attempt; may carry `Retry-After`                                                                              |
+| `500` | Unexpected                                                                                                                                                                 |
 
 ## Mounting the handlers
 

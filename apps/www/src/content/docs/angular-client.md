@@ -400,6 +400,35 @@ try {
 }
 ```
 
+### Refusing a stale edit
+
+An update overwrites whatever is stored unless you name the revision the user was editing. Pass the document's
+`updated_at` as `expectedUpdatedAt`; the client sends it in the `Forge-Expected-Updated-At` header, never in the
+URL.
+
+```ts
+import { isRevisionConflict } from '@forge-cms/angular';
+
+const post = await cms.getDocument<{ title: string; updated_at: string }>('posts', id);
+try {
+  const saved = await cms.updateDocument(
+    'posts',
+    id,
+    { title },
+    { expectedUpdatedAt: post.updated_at }
+  );
+  // saved.updated_at is the revision to send with the next save
+} catch (err) {
+  if (isRevisionConflict(err)) {
+    // Someone else saved first and nothing was written. Keep the user's text on screen, tell them,
+    // and reload only when they ask: never overwrite or merge automatically.
+  } else throw err;
+}
+```
+
+`setDocumentStatus` accepts the same option. The option is opt-in: without it, behaviour is unchanged. The
+official admin (`@forge-cms/admin`) uses it for every save and status change.
+
 A non-JSON body is never copied into the error. For readable UI copy, `@forge-cms/admin` exports
 `describeAdminError(err)` and `describeSessionError(err)`.
 

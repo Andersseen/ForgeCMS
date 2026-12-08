@@ -164,6 +164,7 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 | handler options                                                 | —                                     | `allowedRoles`, `requireAuth`, `upload.maxFileSize`, `upload.mimeTypes`, `upload.maxBodyBytes` (1.2; no default cap)          |
 | `handleFile` `cacheControl`                                     | `public, max-age=60`                  | Anonymous hits only; authenticated hits are always `private, no-store`                                                        |
 | Local API `update.expectedUpdatedAt`                            | none (1.2)                            | Commit only at that `updated_at`, else `409 CONCURRENT_MODIFICATION`                                                          |
+| `PUT` header `Forge-Expected-Updated-At`                        | none (1.3)                            | The same precondition over REST (`EXPECTED_UPDATED_AT_HEADER`). The Angular client sends it from `{ expectedUpdatedAt }`      |
 | `handleFile` `inlineContentTypes`                               | none (1.2)                            | Extra types served inline; active and unknown types are otherwise sandboxed downloads                                         |
 | auth handlers `cookie.secure`                                   | `true`                                | `false` only for local `http://` development                                                                                  |
 | auth handlers `maxBodyBytes`                                    | `DEFAULT_AUTH_MAX_BODY_BYTES` = 8 KiB | Integer 1–1 MiB (`413 PAYLOAD_TOO_LARGE` when exceeded)                                                                       |
@@ -217,6 +218,8 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 
 **Errors.** Every failure is a `ForgeApiError` with `kind` (`http` · `network` · `aborted` · `invalid-response`), `status`, `code`, `details`. Relative URL during SSR without server config:
 `code: 'SERVER_ORIGIN_REQUIRED'`. A `/me` outage puts `ForgeAuthSession` in `'error'`, not `'anonymous'`. Writes are never retried.
+
+**Stale edits (1.3).** `updateDocument(…, { expectedUpdatedAt })` and `setDocumentStatus(…, { expectedUpdatedAt })` commit only if the stored `updated_at` still has that value; `isRevisionConflict(err)` recognises the `409 CONCURRENT_MODIFICATION` that answers otherwise. Without the option an update is last-write-wins.
 
 **Stability.** Stable; Analytics exports are experimental.
 

@@ -62,6 +62,9 @@ const POST = {
 };
 /** The title the keyboard-only journey saves (spec 104). */
 const KEYBOARD_TITLE = 'Keyboard-edited post';
+/** Spec 111: what another session saved meanwhile, and what the stale editor typed. */
+const OTHER_SESSION_TITLE = 'Saved by another session';
+const STALE_TITLE = 'Typed over a stale revision';
 const EDITED = {
   title: 'Production journey post (edited)',
   body: 'Edited body, served after a fresh render.'
@@ -630,6 +633,61 @@ async function keyboardJourney(browser, origin, title) {
     await page.waitForURL(/\/studio\/collections\/posts\/[^/]+$/);
     await page.locator('input#title').waitFor();
     await expectAccessible(page, `${VERSIONS.angular} editor`);
+
+    // Spec 111: someone else saves this document while the editor is open (an unconditional write from the
+    // same origin stands in for the other session). The stale save must be refused, announced and kept.
+    const documentId = page.url().split('/').at(-1);
+    const otherSave = await page.evaluate(
+      async ({ id, title }) => {
+        const response = await fetch(`/api/content/posts/${id}`, {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ title })
+        });
+        return response.status;
+      },
+      { id: documentId, title: OTHER_SESSION_TITLE }
+    );
+    if (otherSave !== 200) fail(`stale edit: the other session's save answered ${otherSave}`);
+    await tabTo(page, 'title field', (f) => f.id === 'title');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type(STALE_TITLE);
+    await tabTo(page, 'Save', (f) => f.tag === 'button' && f.text === 'Save');
+    await page.keyboard.press('Enter');
+    const conflict = page
+      .getByRole('alert')
+      .filter({ hasText: 'Someone else saved this document' });
+    await conflict.waitFor();
+    if (!/\/studio\/collections\/posts\/[^/]+$/.test(page.url()))
+      fail('stale edit: the refused save navigated away from the editor');
+    if ((await page.locator('input#title').inputValue()) !== STALE_TITLE)
+      fail('stale edit: the refused save lost the typed title');
+    await expectAccessible(page, `${VERSIONS.angular} editor with a stale-edit conflict`);
+    await tabTo(
+      page,
+      'Reload latest version',
+      (f) => f.tag === 'button' && f.text === 'Reload latest version'
+    );
+    await page.keyboard.press('Enter');
+    const discard = page.getByRole('dialog', { name: 'Discard your changes?' });
+    await discard.waitFor();
+    await expectAccessible(page, `${VERSIONS.angular} discard-and-reload dialog`);
+    await tabTo(
+      page,
+      'Discard and reload',
+      (f) => f.tag === 'button' && f.text === 'Discard and reload',
+      8
+    );
+    await page.keyboard.press('Enter');
+    await discard.waitFor({ state: 'detached' });
+    await page.waitForFunction(
+      (title) => document.querySelector('input#title')?.value === title,
+      OTHER_SESSION_TITLE
+    );
+    if ((await conflict.count()) !== 0)
+      fail('stale edit: the conflict message survived the reload');
+
     await tabTo(page, 'title field', (f) => f.id === 'title');
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type(KEYBOARD_TITLE);

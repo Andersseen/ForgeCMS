@@ -33,7 +33,7 @@ interface Envelope {
   error?: { code: string; message: string };
 }
 
-async function setup(collection: string) {
+async function setup(collection: 's111_pages' | 's111_articles') {
   const auth = new InMemoryAuthAdapter();
   auth.registerSession('editor', { user: { id: 'e1', email: 'e@forge.test', role: 'editor' } });
   auth.registerSession('viewer', { user: { id: 'v1', email: 'v@forge.test', role: 'viewer' } });
@@ -82,7 +82,7 @@ async function setup(collection: string) {
 describe.each([
   ['unversioned', 's111_pages'],
   ['versioned drafts', 's111_articles']
-])('spec 111 on workerd + D1: %s', (_kind, collection) => {
+] as const)('spec 111 on workerd + D1: %s', (_kind, collection) => {
   it('refuses the second session with 409 and accepts it after a reload', async () => {
     const w = await setup(collection);
     const opened = String((await w.get())['updated_at']);
