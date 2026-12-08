@@ -7,6 +7,8 @@ export interface ServerRequestInput {
   method: ForgeTransportRequest['method'];
   json?: unknown;
   body?: BodyInit;
+  /** Non-credential request headers (the update precondition, spec 111). */
+  headers?: Record<string, string>;
   signal?: AbortSignal | undefined;
   /** Login/signup/logout: never carries an `Authorization` header. */
   authAction: boolean;

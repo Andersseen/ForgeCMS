@@ -94,7 +94,10 @@ export {
 export {
   CmsApiService,
   injectForgeClient,
+  isRevisionConflict,
   type ForgeDocumentReadOptions,
+  type ForgeUpdateOptions,
+  type ForgeUpdatePrecondition,
   type ForgeWriteOptions
 } from './api.service.js';
 

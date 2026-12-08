@@ -54,6 +54,8 @@
   "ForgeTransport",
   "ForgeTransportRequest",
   "ForgeUpdateInput",
+  "ForgeUpdateOptions",
+  "ForgeUpdatePrecondition",
   "ForgeUploadFields",
   "ForgeWhere",
   "ForgeWriteOptions",
@@ -85,6 +87,7 @@
   "injectForgeClient",
   "isAdmin",
   "isForgeApiError",
+  "isRevisionConflict",
   "provideForgeAnalytics",
   "provideForgeCms",
   "userRole"

@@ -23,6 +23,7 @@
   "DatabaseAuthThrottle",
   "DatabaseAuthThrottleOptions",
   "DeleteArgs",
+  "EXPECTED_UPDATED_AT_HEADER",
   "FieldAccessError",
   "FieldDescription",
   "FileHandlerOptions",

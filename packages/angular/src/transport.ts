@@ -55,6 +55,29 @@ export function encodePathSegment(value: string, label = 'identifier'): string {
   return encodeURIComponent(value);
 }
 
+/** The update precondition header (spec 111); the server names it `EXPECTED_UPDATED_AT_HEADER`. */
+export const EXPECTED_UPDATED_AT_HEADER = 'forge-expected-updated-at';
+
+const REVISION_PATTERN = /^[0-9A-Za-z:.+-][0-9A-Za-z:.+ -]{0,63}$/;
+
+/**
+ * The header for an update that must only commit while the document is still at `expectedUpdatedAt` —
+ * the `updated_at` exactly as it was read. `undefined` sends nothing (an unconditional update). Anything
+ * that is not one plain timestamp is refused here: it must never degrade into an unconditional write, and
+ * a value with a line break would otherwise surface as a misleading network error.
+ */
+export function revisionHeaders(
+  expectedUpdatedAt: string | undefined
+): Record<string, string> | undefined {
+  if (expectedUpdatedAt === undefined) return undefined;
+  if (typeof expectedUpdatedAt !== 'string' || !REVISION_PATTERN.test(expectedUpdatedAt)) {
+    throw new TypeError(
+      "ForgeCMS: invalid expectedUpdatedAt; pass the document's updated_at as it was read"
+    );
+  }
+  return { [EXPECTED_UPDATED_AT_HEADER]: expectedUpdatedAt };
+}
+
 /**
  * Joins a configured base with already-encoded segments and a query string (`''` or `'?…'`). Only
  * trailing slashes of the base are trimmed, so `https://` and any path inside the base are untouched:
@@ -141,6 +164,12 @@ export interface SendOptions {
   /** Serialized as the body, with `content-type: application/json`. */
   json?: unknown;
   body?: BodyInit;
+  /**
+   * Extra request headers that carry no credential (today: the update precondition). They go to
+   * whichever origin the request targets; `content-type`, `authorization` and `cookie` stay the
+   * requester's own and cannot be set here.
+   */
+  headers?: Record<string, string> | undefined;
   signal?: AbortSignal | undefined;
   /** Human fallback when the server supplies no message, e.g. `'Failed to fetch document'`. */
   failure: string;
@@ -191,6 +220,7 @@ export class ForgeRequester {
           method: options.method,
           ...(options.json !== undefined && { json: options.json }),
           ...(options.body !== undefined && { body: options.body }),
+          ...(options.headers !== undefined && { headers: options.headers }),
           signal: options.signal,
           authAction: options.authAction === true,
           token: () => this.token()
@@ -205,7 +235,7 @@ export class ForgeRequester {
       this.config?.trustedOrigins,
       !this.env.onServer
     );
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { ...options.headers };
     if (options.json !== undefined) headers['content-type'] = 'application/json';
     // Login/signup/logout identify the caller by their body or cookie, never a configured token.
     const token = trusted && !options.authAction ? this.token() : null;

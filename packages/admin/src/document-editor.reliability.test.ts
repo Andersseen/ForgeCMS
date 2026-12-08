@@ -183,6 +183,224 @@ describe('recoverable failures keep the work', () => {
   });
 });
 
+describe('stale edits (spec 111)', () => {
+  const OPENED = '2026-12-08T10:00:00.000Z';
+  const NEWER = '2026-12-08T10:05:00.000Z';
+  const STALE = {
+    error: {
+      code: 'CONCURRENT_MODIFICATION',
+      message: "Document 'a' in 'posts' is no longer at the expected revision"
+    }
+  };
+  const revisionHeader = (call: h.PendingCall): string | undefined =>
+    call.request.headers['forge-expected-updated-at'];
+  const reloadButton = (fixture: ComponentFixture<unknown>): HTMLButtonElement | null =>
+    h.q<HTMLButtonElement>(fixture, '[data-forge-reload] button, button[data-forge-reload]');
+  const dialogButtons = (fixture: ComponentFixture<unknown>): HTMLButtonElement[] =>
+    h.qa<HTMLButtonElement>(fixture, '#forge-confirm-dialog-title ~ div button');
+
+  async function conflictOn(fixture: ComponentFixture<unknown>): Promise<void> {
+    h.submitForm(fixture);
+    await h.settle();
+    ctx.transport.last('/posts/a', 'PUT').resolve(STALE, 409);
+    await h.settle();
+  }
+
+  it('saves against the revision the document was opened at; typing does not change it', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await h.typeInto(input(fixture, 'title'), 'A2');
+    await h.typeInto(input(fixture, 'summary'), 'more');
+
+    h.submitForm(fixture);
+    await h.settle();
+    const put = ctx.transport.last('/posts/a', 'PUT');
+    expect(revisionHeader(put)).toBe(OPENED);
+    expect(put.url).not.toContain('2026');
+    expect(JSON.parse(String(put.request.body))).toEqual({ title: 'A2', summary: 'more' });
+  });
+
+  it('a document without updated_at (an older server) still saves, unconditionally', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A' });
+    await h.typeInto(input(fixture, 'title'), 'A2');
+    h.submitForm(fixture);
+    await h.settle();
+    expect(revisionHeader(ctx.transport.last('/posts/a', 'PUT'))).toBeUndefined();
+    expect(reloadButton(fixture)).toBeNull();
+  });
+
+  it('a stale save keeps every value, explains the conflict as an alert, and never retries or navigates', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await h.typeInto(input(fixture, 'title'), 'Mine');
+    await h.typeInto(input(fixture, 'summary'), 'my summary');
+    await conflictOn(fixture);
+
+    const alert = h.q(fixture, '[role="alert"]');
+    expect(alert?.textContent).toContain('Someone else saved this document');
+    expect(alert?.textContent).not.toContain('expected revision');
+    expect(input(fixture, 'title').value).toBe('Mine');
+    expect(input(fixture, 'summary').value).toBe('my summary');
+    expect(reloadButton(fixture)).not.toBeNull();
+    expect(ctx.transport.to('/posts/a', 'PUT')).toHaveLength(1);
+    expect(ctx.transport.to('/posts/a')).toHaveLength(1);
+    expect(ctx.navigate).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.canDeactivate()).toBeInstanceOf(Promise);
+    expect(TestBed.inject(ForgeContentRefresh).version()).toBe(0);
+  });
+
+  it('saving again without reloading is refused by the same revision, not forced through', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await h.typeInto(input(fixture, 'title'), 'Mine');
+    await conflictOn(fixture);
+    h.submitForm(fixture);
+    await h.settle();
+    expect(ctx.transport.to('/posts/a', 'PUT')).toHaveLength(2);
+    expect(revisionHeader(ctx.transport.last('/posts/a', 'PUT'))).toBe(OPENED);
+  });
+
+  it('reload asks before discarding; Keep editing keeps the values and fetches nothing', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await h.typeInto(input(fixture, 'title'), 'Mine');
+    await conflictOn(fixture);
+
+    reloadButton(fixture)?.click();
+    await h.settle();
+    expect(dialogButtons(fixture).map((button) => button.textContent?.trim())).toEqual([
+      'Keep editing',
+      'Discard and reload'
+    ]);
+    dialogButtons(fixture)[0]?.click();
+    await h.settle();
+
+    expect(dialogButtons(fixture)).toEqual([]);
+    expect(input(fixture, 'title').value).toBe('Mine');
+    expect(ctx.transport.to('/posts/a')).toHaveLength(1);
+    expect(reloadButton(fixture)).not.toBeNull();
+  });
+
+  it('a confirmed reload shows the latest version, and the next save uses its revision', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await h.typeInto(input(fixture, 'title'), 'Mine');
+    await conflictOn(fixture);
+
+    reloadButton(fixture)?.click();
+    await h.settle();
+    dialogButtons(fixture)[1]?.click();
+    await h.settle();
+    // Nothing editable while the latest version is on its way: no edit can attach to the stale one.
+    expect(h.q(fixture, 'form')).toBeNull();
+    expect(ctx.transport.to('/posts/a')).toHaveLength(2);
+    ctx.transport
+      .last('/posts/a')
+      .resolve({ data: { id: 'a', title: 'Theirs', summary: 'their summary', updated_at: NEWER } });
+    await h.settle();
+
+    expect(input(fixture, 'title').value).toBe('Theirs');
+    expect(input(fixture, 'summary').value).toBe('their summary');
+    expect(h.q(fixture, '[role="alert"]')).toBeNull();
+    expect(reloadButton(fixture)).toBeNull();
+    expect(fixture.componentInstance.canDeactivate()).toBe(true);
+
+    await h.typeInto(input(fixture, 'title'), 'Mine, on top of theirs');
+    h.submitForm(fixture);
+    await h.settle();
+    const put = ctx.transport.last('/posts/a', 'PUT');
+    expect(revisionHeader(put)).toBe(NEWER);
+    put.resolve({
+      data: { id: 'a', title: 'Mine, on top of theirs', updated_at: '2026-12-08T10:06:00.000Z' }
+    });
+    await h.settle();
+    expect(ctx.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('a conflict on an untouched form reloads without a prompt', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await conflictOn(fixture);
+    reloadButton(fixture)?.click();
+    await h.settle();
+    expect(dialogButtons(fixture)).toEqual([]);
+    expect(ctx.transport.to('/posts/a')).toHaveLength(2);
+  });
+
+  it('a reload that fails says so instead of showing the stale version as current', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await conflictOn(fixture);
+    reloadButton(fixture)?.click();
+    await h.settle();
+    ctx.transport
+      .last('/posts/a')
+      .resolve({ error: { code: 'NOT_FOUND', message: 'Document not found' } }, 404);
+    await h.settle();
+    expect(h.text(fixture)).toContain('This document no longer exists.');
+  });
+
+  it('a background refresh during editing neither changes the fields nor advances the revision', async () => {
+    const { fixture } = await openEditor('a', {
+      id: 'a',
+      title: 'A',
+      summary: 'original',
+      updated_at: OPENED
+    });
+    await h.typeInto(input(fixture, 'title'), 'Mine');
+
+    (
+      fixture.componentInstance as unknown as { documentRef: { reload(): void } }
+    ).documentRef.reload();
+    await h.settle();
+    ctx.transport
+      .last('/posts/a')
+      .resolve({ data: { id: 'a', title: 'Theirs', summary: 'theirs', updated_at: NEWER } });
+    await h.settle();
+
+    expect(input(fixture, 'title').value).toBe('Mine');
+    expect(input(fixture, 'summary').value).toBe('original');
+    h.submitForm(fixture);
+    await h.settle();
+    // Their save is newer than what this form is based on: the server must get the chance to refuse.
+    expect(revisionHeader(ctx.transport.last('/posts/a', 'PUT'))).toBe(OPENED);
+  });
+
+  it('a background refresh of an untouched form follows the server, revision included', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    (
+      fixture.componentInstance as unknown as { documentRef: { reload(): void } }
+    ).documentRef.reload();
+    await h.settle();
+    ctx.transport
+      .last('/posts/a')
+      .resolve({ data: { id: 'a', title: 'Theirs', updated_at: NEWER } });
+    await h.settle();
+
+    expect(input(fixture, 'title').value).toBe('Theirs');
+    h.submitForm(fixture);
+    await h.settle();
+    expect(revisionHeader(ctx.transport.last('/posts/a', 'PUT'))).toBe(NEWER);
+  });
+
+  it('a validation failure is not a conflict: field errors, no reload offer', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await h.typeInto(input(fixture, 'title'), '');
+    h.submitForm(fixture);
+    await h.settle();
+    ctx.transport.last('/posts/a', 'PUT').resolve(VALIDATION, 400);
+    await h.settle();
+    expect(h.text(fixture)).toContain('Title is required');
+    expect(reloadButton(fixture)).toBeNull();
+  });
+
+  it('a uniqueness 409 is not a revision conflict either', async () => {
+    const { fixture } = await openEditor('a', { id: 'a', title: 'A', updated_at: OPENED });
+    await h.typeInto(input(fixture, 'title'), 'Taken');
+    h.submitForm(fixture);
+    await h.settle();
+    ctx.transport
+      .last('/posts/a', 'PUT')
+      .resolve({ error: { code: 'UNIQUE_CONSTRAINT', message: 'Title already exists' } }, 409);
+    await h.settle();
+    expect(h.text(fixture)).toContain('Title already exists');
+    expect(reloadButton(fixture)).toBeNull();
+  });
+});
+
 describe('document identity', () => {
   it('A → B starts a clean draft: A’s edits never appear in B', async () => {
     const { fixture } = await openEditor('a', { id: 'a', title: 'A' });
