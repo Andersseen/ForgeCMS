@@ -289,15 +289,6 @@ describe('portable upload lifecycle — on-disk libSQL + @forge-cms/s3 + Garage 
     });
   });
 
-  // Spec 111: the host's own upload policy (bounds, signatures, private delivery) on libSQL + real S3.
-  describe('upload policy on the portable profile', () => {
-    runUploadPolicyTests(() => ({
-      runtime: app.runtime,
-      storage: app.storage,
-      staffToken: admin.token
-    }));
-  });
-
   describe('validation parity with the R2 profile', () => {
     const limits = { maxFileSize: 16, mimeTypes: ['text/plain'] };
 
@@ -646,5 +637,15 @@ describe('portable upload lifecycle — on-disk libSQL + @forge-cms/s3 + Garage 
       expect(await intents(restarted)).toHaveLength(0);
       await restarted.runtime.delete({ collection: 'media', id: privateDoc['id'] as string });
     });
+  });
+
+  // Spec 111: the host's own upload policy (bounds, signatures, private delivery) on libSQL + real S3.
+  // Last on purpose: it stores documents, and the suites above assert exact counts of this shared database.
+  describe('upload policy on the portable profile', () => {
+    runUploadPolicyTests(() => ({
+      runtime: app.runtime,
+      storage: app.storage,
+      staffToken: admin.token
+    }));
   });
 });
