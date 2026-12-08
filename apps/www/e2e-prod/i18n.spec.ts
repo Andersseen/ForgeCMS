@@ -226,9 +226,15 @@ test('the switcher is keyboard operable and marks the current language', async (
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await trigger.focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('menuitem', { name: 'English' }).focus();
+  // Wait for the menu to be open before moving into it: focusing an item of a menu that is not shown yet
+  // is a no-op, and the next Enter would land on the trigger again (seen once on a slow CI runner).
+  const english = page.getByRole('menuitem', { name: 'English' });
+  await expect(english).toBeVisible();
+  await english.focus();
+  await expect(english).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/privacy$/);
+  // The English page lives at exactly /privacy (a bare /\/privacy$/ would also accept /es/privacy).
+  await expect(page).toHaveURL((url) => url.pathname === '/privacy');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'Website audience measurement'
   );
