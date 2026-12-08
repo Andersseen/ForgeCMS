@@ -192,13 +192,17 @@ async function exercise(origin) {
   if (JSON.stringify(visible).includes('passwordHash'))
     fail('a public read leaked credential material');
 
-  // Upload through the documented multipart route, served back through the media route.
-  const form = new FormData();
-  form.set('file', new Blob(['quickstart bytes'], { type: 'text/plain' }), 'hello.txt');
-  const upload = await fetch(`${origin}/api/v1/media`, {
-    method: 'POST',
-    headers: { cookie, ...same },
-    body: form
+  // Upload through the documented multipart route, served back through the media route. The route
+  // passes `UPLOAD_PRESETS.conservative` and requires a session first (spec 111). Inert fixtures.
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+  const send = (blob, name, headers) => {
+    const form = new FormData();
+    form.set('file', blob, name);
+    return fetch(`${origin}/api/v1/media`, { method: 'POST', headers, body: form });
+  };
+  const upload = await send(new Blob([png], { type: 'image/png' }), 'pixel.png', {
+    cookie,
+    ...same
   });
   if (upload.status !== 201) fail(`upload: ${upload.status} ${await upload.text()}`);
   const media = (await upload.json()).data;
@@ -206,8 +210,22 @@ async function exercise(origin) {
     fail(`unexpected media url: ${media.url}`);
   }
   const file = await fetch(`${origin}${media.url}`);
-  if (file.status !== 200 || (await file.text()) !== 'quickstart bytes')
+  const served = new Uint8Array(await file.arrayBuffer());
+  if (file.status !== 200 || served.length !== png.length || served.some((b, i) => b !== png[i]))
     fail('the uploaded file did not round-trip');
+  if (file.headers.get('x-content-type-options') !== 'nosniff')
+    fail('the media route must send nosniff');
+
+  const markup = new Blob(['<!doctype html><p>inert</p>'], { type: 'text/html' });
+  const html = await send(markup, 'page.html', { cookie, ...same });
+  if (html.status !== 400) fail(`an HTML upload must be 400, got ${html.status}`);
+  const disguised = await send(new Blob(['<p>inert</p>'], { type: 'image/png' }), 'page.png', {
+    cookie,
+    ...same
+  });
+  if (disguised.status !== 400) fail(`a mislabelled upload must be 400, got ${disguised.status}`);
+  const nobody = await send(new Blob([png], { type: 'image/png' }), 'pixel.png', same);
+  if (nobody.status !== 401) fail(`an anonymous upload must be 401, got ${nobody.status}`);
 
   // Logout ends the session.
   const out = await fetch(`${origin}/api/auth/logout`, {

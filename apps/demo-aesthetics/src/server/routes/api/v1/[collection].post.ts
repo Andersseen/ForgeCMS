@@ -13,10 +13,13 @@ export default defineEventHandler(async (event) => {
   };
   // `allowedRoles` is a per-route constant, so the generic CRUD route cannot host the public
   // booking form — that lives at POST /api/site/bookings instead (finding 5).
-  // Uploads are bounded and limited to raster images and PDF (spec 110).
+  // Uploads are bounded (file and whole request) and limited to raster images and PDF (specs 110, 111).
   return handleCreate(context, {
     runtime,
     allowedRoles: ['admin', 'editor'],
-    upload: UPLOAD_PRESETS.conservative
+    upload: {
+      ...UPLOAD_PRESETS.conservative,
+      maxBodyBytes: 11 * 1024 * 1024
+    }
   });
 });
