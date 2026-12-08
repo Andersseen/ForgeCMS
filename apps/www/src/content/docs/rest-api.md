@@ -146,7 +146,7 @@ curl -X PUT https://example.com/api/v1/posts/42 \
 If the stored document was changed since, the answer is `409` with the error code `CONCURRENT_MODIFICATION` and nothing is written: read the document again, reapply the change, retry. Authentication, authorization and validation
 answer first (`401`, `403`, `400`), so a caller who may not update the document learns nothing from the
 precondition. A malformed, empty or repeated header is `400`. Without the header nothing changes from 1.2. The
-check is atomic with the write on every supported database; it applies to collections, not globals.
+check is atomic with the write on every supported database; it applies to collections, not globals. A browser calling the API from another origin needs the header in the server's CORS `Access-Control-Allow-Headers`.
 
 ## Authentication
 
