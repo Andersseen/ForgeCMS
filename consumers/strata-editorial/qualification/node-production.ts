@@ -229,6 +229,21 @@ try {
         (response.headers.get('cache-control') ?? '').includes('no-store')
       );
   }
+  // The conventional reader twin (/reader/:slug) reads through this route: published posts only, for everyone.
+  for (const [name, cookie, slug, status] of [
+    ['anonymous → published', undefined, 'welcome-to-the-desk', 200],
+    ['anonymous → Ana draft', undefined, 'ana-draft-investigation', 404],
+    ['Ben → Ana draft (cross-user)', ben, 'ana-draft-investigation', 404],
+    ['Ana → own draft (drafts are not served here)', ana, 'ana-draft-investigation', 404]
+  ] as const) {
+    const response = await get(`${base}/api/editorial/reader/${slug}`, cookie);
+    const body = await response.text();
+    check(
+      `reader API: ${name}`,
+      response.status === status && !body.includes(CANARIES.anaDraft),
+      String(response.status)
+    );
+  }
   const unknownApi = await get(`${base}/api/editorial/nope`);
   check(
     'unknown /api/editorial path → JSON 404 (owned boundary)',

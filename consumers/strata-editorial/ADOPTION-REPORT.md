@@ -1,5 +1,43 @@
 # Strata real-consumer adoption report: ForgeCMS editorial desk
 
+> **2026-12-08 — operational rehearsal and performance comparison (ForgeCMS spec 111).** Two items of the
+> "NOT RUN" list below now have **local** results; deployment, deployed rollback, observation and real Caddy/TLS
+> remain **NOT RUN** (no authorized host or `production-editorial` environment exists).
+>
+> **Operational rehearsal** (`pnpm qualify:operations`, 77/77). `deploy/DEPLOY.md` sections 2 to 6 executed in
+> order with the real tooling. It found one defect, fixed here: an exception escaping a plain h3 route (a login
+> while the database file was unreadable) reached Nitro's default handler, which printed the driver error with its
+> stack and absolute release paths to stderr. `src/server/error-handler.ts` now logs the class only and answers
+> the generic envelope. No secret, password or email was in the log before or after.
+>
+> **Performance comparison** (`pnpm qualify:performance`). One journey (an anonymous reader opens a published
+> 12-paragraph article with a cold cache and uses the reading-size control) implemented twice on the same build:
+> the Server Component document `/posts/:slug`, and a conventional twin `/reader/:slug` with the same markup and
+> components that reads the post from `/api/editorial/reader/:slug` after hydration (this application's convention
+> for its other pages). Apple M4, Node 22.23.1, Chromium 158, loopback, no TLS or compression; 20 first visits per
+> variant and profile, 600 HTTP samples per variant. Median / p95:
+>
+> | Measure                                  | Server Component | Conventional    |
+> | ---------------------------------------- | ---------------- | --------------- |
+> | Requests until the article is delivered  | 1                | 2               |
+> | Server time for those requests           | 7.1 / 8.3 ms     | 7.3 / 8.5 ms    |
+> | Bytes for those requests (gzip estimate) | 5456 B (1481 B)  | 4374 B (1078 B) |
+> | Largest contentful paint                 | 28 / 32 ms       | 48 / 68 ms      |
+> | Control responds                         | 100 / 109 ms     | 116 / 137 ms    |
+> | Script time                              | 8.1 / 10.3 ms    | 8.0 / 8.7 ms    |
+> | JS heap                                  | 4.66 MB          | 4.74 MB         |
+> | Requests / bytes transferred, whole page | 14 / 564 754 B   | 13 / 551 912 B  |
+> | With 4× CPU slowdown: LCP                | 84 / 104 ms      | 172 / 276 ms    |
+> | With 4× CPU slowdown: control responds   | 223 / 290 ms     | 278 / 419 ms    |
+> | With 4× CPU slowdown: script time        | 36.4 / 46.7 ms   | 35.4 / 53.9 ms  |
+>
+> Reading: the article paints earlier as a Server Component because it is in the document instead of behind
+> hydration plus a fetch; script time, heap and server time are the same within noise; the Server Component page
+> transfers about 12.8 kB **more** (one extra script chunk). Server memory was not distinguishable (RSS 141 to
+> 147 MB for both). Limits: one machine and one browser; no network latency, so the conventional variant's second
+> round trip is nearly free here; a conventional page that renders its data during SSR was not built, and would
+> narrow the paint gap; signed-in readers, the Cloudflare profile and other pages were not measured.
+
 > **2026-12-04 — production readiness (spec 109).** Supersedes the "NOT done" list of the 2026-12-02 note below.
 > PR #130 (RC adoption and editorial app) is merged as `067154e`, with a successful push run of the consumer CI.
 > The follow-up adds: the official admin at `/studio`, explicit password hashing, a durable login throttle, "sign out

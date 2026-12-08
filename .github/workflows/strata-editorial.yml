@@ -86,6 +86,13 @@ jobs:
       - name: Release layout rehearsal (retained assets, rollback)
         run: pnpm qualify:layout
 
+      - name: Operational rehearsal (bootstrap, backup, damaged database, restore, A → B → A)
+        run: pnpm qualify:operations
+
+      # Recorded for the uploaded evidence only: shared runners are noisy, so nothing is asserted about the numbers.
+      - name: Performance comparison (Server Component vs conventional, same journey)
+        run: pnpm qualify:performance
+
       - name: Build (Cloudflare Pages)
         run: pnpm build:cloudflare
         env:
