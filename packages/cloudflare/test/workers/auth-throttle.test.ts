@@ -186,9 +186,12 @@ describe('DatabaseAuthThrottle on workerd + local D1 (spec 106: the portable opt
   });
 
   it('concurrent attempts on D1 never exceed the budget', async () => {
+    // One key for the whole burst: evaluating Date.now() per request split the 12 attempts across
+    // buckets whenever they straddled a millisecond, letting more than the budget through.
+    const key = `concurrent-${Date.now()}-${runId}`;
     const limiter = new DatabaseAuthThrottle({
       database: new D1DatabaseAdapter().init(env),
-      clientKey: () => `concurrent-${Date.now()}-${runId}`,
+      clientKey: () => key,
       limits: { signupClient: { limit: 4, windowSeconds: 3600 } }
     });
     await limiter.syncSchema();
