@@ -15,7 +15,11 @@ export interface S3Env {
   S3_SESSION_TOKEN?: string;
   /** `true` / `false`; default `false`. Path-style addressing is what most S3-compatible services need. */
   S3_FORCE_PATH_STYLE?: string;
-  /** Browser-visible URL base of a file; default `/api/media` (the access-checked `handleFile` route). */
+  /**
+   * Browser-visible URL base of a file; default `/api/media` (the access-checked `handleFile` route). Must
+   * be a path on this site: the `media` collection holds private files, and a bucket or CDN URL would
+   * publish links that skip the access check (spec 111).
+   */
   S3_PUBLIC_URL_BASE?: string;
 }
 
@@ -77,6 +81,13 @@ export function parseS3Config(env: S3Env | undefined): S3Config | null {
 
   const endpoint = env?.S3_ENDPOINT?.trim();
   const publicUrlBase = env?.S3_PUBLIC_URL_BASE?.trim();
+  // A leading `//` is a protocol-relative URL, i.e. another host.
+  if (publicUrlBase && !/^\/(?!\/)/.test(publicUrlBase)) {
+    throw new Error(
+      'S3_PUBLIC_URL_BASE must be a path on this site (for example /api/media). This project stores ' +
+        'private files; a bucket or CDN URL would serve them without the access check.'
+    );
+  }
   return {
     bucket,
     region,

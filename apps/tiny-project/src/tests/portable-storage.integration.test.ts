@@ -8,6 +8,7 @@ import { ForgeCmsRuntime, handleCreate, handleDelete, handleFile } from '@forge-
 import { S3StorageAdapter, type S3StorageAdapterOptions } from '@forge-cms/s3';
 import type { PutObjectOptions, StorageAdapter, StorageObject } from '@forge-cms/storage';
 import { collections } from '../server/api/collections';
+import { runUploadPolicyTests } from './upload-policy.contract';
 
 /**
  * Spec 083 (roadmap 0.10 / P02): the complete upload lifecycle of the portable profile — on-disk libSQL +
@@ -636,5 +637,15 @@ describe('portable upload lifecycle — on-disk libSQL + @forge-cms/s3 + Garage 
       expect(await intents(restarted)).toHaveLength(0);
       await restarted.runtime.delete({ collection: 'media', id: privateDoc['id'] as string });
     });
+  });
+
+  // Spec 111: the host's own upload policy (bounds, signatures, private delivery) on libSQL + real S3.
+  // Last on purpose: it stores documents, and the suites above assert exact counts of this shared database.
+  describe('upload policy on the portable profile', () => {
+    runUploadPolicyTests(() => ({
+      runtime: app.runtime,
+      storage: app.storage,
+      staffToken: admin.token
+    }));
   });
 });

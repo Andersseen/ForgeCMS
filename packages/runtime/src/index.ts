@@ -16,6 +16,7 @@ export {
   type HandlerOptions,
   type UploadLimits,
   UPLOAD_PRESETS,
+  EXPECTED_UPDATED_AT_HEADER,
   DEFAULT_LIMIT,
   MAX_LIMIT
 } from './handlers.js';

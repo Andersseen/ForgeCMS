@@ -22,10 +22,18 @@ import type {
   ForgeWriteResult,
   UntypedForgeSchema
 } from './schema.js';
-import { ForgeRequester, PassedStatus, dataOf, encodePathSegment, joinUrl } from './transport.js';
+import {
+  ForgeRequester,
+  PassedStatus,
+  dataOf,
+  encodePathSegment,
+  joinUrl,
+  revisionHeaders
+} from './transport.js';
 import type { RequesterEnvironment, SendOptions } from './transport.js';
 import {
   FORGE_CMS_CONFIG,
+  ForgeApiError,
   type ApiListResponse,
   type AuthUser,
   type CollectionMeta,
@@ -44,6 +52,33 @@ export interface ForgeDocumentReadOptions<D extends 0 | 1, L extends string | un
 /** Write options: a `locale` makes localized fields take a plain string for that locale. */
 export interface ForgeWriteOptions<L extends string | undefined> {
   locale?: L;
+}
+
+/**
+ * Optimistic concurrency for an update (spec 111): the document's `updated_at` exactly as it was read.
+ * The server commits only while the stored document still carries it; otherwise the call rejects with a
+ * `409` whose `code` is `CONCURRENT_MODIFICATION` ({@link isRevisionConflict}) and nothing is written.
+ * Sent as a request header, never in the URL. Omitted: the update is unconditional, as before.
+ */
+export interface ForgeUpdatePrecondition {
+  expectedUpdatedAt?: string;
+}
+
+/** Options of {@link CmsApiService.updateDocument}. */
+export interface ForgeUpdateOptions<L extends string | undefined>
+  extends ForgeWriteOptions<L>, ForgeUpdatePrecondition {}
+
+/**
+ * `true` when a write was refused because the document is no longer at the revision the caller read
+ * (or changed while the write was in progress). Nothing was written; reload the document before
+ * retrying. A uniqueness conflict is also a `409` and is not this.
+ */
+export function isRevisionConflict(error: unknown): boolean {
+  return (
+    error instanceof ForgeApiError &&
+    error.status === 409 &&
+    error.code === 'CONCURRENT_MODIFICATION'
+  );
 }
 
 /**
@@ -304,7 +339,10 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
     });
   }
 
-  /** `PUT` a partial update. Same `locale` and result rules as {@link createDocument}. */
+  /**
+   * `PUT` a partial update. Same `locale` and result rules as {@link createDocument}. With
+   * `options.expectedUpdatedAt` the update is conditional ({@link ForgeUpdatePrecondition}).
+   */
   async updateDocument<
     TSlug extends ForgeCollectionSlug<S>,
     L extends string | undefined = undefined
@@ -312,15 +350,18 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
     collection: TSlug,
     id: string,
     data: ForgeUpdateInput<S, NoInfer<TSlug>, NoInfer<L>>,
-    options?: ForgeWriteOptions<L>,
+    options?: ForgeUpdateOptions<L>,
     request?: ForgeRequestOptions
   ): Promise<ForgeWriteResult<S, TSlug, L>> {
+    // The revision travels as a header and is kept out of the URL; everything else is as before.
+    const { expectedUpdatedAt, ...urlOptions } = options ?? {};
     return this.data<ForgeWriteResult<S, TSlug, L>>({
       method: 'PUT',
       url: this.content(
         [this.collection(collection), encodePathSegment(id, 'document id')],
-        query(options)
+        query(options === undefined ? undefined : urlOptions)
       ),
+      headers: revisionHeaders(expectedUpdatedAt),
       json: data,
       failure: 'Failed to update document',
       signal: request?.signal
@@ -330,17 +371,19 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
   /**
    * Sets a `drafts: true` document's `_status` (spec 052). Thin convenience over
    * {@link updateDocument} — every draft/publish UI otherwise repeats the same `{ _status }` literal.
-   * A typed client accepts only the schema's drafts collections.
+   * A typed client accepts only the schema's drafts collections. `request.expectedUpdatedAt` makes
+   * the change conditional, exactly as on {@link updateDocument}.
    */
   async setDocumentStatus<TSlug extends ForgeDraftsCollectionSlug<S> & ForgeCollectionSlug<S>>(
     collection: TSlug,
     id: string,
     status: 'draft' | 'published',
-    request?: ForgeRequestOptions
+    request?: ForgeRequestOptions & ForgeUpdatePrecondition
   ): Promise<ForgeWriteResult<S, TSlug>> {
     return this.data<ForgeWriteResult<S, TSlug>>({
       method: 'PUT',
       url: this.content([this.collection(collection), encodePathSegment(id, 'document id')]),
+      headers: revisionHeaders(request?.expectedUpdatedAt),
       json: { _status: status },
       failure: 'Failed to update document',
       signal: request?.signal

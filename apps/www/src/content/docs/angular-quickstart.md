@@ -250,7 +250,7 @@ export default defineEventHandler(async (event) => {
 
 The other content routes —
 [`[collection].get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection].get.ts) (`handleList`),
-[`[collection].post.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection].post.ts) (`handleCreate`, which also accepts multipart uploads),
+[`[collection].post.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection].post.ts) (`handleCreate`, which also accepts multipart uploads: it requires a session before reading the body and passes `UPLOAD_PRESETS.conservative`, see [Uploads](/docs/uploads#limits-and-delivery)),
 [`[id].get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection]/[id].get.ts) (`handleRead`),
 [`[id].delete.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection]/[id].delete.ts) (`handleDelete`) and
 [`collections.get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/collections.get.ts) — are the same four lines with a different handler.

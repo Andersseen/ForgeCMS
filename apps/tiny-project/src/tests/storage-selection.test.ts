@@ -33,13 +33,21 @@ describe('S3 configuration (specs 083, 084)', () => {
     });
   });
 
-  it('honours the public URL base', () => {
-    expect(
-      parseS3Config({ ...complete, S3_PUBLIC_URL_BASE: 'https://cdn.example/files' })
-    ).toMatchObject({
-      publicUrlBase: 'https://cdn.example/files'
+  it('honours a public URL base on this site', () => {
+    expect(parseS3Config({ ...complete, S3_PUBLIC_URL_BASE: '/files' })).toMatchObject({
+      publicUrlBase: '/files'
     });
   });
+
+  // Spec 111: `media` holds private files, so links must stay behind `handleFile`.
+  it.each(['https://cdn.example/files', '//cdn.example/files', 'cdn.example/files', 'http://x'])(
+    'refuses a public URL base that leaves this site (%s), without echoing it',
+    (base) => {
+      const attempt = () => parseS3Config({ ...complete, S3_PUBLIC_URL_BASE: base });
+      expect(attempt).toThrow(/S3_PUBLIC_URL_BASE must be a path on this site/);
+      expect(attempt).not.toThrow(new RegExp(base.replace(/[/.]/g, '\\$&')));
+    }
+  );
 
   it('fails clearly, without echoing values, when the configuration is partial or malformed', () => {
     expect(() => parseS3Config({ S3_BUCKET: 'media' })).toThrow(/S3_BUCKET and S3_REGION/);

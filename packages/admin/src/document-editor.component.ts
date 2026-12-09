@@ -19,7 +19,8 @@ import {
   CmsApiService,
   ForgeAuthSession,
   canWriteContent,
-  documentResource
+  documentResource,
+  isRevisionConflict
 } from '@forge-cms/angular';
 import type { CollectionMeta } from '@forge-cms/angular';
 import { ForgeCollectionFormComponent } from './collection-form.component.js';
@@ -28,6 +29,16 @@ import { LoadingStateComponent } from './loading-state.component.js';
 import { ErrorStateComponent } from './error-state.component.js';
 import { describeAdminError, isForbiddenError } from './admin-error.js';
 import { ForgeContentRefresh } from './content-refresh.js';
+
+const CONFLICT_MESSAGE =
+  'Someone else saved this document after you opened it, so your changes were not saved. ' +
+  'They are still here: copy anything you need, then reload the latest version.';
+
+/** The server's `updated_at` of a loaded document, exactly as sent; `undefined` when it carries none. */
+function revisionOf(document: Record<string, unknown> | undefined): string | undefined {
+  const value = document?.['updated_at'];
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
 
 /**
  * Orchestrates create-or-edit for one document: loads the schema (and, when editing, the document),
@@ -38,6 +49,11 @@ import { ForgeContentRefresh } from './content-refresh.js';
  * Mounted by `forgeAdminContentRoutes()` as a child of `ForgeCollectionWorkspaceComponent`'s route,
  * on `new` (create) and `:id` (edit) — `documentId()` is `undefined` on the `new` route, which is
  * exactly the create/edit discriminator.
+ *
+ * Stale edits (spec 111): the editor keeps the `updated_at` of the document it opened and sends it with
+ * the save, so the server refuses the write when someone else saved in between. The refusal keeps every
+ * typed value; loading the newer version is the editor's explicit choice, confirmed when it discards
+ * unsaved changes. Nothing is merged and nothing is overwritten automatically.
  */
 @Component({
   selector: 'forge-document-editor',
@@ -59,7 +75,10 @@ import { ForgeContentRefresh } from './content-refresh.js';
         (retry)="loadMeta()"
       />
     } @else if (meta(); as collectionMeta) {
-      @if (!isCreate() && loadedDocument() === undefined && documentRef.isLoading()) {
+      @if (
+        reloadingFrom() !== null ||
+        (!isCreate() && loadedDocument() === undefined && documentRef.isLoading())
+      ) {
         <forge-loading-state variant="blocks" />
       } @else if (loadedDocument() === undefined && !isCreate() && documentRef.error(); as error) {
         <forge-error-state
@@ -81,6 +100,8 @@ import { ForgeContentRefresh } from './content-refresh.js';
             [submitting]="saving()"
             [submitDisabled]="blockedMessage() !== null"
             [error]="blockedMessage() ?? saveError()"
+            [conflict]="conflict()"
+            (reload)="onReloadRequested()"
             (dirtyChange)="dirty.set($event)"
             (save)="onSave($event)"
             (cancel)="onCancel()"
@@ -98,6 +119,17 @@ import { ForgeContentRefresh } from './content-refresh.js';
       cancelLabel="Stay"
       (confirm)="answerLeave(true)"
       (cancel)="answerLeave(false)"
+    />
+
+    <!-- Loading the newer version replaces what was typed: asked for, never done silently (spec 111). -->
+    <forge-confirm-dialog
+      [open]="discardPrompt()"
+      title="Discard your changes?"
+      message="Reloading replaces what you typed with the latest saved version. Your changes will be lost."
+      confirmLabel="Discard and reload"
+      cancelLabel="Keep editing"
+      (confirm)="answerDiscard(true)"
+      (cancel)="answerDiscard(false)"
     />
   `
 })
@@ -135,7 +167,11 @@ export class ForgeDocumentEditorComponent {
   private readonly identityKey = computed(
     () => `${this.collectionSlug() ?? ''}/${this.effectiveId() ?? '#new'}`
   );
-  protected readonly identities = computed(() => [this.identityKey()]);
+  /** Bumped by a deliberate reload: the form is rebuilt from the server's version, without local edits. */
+  private readonly formGeneration = signal(0);
+  protected readonly identities = computed(() => [
+    `${this.identityKey()}@${this.formGeneration()}`
+  ]);
   /** Advances on every identity change (A → B → A included), so a write can tell "still this visit". */
   private readonly visit = linkedSignal<string, number>({
     source: this.identityKey,
@@ -179,14 +215,45 @@ export class ForgeDocumentEditorComponent {
         : undefined)
   });
 
-  protected readonly initialValue = computed<Record<string, unknown>>(
-    () => this.loadedDocument() ?? {}
-  );
-
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly saveError = signal<string | null>(null);
   protected readonly dirty = signal(false);
   protected readonly saving = signal(false);
+
+  /**
+   * The version of the document the form is editing. It follows {@link loadedDocument} until the first
+   * edit and is then held: a background refresh of the same document must neither change the fields
+   * under the editor nor advance the revision their edits are based on — that would turn someone else's
+   * newer save into a silent overwrite. A deliberate reload (which clears `dirty`) moves it forward.
+   */
+  private readonly baseline = linkedSignal<
+    { key: string; value: Record<string, unknown> | undefined },
+    Record<string, unknown> | undefined
+  >({
+    source: () => ({ key: this.identityKey(), value: this.loadedDocument() }),
+    computation: (source, previous) =>
+      previous?.source.key === source.key &&
+      previous.value !== undefined &&
+      source.value !== undefined &&
+      untracked(this.dirty)
+        ? previous.value
+        : source.value
+  });
+
+  protected readonly initialValue = computed<Record<string, unknown>>(() => this.baseline() ?? {});
+
+  /**
+   * The revision a save is conditional on: the server's own `updated_at` of {@link baseline}, never a
+   * browser clock, untouched by typing, and replaced by the server's new value after a successful save.
+   */
+  private readonly revision = linkedSignal<string | undefined>(() => revisionOf(this.baseline()));
+
+  /** The last save was refused because the document is no longer at {@link revision}. */
+  protected readonly conflict = signal(false);
+  /** The "discard and reload?" dialog is showing. */
+  protected readonly discardPrompt = signal(false);
+  /** Set while a deliberate reload is in flight: the resource value it must replace. */
+  protected readonly reloadingFrom = signal<{ value: unknown } | null>(null);
 
   /** Saving is pointless while the server has said the session ended or the role cannot write. The
    *  entered values stay on screen; only a signed-in role known to be read-only blocks (anonymous
@@ -224,6 +291,28 @@ export class ForgeDocumentEditorComponent {
         this.saving.set(false);
         this.saveError.set(null);
         this.fieldErrors.set({});
+        this.conflict.set(false);
+        this.discardPrompt.set(false);
+        this.reloadingFrom.set(null);
+      });
+    });
+
+    // A deliberate reload ends when the resource holds something other than the value it started from
+    // (a fresh document, or nothing plus an error). Only then is the form rebuilt.
+    effect(() => {
+      const pending = this.reloadingFrom();
+      if (pending === null) return;
+      const value = this.documentRef.value();
+      const error = this.documentRef.error();
+      if (value === pending.value && error === null) return;
+      untracked(() => {
+        this.reloadingFrom.set(null);
+        if (error !== null) {
+          // The typed values were already given up; say why the latest version is not on screen.
+          this.saveError.set(describeAdminError(error));
+          return;
+        }
+        this.formGeneration.update((generation) => generation + 1);
       });
     });
   }
@@ -258,22 +347,38 @@ export class ForgeDocumentEditorComponent {
     this.saving.set(true);
     this.saveError.set(null);
     this.fieldErrors.set({});
+    this.conflict.set(false);
 
     try {
       const id = this.effectiveId();
+      let saved: Record<string, unknown>;
       if (id === undefined) {
-        await this.api.createDocument(slug, data);
+        saved = await this.api.createDocument(slug, data);
       } else {
-        await this.api.updateDocument(slug, id, data);
+        const expectedUpdatedAt = this.revision();
+        saved = await this.api.updateDocument(
+          slug,
+          id,
+          data,
+          expectedUpdatedAt !== undefined ? { expectedUpdatedAt } : undefined
+        );
       }
       // The write happened whichever document is on screen now; only the one that was saved is done.
       this.refresh?.bump();
       if (visit !== this.visit()) return;
+      // A caller who may write but not read back gets only `{ id }`: the old revision is then kept.
+      this.revision.set(revisionOf(saved) ?? this.revision());
       this.dirty.set(false);
       void this.router.navigate(['..'], { relativeTo: this.route });
     } catch (err) {
       if (visit !== this.visit()) return;
       if (isForbiddenError(err)) void this.session.refresh();
+      if (isRevisionConflict(err)) {
+        // Nothing was written and nothing is retried: the form keeps every value (spec 111).
+        this.conflict.set(true);
+        this.saveError.set(CONFLICT_MESSAGE);
+        return;
+      }
       if (err instanceof ApiValidationError) {
         const fieldErrors: Record<string, string> = {};
         for (const detail of err.details) fieldErrors[detail.field] = detail.message;
@@ -287,6 +392,27 @@ export class ForgeDocumentEditorComponent {
 
   protected onCancel(): void {
     void this.router.navigate(['..'], { relativeTo: this.route });
+  }
+
+  /** "Reload latest version": at once when nothing was typed, otherwise only after confirmation. */
+  protected onReloadRequested(): void {
+    if (this.saving() || this.reloadingFrom() !== null) return;
+    if (this.dirty()) this.discardPrompt.set(true);
+    else this.reloadLatest();
+  }
+
+  protected answerDiscard(discard: boolean): void {
+    this.discardPrompt.set(false);
+    if (discard) this.reloadLatest();
+  }
+
+  private reloadLatest(): void {
+    this.dirty.set(false);
+    this.conflict.set(false);
+    this.saveError.set(null);
+    this.fieldErrors.set({});
+    this.reloadingFrom.set({ value: this.documentRef.value() });
+    this.documentRef.reload();
   }
 
   /** The unsaved-changes dialog is showing. */

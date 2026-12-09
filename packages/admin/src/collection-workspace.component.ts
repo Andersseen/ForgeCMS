@@ -19,7 +19,8 @@ import {
   CmsApiService,
   ForgeAuthSession,
   canWriteContent,
-  collectionResource
+  collectionResource,
+  isRevisionConflict
 } from '@forge-cms/angular';
 import type { CollectionMeta } from '@forge-cms/angular';
 import { VoltInput } from '@voltui/components';
@@ -406,13 +407,29 @@ export class ForgeCollectionWorkspaceComponent {
     this.statusPending.update((ids) => [...ids, id]);
 
     try {
-      await this.api.setDocumentStatus(slug, id, request.status);
+      // Conditional on the row as listed (spec 111): a document edited since is not published or
+      // unpublished on the strength of a stale row.
+      const listed = request.document['updated_at'];
+      await this.api.setDocumentStatus(
+        slug,
+        id,
+        request.status,
+        typeof listed === 'string' && listed !== '' ? { expectedUpdatedAt: listed } : undefined
+      );
       if (epoch !== this.epoch()) return;
       this.actionError.set(null);
       this.documentsResource.reload();
     } catch (err) {
       if (epoch !== this.epoch()) return;
       if (isForbiddenError(err)) void this.session.refresh();
+      if (isRevisionConflict(err)) {
+        this.actionError.set(
+          'This document was changed after the list loaded, so its status was left as it is. ' +
+            'The list has been refreshed: check the document and try again.'
+        );
+        this.documentsResource.reload();
+        return;
+      }
       this.actionError.set(describeAdminError(err));
     } finally {
       if (epoch === this.epoch()) this.statusPending.update((ids) => ids.filter((x) => x !== id));

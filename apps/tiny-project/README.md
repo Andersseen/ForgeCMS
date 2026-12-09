@@ -45,17 +45,19 @@ its matching durable storage, or storage without its database, is rejected. This
 not in ForgeCMS, which still accepts any adapter combination. `pnpm dev` with no configuration keeps using
 in-memory adapters (no durability claim).
 
-| Variable                                   | Meaning                                                     |
-| ------------------------------------------ | ----------------------------------------------------------- |
-| `S3_BUCKET`, `S3_REGION`                   | required together once any `S3_*` is set                    |
-| `S3_ENDPOINT`                              | S3-compatible service URL; omit for AWS S3                  |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | a pair; omit both to use the AWS SDK provider chain         |
-| `S3_SESSION_TOKEN`                         | optional, with the pair                                     |
-| `S3_FORCE_PATH_STYLE`                      | `true` / `false` (default `false`)                          |
-| `S3_PUBLIC_URL_BASE`                       | default `/api/media`, the access-checked `handleFile` route |
+| Variable                                   | Meaning                                                  |
+| ------------------------------------------ | -------------------------------------------------------- |
+| `S3_BUCKET`, `S3_REGION`                   | required together once any `S3_*` is set                 |
+| `S3_ENDPOINT`                              | S3-compatible service URL; omit for AWS S3               |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | a pair; omit both to use the AWS SDK provider chain      |
+| `S3_SESSION_TOKEN`                         | optional, with the pair                                  |
+| `S3_FORCE_PATH_STYLE`                      | `true` / `false` (default `false`)                       |
+| `S3_PUBLIC_URL_BASE`                       | a path on this site; default `/api/media` (`handleFile`) |
 
 These are server-side only (read in `nodeEnv()` / Cloudflare bindings) and never reach browser code. Files are
-served by `GET /api/media/[...key]`, a thin `handleFile` route (the same for R2 and S3).
+served by `GET /api/media/[...key]`, a thin `handleFile` route (the same for R2 and S3). `media` holds private
+files, so a bucket or CDN URL is refused as `S3_PUBLIC_URL_BASE`: it would publish links that skip the access
+check. Uploads are bounded and type-checked by `src/server/api/upload-policy.ts`.
 
 - **Cloudflare**: `D1DatabaseAdapter` when `env.DB` exists (`wrangler.toml`), proven for real (not
   mocked) by `test/workers/d1-lifecycle.test.ts` via `@cloudflare/vitest-plugin`.

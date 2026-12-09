@@ -573,6 +573,34 @@ async function readFormData(request: Request, limits?: UploadLimits): Promise<Fo
   }
 }
 
+/**
+ * The request header carrying an update's optimistic-concurrency precondition (spec 111): the document's
+ * `updated_at` exactly as the client last read it. A header, never a query parameter, so a revision does
+ * not end up in URLs, logs or caches. Cross-origin browser clients need it in the host's
+ * `Access-Control-Allow-Headers`.
+ */
+export const EXPECTED_UPDATED_AT_HEADER = 'forge-expected-updated-at';
+
+/** What a stored `updated_at` can look like: an ISO-8601 timestamp, or another adapter's short stamp. */
+const REVISION_PATTERN = /^[0-9A-Za-z:.+-][0-9A-Za-z:.+ -]{0,63}$/;
+
+/**
+ * Reads {@link EXPECTED_UPDATED_AT_HEADER}. Absent: `undefined`, the update stays unconditional. Present
+ * but empty, repeated (the platform joins repeats with a comma) or malformed: `400` — a client that asked
+ * for a conditional write must never get an unconditional one instead.
+ */
+function parseExpectedUpdatedAt(request: Request): string | undefined {
+  const raw = request.headers.get(EXPECTED_UPDATED_AT_HEADER);
+  if (raw === null) return undefined;
+  const value = raw.trim();
+  if (!REVISION_PATTERN.test(value)) {
+    throw new InvalidInputError(
+      `The '${EXPECTED_UPDATED_AT_HEADER}' header must carry exactly one 'updated_at' value`
+    );
+  }
+  return value;
+}
+
 async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
   try {
     return (await request.json()) as Record<string, unknown>;
@@ -631,13 +659,16 @@ export async function handleUpdate<TEnv = unknown>(
 
   try {
     const locale = parseLocale(new URL(context.request.url));
+    // Validated before the body is read: a malformed precondition is refused without parsing anything.
+    const expectedUpdatedAt = parseExpectedUpdatedAt(context.request);
     const doc = await options.runtime.update({
       collection: collectionSlug,
       id: context.params!['id']!,
       data: await readJsonBody(context.request),
       user,
       overrideAccess: false,
-      ...(locale !== undefined && { locale })
+      ...(locale !== undefined && { locale }),
+      ...(expectedUpdatedAt !== undefined && { expectedUpdatedAt })
     });
 
     return jsonResponse({ data: doc });

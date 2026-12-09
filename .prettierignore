@@ -17,3 +17,7 @@ apps/upgrade-rehearsal/fixtures/
 .kimi-code/
 .mcp.json
 .claude/settings.json
+
+# Strata editorial consumer: local lane output and generated surrogates (gitignored there, never committed)
+consumers/strata-editorial/qualification/artifacts/
+consumers/strata-editorial/src/generated/

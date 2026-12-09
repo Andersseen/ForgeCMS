@@ -152,6 +152,23 @@ export class EditorialController {
     return post ? envelope({ data: post }) : notFound();
   }
 
+  /**
+   * One PUBLISHED post by slug, for the conventional reader page (`/reader/:slug`). ForgeCMS's access rules
+   * decide what the caller may read; a draft answers 404 here even for its author (drafts are rendered by the
+   * Server Component document only).
+   */
+  @Get('/reader/:slug')
+  async readBySlug(request: StrataAnalogRequest) {
+    const editor = await this.editorial.resolveEditor(request.headers);
+    const post = await this.editorial.readBySlug(request.params['slug'] ?? '', editor);
+    if (!post || post.status !== 'published') return notFound();
+    // Mirrors the document's policy: private for a signed-in caller, storable but always revalidated otherwise.
+    return envelope({ data: post }, 200, {
+      'cache-control': editor ? 'private, no-store' : 'public, no-cache',
+      vary: 'Cookie, Authorization'
+    });
+  }
+
   @Post('/posts/:id/status')
   async changeStatus(request: StrataAnalogRequest) {
     const editor = await this.editorial.resolveEditor(request.headers);

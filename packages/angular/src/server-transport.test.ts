@@ -271,6 +271,34 @@ describe('identity forwarding', () => {
     app.destroy();
   });
 
+  it("an update precondition reaches the server render's request as a header, beside the forwarded identity", async () => {
+    const app = await serverApp({
+      request: incoming({
+        authorization: 'Bearer visitor-token',
+        'forge-expected-updated-at': 'from-the-visitor'
+      }),
+      server: { origin: ORIGIN, forwardAuthorization: true }
+    });
+    respond = () => Promise.resolve(json({ data: { id: 'p1' } }));
+    await app.api.updateDocument(
+      'posts',
+      'p1',
+      { title: 'a' },
+      { expectedUpdatedAt: '2026-12-08T10:00:00.000Z' }
+    );
+    await app.api.updateDocument('posts', 'p1', { title: 'a' });
+
+    expect(calls[0]?.url).toBe(`${ORIGIN}/api/v1/posts/p1`);
+    expect(headersOf(calls[0])).toEqual({
+      'forge-expected-updated-at': '2026-12-08T10:00:00.000Z',
+      'content-type': 'application/json',
+      authorization: 'Bearer visitor-token'
+    });
+    // Never copied from the incoming request: only an explicit option sets it.
+    expect(headersOf(calls[1])['forge-expected-updated-at']).toBeUndefined();
+    app.destroy();
+  });
+
   it('sends no credential to another origin, a protocol-relative or a malformed base URL', async () => {
     const request = incoming({ cookie: 'forge_session=abc', authorization: 'Bearer visitor' });
     const server = {

@@ -71,6 +71,8 @@ pnpm e2e                 # Chromium on the built server
 pnpm qualify:upgrade     # release A → B → retained A (builds both itself)
 pnpm qualify:provision   # first-admin provisioning
 pnpm qualify:layout      # release layout, retained assets, rollback
+pnpm qualify:operations  # DEPLOY.md end to end: bootstrap, backup, damaged DB, restore, A → B → A (builds both)
+pnpm build && pnpm qualify:performance   # one journey, Server Component vs conventional (records, never judges)
 
 # Cloudflare Pages (local workerd + local D1; nothing remote)
 export EDITORIAL_PUBLIC_ORIGIN=http://127.0.0.1:4610   # the local workerd origin the build must embed

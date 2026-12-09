@@ -78,6 +78,18 @@ const FOCUSABLE =
             @if (error(); as message) {
               <p class="text-xs text-destructive" role="alert">{{ message }}</p>
             }
+            @if (conflict()) {
+              <volt-button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-forge-reload
+                [disabled]="submitting()"
+                (click)="reload.emit()"
+              >
+                Reload latest version
+              </volt-button>
+            }
             <p class="sr-only" role="status">{{ submitting() ? 'Saving…' : '' }}</p>
             <div class="flex items-center justify-end gap-2">
               <volt-button
@@ -112,9 +124,16 @@ export class ForgeCollectionFormComponent {
   submitDisabled = input(false);
   /** A request-level problem (failed save, expired session), shown with alert semantics next to the actions. */
   error = input<string | null>(null);
+  /**
+   * The save was refused because someone else saved the document first (spec 111). Offers "Reload latest
+   * version" next to {@link error}; the entered values stay until the host acts on {@link reload}.
+   */
+  conflict = input(false);
 
   save = output<Record<string, unknown>>();
   cancel = output<void>();
+  /** "Reload latest version" was chosen. The host decides whether unsaved values may be discarded. */
+  reload = output<void>();
   /** Emits once, `true`, the first time a field is edited — lets a host offer an unsaved-changes guard. */
   dirtyChange = output<boolean>();
 

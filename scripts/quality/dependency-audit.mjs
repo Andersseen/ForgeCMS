@@ -9,9 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 /** Accepted advisories: `module` → why it stays. Remove an entry as soon as its blocker is gone. */
-export const ACCEPTED = {
-  zod: 'Only @forge-cms/agent (experimental, local stdio MCP server). The fix is zod 4, a major upgrade.'
-};
+export const ACCEPTED = {};
 
 export function closureOf(listing) {
   const found = new Set();

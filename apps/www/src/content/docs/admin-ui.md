@@ -177,6 +177,15 @@ upload, library), `ForgeRichTextEditorComponent` (block editor with a JSON fallb
 `fieldErrors` takes `{ fieldName: message }` — map it from an `ApiValidationError`'s `details` to
 show server-side validation inline.
 
+### Two people editing one document
+
+The editor remembers the revision it loaded and sends it with every save. If someone else saved in between,
+the save is refused: the form keeps what was typed, an alert says "Someone else saved this document after you
+opened it…", and **Reload latest version** loads the stored document after a confirmation that the typed changes
+will be discarded. Nothing is overwritten or merged automatically. The list's publish toggle is protected the
+same way and refreshes the list when it is refused. This needs `@forge-cms/runtime` 1.3 on the server; an older
+server ignores the header and behaves as before.
+
 ## State components
 
 `PageHeaderComponent`, `LoadingStateComponent`, `ErrorStateComponent`, `EmptyStateComponent` — so a

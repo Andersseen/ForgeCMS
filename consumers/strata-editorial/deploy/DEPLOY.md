@@ -2,7 +2,9 @@
 
 > **Status: prepared and rehearsed locally; NOT executed on any real host.** `pnpm qualify:layout` rehearses this
 > procedure with the real tooling and an emulation of the Caddyfile's routing (no Caddy binary or container runtime
-> was available, no TLS). No deployment evidence exists until an authorized host is used.
+> was available, no TLS). `pnpm qualify:operations` executes sections 2 to 6 in order on one machine: install,
+> first administrator, probe, backup, a damaged database, restore, upgrade and rollback. No deployment evidence
+> exists until an authorized host is used.
 
 ## Prerequisites (operator-owned)
 
@@ -86,7 +88,10 @@ start, run the probe. Verify a backup by opening it read-only and counting users
    if the incident may have exposed it (this ends every session).
 8. Record what was lost (time of backup to time of failure).
 
-This checklist has **not** been exercised on a real host.
+`pnpm qualify:operations` exercises steps 1 to 5 locally: it overwrites the database of a stopped server with
+garbage, confirms the failure is visible (health `503`, a failing probe, a generic `500`, no sign-in) and that the
+log names the error class only, then restores the backup and verifies accounts, content and sessions. Steps 6 to 8
+are operator judgement. This checklist has **not** been exercised on a real host.
 
 ## 7. Operations
 

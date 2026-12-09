@@ -11,5 +11,12 @@
       "database_name": "forge-cms-tiny-project-test",
       "database_id": "00000000-0000-0000-0000-000000000002"
     }
+  ],
+  // Spec 111: the upload policy contract on local R2 (Miniflare), never a real bucket.
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "forge-cms-tiny-project-test-media"
+    }
   ]
 }

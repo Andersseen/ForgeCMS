@@ -154,7 +154,8 @@ export function resolveServerContext(
     request(input: ServerRequestInput, app: ForgeCmsConfig | null): ForgeTransportRequest {
       const url = isAbsolute(input.url) ? input.url : new URL(input.url, `${origin}/`).href;
       const trusted = isServerCredentialTarget(url, origin, app?.trustedOrigins);
-      const headers: Record<string, string> = {};
+      // Spread first: nothing a caller passes can replace the content type or a credential set below.
+      const headers: Record<string, string> = { ...input.headers };
       if (input.json !== undefined) headers['content-type'] = 'application/json';
       if (trusted && !input.authAction) {
         const token = input.token();

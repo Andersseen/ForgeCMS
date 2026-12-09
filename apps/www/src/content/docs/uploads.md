@@ -58,7 +58,18 @@ import { handleCreate, UPLOAD_PRESETS } from '@forge-cms/runtime';
 return handleCreate(context, { runtime, upload: UPLOAD_PRESETS.conservative });
 // or your own
 return handleCreate(context, { runtime, upload: { maxFileSize: 50 * 1024 * 1024 } });
+// the preset plus one more type
+return handleCreate(context, {
+  runtime,
+  upload: {
+    ...UPLOAD_PRESETS.conservative,
+    mimeTypes: [...(UPLOAD_PRESETS.conservative.mimeTypes ?? []), 'text/plain']
+  }
+});
 ```
+
+The quickstart, the demo and this site's own admin all pass the preset. The default stays unlimited in 1.x
+because existing hosts rely on it; a default cap is planned for 2.0.
 
 - With `maxFileSize` or `maxBodyBytes`, the body is counted while it is read and refused with `413` once it
   passes the bound, whatever `Content-Length` claims. `maxBodyBytes` defaults to `maxFileSize` plus 1 MiB for
@@ -68,8 +79,14 @@ return handleCreate(context, { runtime, upload: { maxFileSize: 50 * 1024 * 1024 
   with that format's signature. It is a type check, not malware scanning.
 - `handleFile` sends `X-Content-Type-Options: nosniff` and serves HTML, SVG, XML, scripts and unknown types
   as sandboxed downloads. `<img>` still renders an SVG. `inlineContentTypes` opts a type back in.
-- **A public bucket or CDN URL bypasses all of this**, including access control. Keep buckets private, or serve
-  them from a separate origin and set `Content-Disposition` and `nosniff` there.
+- **Refuse anonymous uploads before reading them.** A collection's own `access.create` rule runs after the
+  body is parsed, so an anonymous request is read (up to your bound) before it is refused. When every create
+  on the route needs a session, pass `requireAuth: true`: the session is checked first and nothing is read.
+- **A public bucket or CDN URL bypasses all of this**, including access control. `nosniff`, the sandboxed
+  download and the read access check are added by `handleFile`; an object fetched straight from R2 or S3 gets
+  none of them. Keep buckets private. If files must be public, use a collection that holds only public files,
+  serve it from a separate origin that carries no session, and set `X-Content-Type-Options: nosniff` and
+  `Content-Disposition: attachment` for active types at that origin (a CDN response-header rule).
 
 ## 3. Serve the bytes
 

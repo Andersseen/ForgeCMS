@@ -26,6 +26,8 @@
     "provision:admin": "node --experimental-strip-types scripts/provision-admin.ts",
     "qualify:provision": "node --experimental-strip-types qualification/provision.ts",
     "qualify:layout": "node --experimental-strip-types qualification/release-layout.ts",
+    "qualify:operations": "node --experimental-strip-types qualification/operations.ts",
+    "qualify:performance": "node --experimental-strip-types qualification/performance.ts",
     "ops:probe": "node scripts/ops/probe.mjs",
     "ops:summary": "node scripts/ops/summarize-logs.mjs"
   },

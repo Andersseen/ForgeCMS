@@ -2,6 +2,7 @@ import analog from '@analogjs/platform';
 import { angularLinker } from '@forge-cms/admin/vite';
 import { strataServerComponents } from '@strata-sc/server-components/vite';
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 /**
@@ -74,23 +75,27 @@ export default defineConfig(() => ({
       prerender: { routes: [] },
       // Node (default `node-server`): libSQL is a native client, kept external and traced with its binding.
       // Cloudflare Pages (`BUILD_PRESET=cloudflare-pages`): everything is bundled into the Worker; D1 is used.
-      nitro: cloudflare
-        ? {
-            // Pages has no process environment at plugin init: the trusted public origin is a build constant.
-            replace: {
-              __EDITORIAL_BUILD_ID__: JSON.stringify(process.env['EDITORIAL_BUILD_ID'] ?? 'dev'),
-              __EDITORIAL_PUBLIC_ORIGIN__: JSON.stringify(
-                process.env['EDITORIAL_PUBLIC_ORIGIN'] ?? ''
-              )
+      nitro: {
+        // An exception escaping a plain h3 route is logged by class only (Nitro's default prints the error object).
+        errorHandler: resolve(import.meta.dirname, 'src/server/error-handler.ts'),
+        ...(cloudflare
+          ? {
+              // Pages has no process environment at plugin init: the trusted public origin is a build constant.
+              replace: {
+                __EDITORIAL_BUILD_ID__: JSON.stringify(process.env['EDITORIAL_BUILD_ID'] ?? 'dev'),
+                __EDITORIAL_PUBLIC_ORIGIN__: JSON.stringify(
+                  process.env['EDITORIAL_PUBLIC_ORIGIN'] ?? ''
+                )
+              }
             }
-          }
-        : {
-            externals: { external: ['@libsql/client'], traceInclude: libsqlNativeBindings() },
-            // The build identity the running server reports in its diagnostics (same value as Strata's buildId).
-            replace: {
-              __EDITORIAL_BUILD_ID__: JSON.stringify(process.env['EDITORIAL_BUILD_ID'] ?? 'dev')
-            }
-          }
+          : {
+              externals: { external: ['@libsql/client'], traceInclude: libsqlNativeBindings() },
+              // The build identity the running server reports in its diagnostics (same value as Strata's buildId).
+              replace: {
+                __EDITORIAL_BUILD_ID__: JSON.stringify(process.env['EDITORIAL_BUILD_ID'] ?? 'dev')
+              }
+            })
+      }
     })
   ]
 }));
