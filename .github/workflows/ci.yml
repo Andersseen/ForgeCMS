@@ -6,11 +6,8 @@ name: CI
 #   forge-cms-demo  → apps/demo-aesthetics  (the clinic demo the landing page links to)
 # Releases: Changesets. `changeset-check` blocks PRs that touch packages/* without a changeset
 # and exits successfully as a no-op on main pushes so release runs do not show a skipped check;
-# `release` (push to main only) opens/updates a "Version Packages" PR when changesets are pending,
-# and publishes to npm once that PR is merged (i.e. only when packages/* actually changed — a
-# push to main with no pending changesets and no version bump is a no-op for this job). Needs the
-# `NPM_TOKEN` secret of the protected `npm-release` environment (spec 108: maintainer approval, `main` only;
-# an npm Granular Access Token scoped to the `forge-cms` org with publish rights).
+# `release` opens or updates the version PR. Stable npm publication runs only on the push
+# that introduces the package versions, using Trusted Publishing through `npm-release`.
 
 on:
   push:
@@ -395,8 +392,7 @@ jobs:
     needs: [checks, e2e, certify, reliability, stability]
     # Same guard as deploy/deploy-demo: real pushes to main only, never PRs or forks.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # Spec 108: publication authorization. `npm-release` requires the maintainer's approval and allows `main`
-    # only, and holds `NPM_TOKEN`; merging a PR alone can no longer publish (the #115 incident).
+    # Spec 108: maintainer approval and publication from main only.
     environment: npm-release
     permissions:
       contents: write
@@ -422,64 +418,48 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Spec 092: this job publishes STABLE versions only. A prerelease version (1.0.0-rc.N) that lands on main
-      # is published solely by the manual release-rc workflow, under an explicit `rc` dist-tag. Every step below
-      # is gated on the detected mode, so nothing here can publish a prerelease to `latest`.
-      - name: Detect release mode
+      - name: Detect release mode and version transition
         id: mode
         run: node scripts/release-mode.mjs
 
-      # publishConfig.access is already "public" per package, but dist/ is gitignored — it must be
-      # rebuilt here, or `changeset publish` would ship packages with no `dist/` at all.
-      - name: Build all packages
+      - name: Open or update the Version Packages PR
         if: steps.mode.outputs.mode == 'stable'
+        uses: changesets/action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Changesets may leave the working tree on its generated PR branch. Build and publish
+      # exclusively from the triggering commit, where the version transition was checked.
+      - name: Restore working tree to the triggering commit
+        if: steps.mode.outputs.publish == 'true'
+        run: git checkout --detach "${{ github.sha }}"
+
+      - name: Install npm with Trusted Publishing support
+        if: steps.mode.outputs.publish == 'true'
+        run: |
+          npm install --global npm@11.21.3
+          npm --version
+
+      - name: Build all packages
+        if: steps.mode.outputs.publish == 'true'
         run: pnpm build
 
       - name: Verify packed package installation
-        if: steps.mode.outputs.mode == 'stable'
+        if: steps.mode.outputs.publish == 'true'
         run: pnpm release:verify
 
-      # No pending changesets and no version bump → this step is a no-op (nothing to publish).
-      # Pending changesets → opens/updates a "Version Packages" PR instead of publishing.
-      # That PR merged (versions bumped, changesets consumed) → publishes the bumped packages.
-      - name: Create Release PR or publish to npm
-        if: steps.mode.outputs.mode == 'stable'
-        uses: changesets/action@v1
-        with:
-          publish: pnpm changeset publish
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true
-
-      # changesets/action, when it opens/updates the "Version Packages" PR above, does so from a
-      # throwaway `changeset-release/main` branch: it applies the version bump to the working tree
-      # to compute that PR's diff, commits + pushes *that branch*, but never resets the checkout —
-      # so package.json here can still read the bumped-but-not-yet-merged version even though `main`
-      # itself is untouched. The two steps below must only ever publish/tag what is actually
-      # committed to `main`, or they publish/tag a version whose bump never landed in git history.
-      - name: Restore working tree to the triggering commit
-        if: always() && steps.mode.outputs.mode == 'stable'
-        run: git checkout "${{ github.sha }}" -- .
-
-      # The first public release started from an empty baseline changeset, so Changesets has no
-      # version PR to consume. Publish only package versions that are still missing from npm; later
-      # normal Changesets releases will publish first, and this step will skip already-published
-      # versions.
+      # pnpm packs workspace references and delegates publication to npm on PATH. The npm CLI
+      # uses this job's OIDC identity. No token or registry-url is passed to the publisher.
       - name: Publish package versions missing from npm
-        if: steps.mode.outputs.mode == 'stable'
+        if: steps.mode.outputs.publish == 'true'
         run: pnpm release:publish-unpublished
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true
 
       - name: Create GitHub release
-        if: steps.mode.outputs.mode == 'stable'
+        if: steps.mode.outputs.publish == 'true'
         run: pnpm release:github --mode stable
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
