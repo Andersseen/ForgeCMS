@@ -1,5 +1,13 @@
 # @forge-cms/agent
 
+## 1.3.0
+
+### Patch Changes
+
+- bbb54ed: The Agent Kit's MCP server now validates tool input with zod 4.6.7 (was 3.25.76), which carries the fix for
+  GHSA-mrhx-c7xc-m3w5 (memory exhaustion while validating oversized constrained collections). zod is an internal
+  dependency: no exported type or tool schema changes.
+
 ## 1.2.0
 
 ## 1.1.0
