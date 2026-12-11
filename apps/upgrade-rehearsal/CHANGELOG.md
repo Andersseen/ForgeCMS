@@ -1,5 +1,18 @@
 # @forge-cms/upgrade-rehearsal
 
+## 0.0.20
+
+### Patch Changes
+
+- Updated dependencies [bbb54ed]
+  - @forge-cms/runtime@1.3.0
+  - @forge-cms/cloudflare@1.3.0
+  - @forge-cms/core@1.3.0
+  - @forge-cms/db@1.3.0
+  - @forge-cms/auth@1.3.0
+  - @forge-cms/storage@1.3.0
+  - @forge-cms/s3@1.3.0
+
 ## 0.0.19
 
 ### Patch Changes
