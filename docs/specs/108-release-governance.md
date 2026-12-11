@@ -129,4 +129,30 @@ Done (see the dossier's "1.1.0 security review"): no critical/high/medium findin
 
 ## Outcome
 
-<!-- Fill when done. -->
+### Stable publishing update (2026-12-11)
+
+The `1.2.0` version merge (#133, `8cb1574`) is present on `main`. npm still served `1.1.0`
+when the Dec 11 investigation checked it. The Dec 9 CI run (48345349288) passed all checks and
+deployments, then npm refused the upload with an HTTP 404. The first failing upload
+was `@forge-cms/admin@1.2.0`.
+
+The stable job now uses npm Trusted Publishing. Configure one GitHub Actions trusted publisher
+under **Settings → Trusted Publisher** for each public package in `.changeset/config.json`:
+
+| npm setting       | Value            |
+| ----------------- | ---------------- |
+| Owner             | `Andersseen`     |
+| Repository        | `ForgeCMS`       |
+| Workflow filename | `ci.yml`         |
+| Environment       | `npm-release`    |
+| Permission        | Allow publishing |
+
+Keep the environment's maintainer approval and `main` branch policy. The manual
+`release-rc.yml` path retains its existing auth configuration. Review its credentials separately
+before removing any shared token.
+
+On ordinary pushes, Changesets opens or updates the version PR. Stable npm publishing and
+GitHub tagging run only on a push that introduces new package versions. To resume an interrupted
+publication, retry the workflow on that same version commit. The original `1.2.0` workflow
+predates this migration and still needs its previous auth setup for a retry. The new job will
+leave `1.2.0` unpublished on later source commits that merely inherit its version.

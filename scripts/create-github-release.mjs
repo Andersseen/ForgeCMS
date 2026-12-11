@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -12,6 +11,7 @@ import {
   releaseCommit,
   releaseTargetSha
 } from './release-decision.mjs';
+import { readFirstParentPackages } from './release-first-parent.mjs';
 
 const dryRun = process.argv.includes('--dry-run');
 /** `--mode stable|prerelease` (default stable): the release kind this invocation is allowed to create. */
@@ -40,33 +40,6 @@ function readPublicPackages() {
     })
     .filter((pkg) => !pkg.private)
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/**
- * The public packages as they were at the first parent of the commit being released (the triggering
- * commit, see `releaseCommit`), or `null` when that commit cannot be read — e.g. a depth-1 checkout.
- * The CI release job checks out with `fetch-depth: 2`.
- */
-function readFirstParentPackages(commit) {
-  const packages = [];
-  for (const directory of readdirSync('packages')) {
-    const result = spawnSync('git', ['show', `${commit}^1:packages/${directory}/package.json`], {
-      encoding: 'utf8'
-    });
-    if (result.status !== 0) {
-      // A package directory that did not exist at the parent is a new package, not an unreadable parent.
-      const parent = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${commit}^1`], {
-        encoding: 'utf8'
-      });
-      if (parent.status !== 0) return null;
-      continue;
-    }
-    const packageJson = JSON.parse(result.stdout);
-    if (packageJson.private !== true) {
-      packages.push({ name: packageJson.name, version: packageJson.version });
-    }
-  }
-  return packages;
 }
 
 async function githubFetch(path, options = {}) {

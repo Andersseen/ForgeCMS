@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   decideAggregateRelease,
   assertTagTarget,
@@ -134,5 +138,64 @@ describe('release-rc.yml finalize job (static guards)', () => {
 
   it('creates the prerelease only after the verification step', () => {
     assert.ok(finalize.indexOf('--phase finalize') < finalize.indexOf('create-github-release.mjs'));
+  });
+});
+
+describe('stable publication', () => {
+  it('only authorizes the commit that introduces a stable version', (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'forge-stable-release-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    git('init', '--quiet');
+    git('config', 'user.email', 'tests@example.com');
+    git('config', 'user.name', 'Release Tests');
+    const pkg = join(cwd, 'packages', 'core');
+    mkdirSync(pkg, { recursive: true });
+    const commitVersion = (version) => {
+      writeFileSync(
+        join(pkg, 'package.json'),
+        JSON.stringify({ name: '@forge-cms/core', version })
+      );
+      git('add', 'packages');
+      git('commit', '--quiet', '-m', version);
+    };
+    const output = join(cwd, 'outputs');
+    const mode = () => {
+      writeFileSync(output, '');
+      execFileSync(
+        process.execPath,
+        [fileURLToPath(new URL('./release-mode.mjs', import.meta.url))],
+        {
+          cwd,
+          env: { ...process.env, GITHUB_SHA: git('rev-parse', 'HEAD'), GITHUB_OUTPUT: output }
+        }
+      );
+      return readFileSync(output, 'utf8');
+    };
+
+    commitVersion('1.1.0');
+    assert.match(mode(), /^publish=false$/m);
+    commitVersion('1.2.0');
+    assert.match(mode(), /^publish=true$/m);
+    git('commit', '--quiet', '--allow-empty', '-m', 'Unrelated main push');
+    assert.match(mode(), /^publish=false$/m);
+    commitVersion('1.3.0-rc.0');
+    assert.match(mode(), /^publish=false$/m);
+  });
+
+  it('keeps stable publishing protected and separate from creating the version PR', () => {
+    const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+    const stable = yml.slice(yml.indexOf('  release:\n'), yml.indexOf('  deploy:\n'));
+    assert.match(stable, /environment: npm-release/);
+    assert.match(stable, /id-token: write/);
+    assert.match(stable, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+    assert.doesNotMatch(stable, /NODE_AUTH_TOKEN|NPM_TOKEN|registry-url:|publish: pnpm/);
+    assert.match(
+      stable,
+      /if: steps\.mode\.outputs\.publish == 'true'\n\s+run: pnpm release:publish-unpublished/
+    );
+    assert.ok(
+      stable.indexOf('npm install --global npm@') < stable.indexOf('release:publish-unpublished')
+    );
   });
 });
