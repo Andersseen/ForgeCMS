@@ -53,10 +53,12 @@ async function logout(page: Page) {
 test('anonymous cannot reach a nested admin URL; the public site shows no posts yet', async ({
   page
 }) => {
-  await page.goto('/studio/collections/posts');
-  await page.waitForURL('**/studio/login**');
+  // The first admin visit compiles its lazy route on a cold Vite dev server.
+  test.setTimeout(60_000);
+  await page.goto('/studio/collections/posts', { waitUntil: 'commit' });
+  await page.waitForURL('**/studio/login**', { waitUntil: 'domcontentloaded' });
 
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('No published posts yet.')).toBeVisible();
 });
 
@@ -430,8 +432,9 @@ test('U02 (spec 086): a keyboard-only editor signs in, corrects a server validat
   await page.keyboard.type(title);
   await page.locator('input#author').focus();
   await page.keyboard.type('admin@tiny');
-  await page.keyboard.press('Enter'); // from the search box to the first result
   const result = page.getByRole('button', { name: /admin@tiny\.e2e\.test/ });
+  await expect(result).toBeVisible();
+  await page.keyboard.press('Enter'); // from the search box to the first result
   await expect(result).toBeFocused();
   await expectAccessible(page, 'relation picker with results');
   await page.keyboard.press('Enter');
@@ -445,6 +448,7 @@ test('U02 (spec 086): a keyboard-only editor signs in, corrects a server validat
   await page.keyboard.press('Space');
   await expect(page.locator('input#author')).toBeFocused();
   await page.keyboard.type('admin@tiny');
+  await expect(result).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(result).toBeFocused();
   await page.keyboard.press('Space');
