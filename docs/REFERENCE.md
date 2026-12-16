@@ -148,6 +148,9 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 
 **Responsibility.** `ForgeCmsRuntime` (the Local API and the whole operation pipeline) and the framework-agnostic HTTP handlers.
 
+**1.5 additions (all additive).** `createForgeRouter` (framework-neutral `(Request, env) → Response` router), `handleBootstrapAdmin` (first administrator behind an installation secret in `x-forge-setup-secret`; `409` once
+initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDeleteUser` (admin only), and `AdapterSetInput` (`adapters.storage` is optional without upload collections).
+
 **Main exports.**
 
 - Class: `ForgeCmsRuntime` — `init()`, `syncSchema()`, `planSchema()`, `runMigrations()`, `reconcileStorage()`, `find`, `findOne`, `findByID`, `count`, `create`, `update`, `delete`,
@@ -188,10 +191,9 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 
 ### `@forge-cms/runtime/h3`
 
-`createForgeHandler({ getRuntime, basePath = '/api', writeRoles = ['admin','editor'], cookieSecure = true, throttle, maxBodyBytes, resolveEnv, routes })` — one H3 1.15 catch-all handler over the HTTP
-handlers (the framework-neutral `createForgeRouter` is exported from `@forge-cms/runtime`). `routes.users`, `routes.bootstrap`, `routes.signup`, `routes.loginCode` and `routes.versions` are **off unless set**.
-`h3` is an optional peer dependency. Companion exports of the main entry: `handleBootstrapAdmin` (installation secret in `x-forge-setup-secret`, `409` once initialised),
-`handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDeleteUser`, and `AdapterSetInput` (`adapters.storage` is optional without upload collections). Server only. Additive in 1.5.
+`createForgeHandler({ getRuntime, basePath = '/api', writeRoles = ['admin','editor'], cookieSecure = true, throttle, maxBodyBytes, resolveEnv, routes })` — one H3 1.15 catch-all handler over the
+framework-neutral router of the main entry. `routes.users`, `routes.bootstrap`, `routes.signup`, `routes.loginCode` and `routes.versions` are **off unless set**. `h3` is an optional peer
+dependency. Server only. Additive in 1.5.
 
 ## `@forge-cms/cloudflare`
 

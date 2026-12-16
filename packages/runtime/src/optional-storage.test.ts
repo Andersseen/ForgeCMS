@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defineCollection, defineField } from '@forge-cms/core';
-import { InMemoryDatabaseAdapter } from '@forge-cms/db';
+import { InMemoryDatabaseAdapter, LibSqlDatabaseAdapter } from '@forge-cms/db';
 import { InMemoryAuthAdapter } from '@forge-cms/auth';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
 import { ForgeCmsRuntime } from './runtime.js';
@@ -51,5 +51,18 @@ describe('optional storage (spec 113)', () => {
       }
     }).init();
     expect(runtime.adapters.storage).toBe(storage);
+  });
+
+  it('creates no storage-intents table and persists across the libSQL profile without storage', async () => {
+    const database = new LibSqlDatabaseAdapter('file::memory:');
+    const runtime = new ForgeCmsRuntime({
+      collections: [notes],
+      adapters: { database, auth: new InMemoryAuthAdapter() }
+    }).init();
+    await runtime.syncSchema();
+    await runtime.create({ collection: 'notes', data: { title: 'kept' } });
+    const found = await runtime.find({ collection: 'notes' });
+    expect(found.docs.map((d) => d.title)).toEqual(['kept']);
+    await expect(database.findMany({ collection: '_forge_storage_intents' })).rejects.toThrow();
   });
 });
