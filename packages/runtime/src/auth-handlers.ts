@@ -24,7 +24,8 @@ type AuthOperation =
   | 'logout'
   | 'me'
   | 'login-code-request'
-  | 'login-code-verify';
+  | 'login-code-verify'
+  | 'bootstrap-admin';
 
 /**
  * Expected failures (typed `ForgeError`s: bad JSON, 413, 429, CSRF, …) are responses, never log lines.
@@ -72,7 +73,7 @@ export function authFailureResponse(reason: AuthFailureReason): Response {
 
 /** One login, signup or login-code attempt, as handed to the host's {@link AuthAttemptThrottle} (spec 069). */
 export interface AuthAttempt {
-  action: 'login' | 'signup' | 'login-code-request' | 'login-code-verify';
+  action: 'login' | 'signup' | 'login-code-request' | 'login-code-verify' | 'bootstrap-admin';
   /**
    * The submitted email, trimmed and lower-cased — the same canonical form the users adapter looks up.
    * It is what was *submitted*: it says nothing about whether such an account exists.
@@ -433,5 +434,137 @@ export async function handleMe<TEnv = unknown>(
       return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
     }
     return toErrorResponse(err, 'me');
+  }
+}
+
+/** The header carrying the installation secret on `POST` bootstrap requests (spec 113). */
+export const BOOTSTRAP_SECRET_HEADER = 'x-forge-setup-secret';
+
+/** A configured installation secret shorter than this is a configuration error, not a weak default. */
+export const MIN_BOOTSTRAP_SECRET_LENGTH = 16;
+
+export interface BootstrapAdminHandlerOptions<TEnv = unknown> extends AuthHandlerOptions<TEnv> {
+  /**
+   * The installation secret, or a function resolving it per request (e.g. from a Cloudflare binding).
+   * The caller must present it in the `x-forge-setup-secret` header. At least 16 characters.
+   * Required unless `insecureAllowWithoutSecret` is set.
+   */
+  secret?: string | (() => string | undefined | Promise<string | undefined>);
+  /**
+   * DEVELOPMENT ONLY. Accepts bootstrap requests with no secret, so whoever reaches the endpoint first
+   * becomes administrator. Never set it in a deployed environment. It must be `true` explicitly; there
+   * is no environment sniffing.
+   */
+  insecureAllowWithoutSecret?: boolean;
+  /**
+   * Also sign the new administrator in: the response carries `token` and a session cookie. Default
+   * `false` — the response is the user only and no cookie is set.
+   */
+  startSession?: boolean;
+}
+
+async function digest(value: string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+}
+
+/** Constant-time equality over SHA-256 digests: no length or prefix of the secret leaks through timing. */
+async function secretsMatch(presented: string, expected: string): Promise<boolean> {
+  const [a, b] = await Promise.all([digest(presented), digest(expected)]);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
+
+/**
+ * `POST` `{ email, password, name? }` + `x-forge-setup-secret` → `201 { data: { user } }`: provisions the
+ * FIRST administrator (spec 113). Unlike public signup it is never first-visitor-wins: it needs the
+ * installation secret (or the explicit development relaxation), never reads a role from the body, and
+ * creates nothing once the install has any user — `409` for every later request, including the loser of
+ * a concurrent race (the adapter's atomic first-admin claim; nothing of a losing request persists).
+ *
+ * Order: configuration check (throws) → `404` without adapter support → bounded body (`413`/`400`) →
+ * `options.throttle` (`429`) → secret (`401`, one generic answer for missing and wrong) → adapter → response.
+ * The secret is checked before initialisation state is revealed, so an unauthenticated caller learns nothing.
+ */
+export async function handleBootstrapAdmin<TEnv = unknown>(
+  context: ApiContext<TEnv>,
+  options: BootstrapAdminHandlerOptions<TEnv>
+): Promise<Response> {
+  if (options.secret === undefined && options.insecureAllowWithoutSecret !== true) {
+    throw new Error(
+      'handleBootstrapAdmin needs `secret` (the installation secret) or an explicit `insecureAllowWithoutSecret: true` (development only).'
+    );
+  }
+  const auth = options.runtime.adapters.auth;
+  if (!auth.bootstrapAdmin) {
+    return errorResponse(
+      'NOT_FOUND',
+      'Bootstrap is not supported by the configured auth adapter',
+      404
+    );
+  }
+  const maxBytes = resolveMaxBodyBytes(options.maxBodyBytes);
+  const expected = typeof options.secret === 'function' ? await options.secret() : options.secret;
+  if (options.insecureAllowWithoutSecret !== true) {
+    if (expected === undefined || expected.length < MIN_BOOTSTRAP_SECRET_LENGTH) {
+      throw new Error(
+        `The installation secret must be set and at least ${MIN_BOOTSTRAP_SECRET_LENGTH} characters long.`
+      );
+    }
+  }
+
+  try {
+    assertCsrfSafe(context.request);
+    const body = await readBoundedJsonObject(context.request, { maxBytes });
+    const email = typeof body['email'] === 'string' ? body['email'] : undefined;
+    const password = typeof body['password'] === 'string' ? body['password'] : undefined;
+    const name = typeof body['name'] === 'string' ? body['name'] : undefined;
+    if (!email || !password) {
+      return errorResponse('INVALID_INPUT', 'Missing email or password', 400);
+    }
+
+    await enforceThrottle(options.throttle, {
+      action: 'bootstrap-admin',
+      identifier: canonicalIdentifier(email),
+      request: context.request
+    });
+
+    if (options.insecureAllowWithoutSecret !== true && expected !== undefined) {
+      const presented = context.request.headers.get(BOOTSTRAP_SECRET_HEADER);
+      if (presented === null || !(await secretsMatch(presented, expected))) {
+        return errorResponse('UNAUTHORIZED', 'Invalid setup credentials', 401);
+      }
+    }
+
+    const result = await auth.bootstrapAdmin({
+      email,
+      password,
+      ...(name !== undefined && { name })
+    });
+    if (!result.ok) {
+      if (result.reason === 'already-initialized') {
+        return errorResponse('CONFLICT', 'This installation is already initialized', 409);
+      }
+      return authFailureResponse(result.reason);
+    }
+
+    const response = jsonResponse(
+      {
+        data:
+          options.startSession === true
+            ? { user: result.user, token: result.token }
+            : { user: result.user }
+      },
+      201
+    );
+    if (options.startSession === true) {
+      response.headers.append(
+        'set-cookie',
+        buildSessionCookie(result.token, { secure: options.cookie?.secure ?? true })
+      );
+    }
+    return response;
+  } catch (err) {
+    return toErrorResponse(err, 'bootstrap-admin');
   }
 }

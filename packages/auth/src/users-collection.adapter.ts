@@ -14,6 +14,7 @@ import {
 } from '@forge-cms/db';
 import type {
   AuthActionResult,
+  BootstrapAdminResult,
   AuthAdapter,
   AuthSession,
   AuthUser,
@@ -574,6 +575,30 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
     if (record === 'email-in-use') return { ok: false, reason: 'email-in-use' };
 
     return this.startSession(record);
+  }
+
+  /**
+   * Provisions the first administrator and never anyone else (spec 113). Refuses with `already-initialized`
+   * as soon as the users collection has a row; of concurrent first callers the atomic claim of
+   * {@link createFirstAdmin} lets exactly one commit, and every loser persists nothing — unlike
+   * `signup`/`createUser`, a loser is NOT demoted to a regular account.
+   */
+  async bootstrapAdmin(input: PublicSignupInput): Promise<BootstrapAdminResult> {
+    const email = normalizeEmail(input.email);
+    if (!isValidEmail(email)) return { ok: false, reason: 'invalid-email' };
+    if (!isValidName(input.name)) return { ok: false, reason: 'invalid-name' };
+    if (!meetsPasswordPolicy(input.password, this.passwordLimits)) {
+      return { ok: false, reason: 'weak-password' };
+    }
+
+    const db = this.getDb();
+    if (await this.hasAnyUser(db)) return { ok: false, reason: 'already-initialized' };
+
+    const passwordHash = await hashPassword(input.password, this.hashParams);
+    const first = await this.createFirstAdmin(db, { email, name: input.name ?? '', passwordHash });
+    if (first === 'lost-claim') return { ok: false, reason: 'already-initialized' };
+    if (first === 'email-in-use') return { ok: false, reason: 'email-in-use' };
+    return this.startSession(first);
   }
 
   /**

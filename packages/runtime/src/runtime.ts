@@ -38,7 +38,8 @@ import { validateLocalizationSchema } from './localization.js';
 import {
   hasUploadCollections,
   reconcileStorage,
-  storageIntentsDefinition
+  storageIntentsDefinition,
+  NO_STORAGE
 } from './storage-intents.js';
 import type { ReconcileStorageOptions, ReconcileStorageReport } from './storage-intents.js';
 import type {
@@ -132,8 +133,15 @@ export class ForgeCmsRuntime<
     if (globalErrors.length > 0) {
       throw new Error(`Unsupported global/localization configuration:\n${globalErrors.join('\n')}`);
     }
+    // Uploads need somewhere to put objects: refuse at startup, never fall back to memory (spec 113).
+    const uploads = config.collections.filter((c) => c.upload === true).map((c) => `'${c.slug}'`);
+    if (config.adapters.storage === undefined && uploads.length > 0) {
+      throw new Error(
+        `Collections with uploads (${uploads.join(', ')}) require \`adapters.storage\`; none was configured.`
+      );
+    }
     this.config = config;
-    this.adapters = config.adapters;
+    this.adapters = { ...config.adapters, storage: config.adapters.storage ?? NO_STORAGE };
     this.wireManagedDeleteGuards();
   }
 
@@ -170,7 +178,8 @@ export class ForgeCmsRuntime<
     const env = this.config.env;
     this.adapters.database.init(env);
     this.adapters.auth.init(env);
-    this.adapters.storage.init(env);
+    // An omitted storage adapter is never initialised (spec 113).
+    if (this.config.adapters.storage !== undefined) this.adapters.storage.init(env);
     return this;
   }
 
