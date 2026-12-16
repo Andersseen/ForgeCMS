@@ -888,3 +888,11 @@ export {
   createSilentLogger,
   consoleLogger
 } from './logger.js';
+
+export type {
+  EmailMessage,
+  EmailSender,
+  LoginCodeEmailInput,
+  LoginCodeEmailTemplate
+} from './email.js';
+export { defaultLoginCodeEmail } from './email.js';

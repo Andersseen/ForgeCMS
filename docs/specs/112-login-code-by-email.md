@@ -1,6 +1,6 @@
 # 112 — Add opt-in "sign in with a one-time code sent by email"
 
-- **Status:** draft
+- **Status:** in-progress
 - **Author:** agent draft
 - **Date:** 2026-12-16
 - **Branch:** `feat/login-code-email`
