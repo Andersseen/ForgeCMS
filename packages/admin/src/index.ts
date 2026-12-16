@@ -48,6 +48,7 @@ export { EmptyStateComponent } from './empty-state.component.js';
 
 // Auth experience (spec 054)
 export { ForgeSignInComponent } from './signin.component.js';
+export type { AdminAuthLocale } from './auth-messages.js';
 export { ForgeSignUpComponent } from './signup.component.js';
 export { ForgeUsersWorkspaceComponent } from './users-workspace.component.js';
 export { forgeAdminAuthRoutes, type ForgeAdminAuthRoutesOptions } from './auth-routes.js';

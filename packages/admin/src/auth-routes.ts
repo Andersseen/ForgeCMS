@@ -13,6 +13,13 @@ export interface ForgeAdminAuthRoutesOptions {
    * `ForgeAdminConfig.basePath` and the `forgeAuthGuard()` paths. Throws on an invalid mount root.
    */
   basePath?: string;
+  /**
+   * Offer "Sign in with a code" on the sign-in page (spec 112). Defaults to `false` — hidden entirely.
+   * Enable it only when the server has login codes on (`UsersCollectionAuthAdapter({ loginCode })`).
+   */
+  loginCode?: boolean;
+  /** Language of the sign-in page: `'en'` (default) or `'es'` (spec 112). */
+  locale?: string;
 }
 
 /**
@@ -41,7 +48,9 @@ export function forgeAdminAuthRoutes(options?: ForgeAdminAuthRoutesOptions): Rou
   }
   const data = {
     ...(signup && { signUpPath: '../signup' }),
-    ...(basePath && { basePath })
+    ...(basePath && { basePath }),
+    ...(options?.loginCode && { loginCode: true }),
+    ...(options?.locale !== undefined && { locale: options.locale })
   };
   return [
     {
