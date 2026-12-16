@@ -34,6 +34,8 @@ export {
 // Browser auth foundation: login/signup/logout/me handlers + CSRF (spec 053)
 export {
   handleLogin,
+  handleLoginCodeRequest,
+  handleLoginCodeVerify,
   handleSignup,
   handleLogout,
   handleLogoutEverywhere,

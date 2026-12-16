@@ -18,7 +18,13 @@ function errorResponse(code: string, message: string, status: number): Response 
   return jsonResponse({ error: { code, message } }, status);
 }
 
-type AuthOperation = 'login' | 'signup' | 'logout' | 'me';
+type AuthOperation =
+  | 'login'
+  | 'signup'
+  | 'logout'
+  | 'me'
+  | 'login-code-request'
+  | 'login-code-verify';
 
 /**
  * Expected failures (typed `ForgeError`s: bad JSON, 413, 429, CSRF, …) are responses, never log lines.
@@ -59,12 +65,14 @@ export function authFailureResponse(reason: AuthFailureReason): Response {
       return errorResponse('UNIQUE_CONSTRAINT', 'Email is already in use', 409);
     case 'invalid-name':
       return errorResponse('INVALID_INPUT', 'Invalid name', 400);
+    case 'invalid-code':
+      return errorResponse('UNAUTHORIZED', 'Invalid or expired code', 401);
   }
 }
 
-/** One login or signup attempt, as handed to the host's {@link AuthAttemptThrottle} (spec 069). */
+/** One login, signup or login-code attempt, as handed to the host's {@link AuthAttemptThrottle} (spec 069). */
 export interface AuthAttempt {
-  action: 'login' | 'signup';
+  action: 'login' | 'signup' | 'login-code-request' | 'login-code-verify';
   /**
    * The submitted email, trimmed and lower-cased — the same canonical form the users adapter looks up.
    * It is what was *submitted*: it says nothing about whether such an account exists.
@@ -109,6 +117,12 @@ export interface AuthHandlerOptions<TEnv = unknown> {
    * from 1 to 1 MiB; anything else makes the handler throw (a configuration error, not a response).
    */
   maxBodyBytes?: number;
+  /**
+   * Login-code request only (spec 112): runs the email send in the background — Cloudflare `ctx.waitUntil`,
+   * Nitro `event.waitUntil` — so a known and an unknown address take the same time to answer. Without it
+   * the send is awaited.
+   */
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 /** `Retry-After` must be a positive whole number of seconds; clamp absurd values to one day. */
@@ -184,6 +198,102 @@ export async function handleLogin<TEnv = unknown>(
     return response;
   } catch (err) {
     return toErrorResponse(err, 'login');
+  }
+}
+
+/** A cheap shape check, only so an obviously malformed field is a `400`; it says nothing about any account. */
+function looksLikeEmail(value: string): boolean {
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+function loginCodeAdapter<TEnv>(options: AuthHandlerOptions<TEnv>) {
+  const auth = options.runtime.adapters.auth;
+  return auth.loginCodeEnabled === true &&
+    typeof auth.requestLoginCode === 'function' &&
+    typeof auth.verifyLoginCode === 'function'
+    ? auth
+    : undefined;
+}
+
+const LOGIN_CODE_DISABLED = 'Sign-in codes are not enabled';
+
+/**
+ * `POST` `{ email }` → `200 { data: { ok: true } }` — the same answer for an unknown address, a request
+ * inside the resend cooldown and a failed send, so it reveals nothing about which accounts exist (spec
+ * 112). `404` unless the auth adapter has login codes enabled — decided before the body is read.
+ *
+ * Order: bounded body (`413`/`400`) → `options.throttle` (`429`, action `login-code-request`) → adapter.
+ * Pre-auth, like {@link handleLogin}: no session cookie is involved, so there is nothing for CSRF to
+ * ride on; the per-account budget is what stops a cross-site page mail-bombing an editor.
+ */
+export async function handleLoginCodeRequest<TEnv = unknown>(
+  context: ApiContext<TEnv>,
+  options: AuthHandlerOptions<TEnv>
+): Promise<Response> {
+  const auth = loginCodeAdapter(options);
+  if (!auth) return errorResponse('NOT_FOUND', LOGIN_CODE_DISABLED, 404);
+
+  const maxBytes = resolveMaxBodyBytes(options.maxBodyBytes);
+  try {
+    const body = await readBoundedJsonObject(context.request, { maxBytes });
+    const email = typeof body['email'] === 'string' ? body['email'] : undefined;
+    if (!email || !looksLikeEmail(email)) {
+      return errorResponse('INVALID_INPUT', 'Invalid email address', 400);
+    }
+
+    await enforceThrottle(options.throttle, {
+      action: 'login-code-request',
+      identifier: canonicalIdentifier(email),
+      request: context.request
+    });
+    await auth.requestLoginCode!(email, {
+      ...(options.waitUntil !== undefined && { waitUntil: options.waitUntil })
+    });
+    return jsonResponse({ data: { ok: true } });
+  } catch (err) {
+    return toErrorResponse(err, 'login-code-request');
+  }
+}
+
+/**
+ * `POST` `{ email, code }` → `{ data: { user, token } }` + `Set-Cookie`, exactly as {@link handleLogin}
+ * (same session, same cookie options), or `401` "Invalid or expired code" for every failure. `404` unless
+ * login codes are enabled.
+ *
+ * Order: bounded body → `options.throttle` (`429`, action `login-code-verify`) → adapter.
+ */
+export async function handleLoginCodeVerify<TEnv = unknown>(
+  context: ApiContext<TEnv>,
+  options: AuthHandlerOptions<TEnv>
+): Promise<Response> {
+  const auth = loginCodeAdapter(options);
+  if (!auth) return errorResponse('NOT_FOUND', LOGIN_CODE_DISABLED, 404);
+
+  const maxBytes = resolveMaxBodyBytes(options.maxBodyBytes);
+  try {
+    const body = await readBoundedJsonObject(context.request, { maxBytes });
+    const email = typeof body['email'] === 'string' ? body['email'] : undefined;
+    const code = typeof body['code'] === 'string' ? body['code'] : undefined;
+    if (!email || !code) {
+      return errorResponse('INVALID_INPUT', 'Missing email or code', 400);
+    }
+
+    await enforceThrottle(options.throttle, {
+      action: 'login-code-verify',
+      identifier: canonicalIdentifier(email),
+      request: context.request
+    });
+    const result = await auth.verifyLoginCode!(email, code);
+    if (!result.ok) return authFailureResponse(result.reason);
+
+    const response = jsonResponse({ data: { user: result.user, token: result.token } });
+    response.headers.append(
+      'set-cookie',
+      buildSessionCookie(result.token, { secure: options.cookie?.secure ?? true })
+    );
+    return response;
+  } catch (err) {
+    return toErrorResponse(err, 'login-code-verify');
   }
 }
 

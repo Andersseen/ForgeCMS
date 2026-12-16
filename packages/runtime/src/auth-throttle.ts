@@ -26,6 +26,12 @@ export interface AuthThrottleLimits {
   loginAccount?: AuthThrottleLimit;
   /** Signup attempts per client. Default `{ limit: 10, windowSeconds: 60 }`. */
   signupClient?: AuthThrottleLimit;
+  /** Login-code requests (emails sent) per client. Default `{ limit: 5, windowSeconds: 600 }` (spec 112). */
+  loginCodeRequestClient?: AuthThrottleLimit;
+  /** Login-code requests per submitted account — also the cap on mail to one inbox. Default `{ limit: 3, windowSeconds: 600 }`. */
+  loginCodeRequestAccount?: AuthThrottleLimit;
+  /** Login-code verification attempts per client. Default `{ limit: 10, windowSeconds: 600 }`. */
+  loginCodeVerifyClient?: AuthThrottleLimit;
 }
 
 export interface DatabaseAuthThrottleOptions {
@@ -46,7 +52,10 @@ const COLLECTION_SLUG = '_forge_auth_throttle';
 const DEFAULT_LIMITS: Required<AuthThrottleLimits> = {
   loginClient: { limit: 10, windowSeconds: 60 },
   loginAccount: { limit: 30, windowSeconds: 60 },
-  signupClient: { limit: 10, windowSeconds: 60 }
+  signupClient: { limit: 10, windowSeconds: 60 },
+  loginCodeRequestClient: { limit: 5, windowSeconds: 600 },
+  loginCodeRequestAccount: { limit: 3, windowSeconds: 600 },
+  loginCodeVerifyClient: { limit: 10, windowSeconds: 600 }
 };
 /** Compare-and-set retries per key before the attempt is refused (a brake under contention, never a pass). */
 const MAX_CAS_ATTEMPTS = 8;
@@ -142,6 +151,21 @@ export class DatabaseAuthThrottle {
         'signupClient',
         options.limits?.signupClient,
         DEFAULT_LIMITS.signupClient
+      ),
+      loginCodeRequestClient: resolveLimit(
+        'loginCodeRequestClient',
+        options.limits?.loginCodeRequestClient,
+        DEFAULT_LIMITS.loginCodeRequestClient
+      ),
+      loginCodeRequestAccount: resolveLimit(
+        'loginCodeRequestAccount',
+        options.limits?.loginCodeRequestAccount,
+        DEFAULT_LIMITS.loginCodeRequestAccount
+      ),
+      loginCodeVerifyClient: resolveLimit(
+        'loginCodeVerifyClient',
+        options.limits?.loginCodeVerifyClient,
+        DEFAULT_LIMITS.loginCodeVerifyClient
       )
     };
   }
@@ -178,13 +202,7 @@ export class DatabaseAuthThrottle {
   }
 
   private async check(attempt: AuthAttempt, client: string): Promise<AuthAttemptDecision> {
-    const checks: [string, AuthThrottleLimit][] =
-      attempt.action === 'login'
-        ? [
-            [`login:client:${client}`, this.limits.loginClient],
-            [`login:account:${attempt.identifier}`, this.limits.loginAccount]
-          ]
-        : [[`signup:client:${client}`, this.limits.signupClient]];
+    const checks = this.checksFor(attempt, client);
     let retryAfterSeconds = 0;
     for (const [key, limit] of checks) {
       const decision = await this.consume(key, limit);
@@ -192,6 +210,25 @@ export class DatabaseAuthThrottle {
         retryAfterSeconds = Math.max(retryAfterSeconds, decision.retryAfterSeconds);
     }
     return retryAfterSeconds > 0 ? { allowed: false, retryAfterSeconds } : { allowed: true };
+  }
+
+  private checksFor(attempt: AuthAttempt, client: string): [string, AuthThrottleLimit][] {
+    switch (attempt.action) {
+      case 'login':
+        return [
+          [`login:client:${client}`, this.limits.loginClient],
+          [`login:account:${attempt.identifier}`, this.limits.loginAccount]
+        ];
+      case 'login-code-request':
+        return [
+          [`login-code-request:client:${client}`, this.limits.loginCodeRequestClient],
+          [`login-code-request:account:${attempt.identifier}`, this.limits.loginCodeRequestAccount]
+        ];
+      case 'login-code-verify':
+        return [[`login-code-verify:client:${client}`, this.limits.loginCodeVerifyClient]];
+      default:
+        return [[`signup:client:${client}`, this.limits.signupClient]];
+    }
   }
 
   /**
@@ -292,8 +329,8 @@ export function rateLimitBindingAuthThrottle(
   return async ({ action, identifier, request }): Promise<AuthAttemptDecision> => {
     const client = options.clientKey(request);
     const checks = [options.client.limit({ key: `${action}:client:${client}` })];
-    if (action === 'login') {
-      checks.push(options.account.limit({ key: `login:account:${identifier}` }));
+    if (action === 'login' || action === 'login-code-request') {
+      checks.push(options.account.limit({ key: `${action}:account:${identifier}` }));
     }
     const results = await Promise.all(checks);
     return results.every((result) => result.success)
