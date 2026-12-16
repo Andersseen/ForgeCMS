@@ -119,7 +119,7 @@ describe('login-code handlers (spec 112)', () => {
   });
 
   it('verify: signs in with the same session and cookie as handleLogin', async () => {
-    const { runtime, lastCode } = await build();
+    const { runtime, lastCode, db } = await build();
     await handleLoginCodeRequest(request({ email: 'editor@example.com' }), { runtime });
     const response = await handleLoginCodeVerify(
       verify({ email: 'editor@example.com', code: lastCode() }),
@@ -145,7 +145,7 @@ describe('login-code handlers (spec 112)', () => {
         request: new Request('https://forge.test/api/auth/me', {
           headers: { authorization: `Bearer ${body.data.token}` }
         }),
-        env: {}
+        env: { userDatabase: db }
       },
       { runtime }
     );
