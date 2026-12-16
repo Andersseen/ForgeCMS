@@ -35,6 +35,8 @@ export interface FieldDescription {
   blocks?: BlockDescription[];
   minRows?: number;
   maxRows?: number;
+  /** `array` fields only: the admin row layout hint (spec 113). */
+  layout?: 'compact';
   /** `date` fields only: the value is a date-time, not a calendar date (core `withTime`). */
   withTime?: boolean;
   localized?: boolean;
@@ -115,7 +117,8 @@ function describeField(name: string, field: AnyField): FieldDescription {
         ...base,
         fields: describeFields(options.fields),
         ...(options.minRows !== undefined && { minRows: options.minRows }),
-        ...(options.maxRows !== undefined && { maxRows: options.maxRows })
+        ...(options.maxRows !== undefined && { maxRows: options.maxRows }),
+        ...(options.admin?.layout === 'compact' && { layout: 'compact' as const })
       };
     }
 

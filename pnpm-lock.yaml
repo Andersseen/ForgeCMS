@@ -908,6 +908,9 @@ importers:
       '@libsql/client':
         specifier: 0.17.3
         version: 0.17.3
+      '@types/node':
+        specifier: 22.15.3
+        version: 22.15.3
       h3:
         specifier: 1.15.11
         version: 1.15.11

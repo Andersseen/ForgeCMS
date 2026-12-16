@@ -1,3 +1,5 @@
+import type { AdminMessages } from './admin-i18n.js';
+
 /** Icons the sidebar can draw without the host app importing an icon library. */
 export type ForgeAdminNavIcon =
   | 'dashboard'
@@ -37,9 +39,19 @@ export interface ForgeAdminConfig {
   basePath?: string;
   /**
    * @deprecated No runtime effect — never rendered. Kept so existing configs still compile; it is
-   * not part of the 1.0 guarantee and will be removed after 1.0.
+   * not part of the 1.0 guarantee and will be removed after 1.0. Use {@link brand}.
    */
   logo?: string;
+  /**
+   * The sidebar mark (spec 113). `initial` is the text shown (its first character); `imageUrl` shows an
+   * image instead (`https:`, `http:`, same-origin `/…` or `data:image/`; anything else is ignored). Text
+   * only — never HTML. Omitted, the initial of {@link title} is shown, then `F`.
+   */
+  brand?: { initial?: string; imageUrl?: string };
+  /** Admin language (spec 113): `'en'` (default) or `'es'`. Host collection labels are never translated. */
+  locale?: string;
+  /** Partial message overrides over the active language; see `AdminMessages`. */
+  messages?: Partial<AdminMessages>;
   /**
    * Restricts and orders the collections shown on the content index to these slugs. Only `slug` is
    * read, so a browser app can pass `{ slug: 'posts' }` objects instead of importing server schema
@@ -77,15 +89,31 @@ export interface ForgeAdminConfig {
  * ships routes for (`forgeAdminContentRoutes()` and `ForgeUsersWorkspaceComponent`). Dashboards,
  * media, API and settings pages are the host's own — add them through `nav` (spec 087).
  */
-export function adminNavFor(basePath: string): ForgeAdminNavGroup[] {
+export function adminNavFor(
+  basePath: string,
+  labels?: { content: string; collections: string; usersAccess: string; users: string }
+): ForgeAdminNavGroup[] {
   return [
     {
-      label: 'Content',
-      items: [{ label: 'Collections', routerLink: `${basePath}/collections`, icon: 'collections' }]
+      label: labels?.content ?? 'Content',
+      items: [
+        {
+          label: labels?.collections ?? 'Collections',
+          routerLink: `${basePath}/collections`,
+          icon: 'collections'
+        }
+      ]
     },
     {
-      label: 'Users & Access',
-      items: [{ label: 'Users', routerLink: `${basePath}/users`, icon: 'users', adminOnly: true }]
+      label: labels?.usersAccess ?? 'Users & Access',
+      items: [
+        {
+          label: labels?.users ?? 'Users',
+          routerLink: `${basePath}/users`,
+          icon: 'users',
+          adminOnly: true
+        }
+      ]
     }
   ];
 }

@@ -6,6 +6,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   viewChild
@@ -40,6 +41,12 @@ import {
   LmnSunIcon,
   LmnUsersIcon
 } from 'lumen-icons';
+import {
+  ForgeAdminI18n,
+  brandInitial,
+  resolveAdminMessages,
+  safeBrandImage
+} from './admin-i18n.js';
 import { adminNavFor } from './config.js';
 import type { ForgeAdminConfig, ForgeAdminNavGroup, ForgeAdminNavItem } from './config.js';
 import { isUnderPath, normalizeAdminBasePath } from './mount-path.js';
@@ -101,9 +108,9 @@ interface BreadcrumbItem {
     }
   `,
   template: `
-    <a class="forge-admin-skip-link" [attr.href]="'#' + mainId" (click)="skipToMain($event)"
-      >Skip to main content</a
-    >
+    <a class="forge-admin-skip-link" [attr.href]="'#' + mainId" (click)="skipToMain($event)">{{
+      m().skipToMain
+    }}</a>
     <div class="h-dvh flex bg-background overflow-hidden">
       <!-- Mobile trigger -->
       <div class="fixed top-4 left-4 z-10 md:hidden">
@@ -111,7 +118,7 @@ interface BreadcrumbItem {
           volt-button
           variant="outline"
           size="icon"
-          aria-label="Open navigation"
+          [attr.aria-label]="m().openNavigation"
           (click)="sidebarService.toggleMobile()"
         >
           <lmn-bars-3 [size]="16" />
@@ -124,9 +131,14 @@ interface BreadcrumbItem {
           <div class="flex items-center w-full justify-between gap-2 h-full">
             <div class="flex items-center gap-2 overflow-hidden">
               <div
-                class="h-7 w-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm shrink-0"
+                class="h-7 w-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden"
+                data-forge-brand
               >
-                F
+                @if (brandImage(); as image) {
+                  <img [src]="image" alt="" class="h-full w-full object-cover" />
+                } @else {
+                  <span aria-hidden="true">{{ brandMark() }}</span>
+                }
               </div>
               @if (!sidebarService.isCollapsed()) {
                 <span class="font-semibold text-sm truncate">{{
@@ -138,7 +150,7 @@ interface BreadcrumbItem {
         </volt-sidebar-header>
 
         <volt-sidebar-content>
-          <nav aria-label="Admin">
+          <nav [attr.aria-label]="m().navLabel">
             @for (group of navGroups(); track $index) {
               @if (visibleItems(group).length > 0) {
                 @if (!$first) {
@@ -195,7 +207,9 @@ interface BreadcrumbItem {
             </volt-avatar>
             @if (!sidebarService.isCollapsed()) {
               <div class="flex flex-col truncate">
-                <span class="text-sm font-medium">{{ currentUser()?.name ?? 'Admin User' }}</span>
+                <span class="text-sm font-medium">{{
+                  currentUser()?.name ?? m().defaultUserName
+                }}</span>
                 <span class="text-xs text-muted-foreground">
                   {{ currentUser()?.email ?? 'admin@forgecms.dev' }} · {{ currentUserRole() }}
                 </span>
@@ -217,13 +231,13 @@ interface BreadcrumbItem {
               variant="ghost"
               size="icon"
               class="h-8 w-8"
-              aria-label="Toggle sidebar"
+              [attr.aria-label]="m().toggleSidebar"
               (click)="sidebarService.toggleCollapse()"
             >
               <lmn-bars-3 [size]="16" />
             </button>
             <volt-separator orientation="vertical" class="h-4 mx-2" />
-            <nav aria-label="Breadcrumb">
+            <nav [attr.aria-label]="m().breadcrumbLabel">
               <ol class="flex items-center gap-1.5">
                 @for (crumb of breadcrumbs(); track $index) {
                   <li class="flex items-center gap-1.5">
@@ -261,17 +275,19 @@ interface BreadcrumbItem {
                 <lmn-moon [size]="16" />
               }
               <span class="sr-only">{{
-                themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'
+                themeService.isDark() ? m().switchToLight : m().switchToDark
               }}</span>
             </volt-button>
             @if (session.authenticated()) {
-              <volt-button variant="ghost" size="sm" (click)="logout()">Log out</volt-button>
+              <volt-button variant="ghost" size="sm" (click)="logout()">{{
+                m().logOut
+              }}</volt-button>
             } @else {
               <!-- One element, one tab stop (spec 104): a link styled as a ghost button, not a link
                    wrapping a <volt-button> (which renders a second focusable <button>). -->
-              <a [routerLink]="signInPath()" [class]="headerLinkClass">Log in</a>
+              <a [routerLink]="signInPath()" [class]="headerLinkClass">{{ m().logIn }}</a>
             }
-            <a routerLink="/" [class]="headerLinkClass">Exit</a>
+            <a routerLink="/" [class]="headerLinkClass">{{ m().exit }}</a>
           </div>
         </div>
 
@@ -294,7 +310,33 @@ export class ForgeAdminLayoutComponent {
 
   /** Configured navigation, or the built-in default. */
   protected readonly navGroups = computed<ForgeAdminNavGroup[]>(
-    () => this.config()?.nav ?? adminNavFor(this.basePath())
+    () =>
+      this.config()?.nav ??
+      adminNavFor(this.basePath(), {
+        content: this.m().navContent,
+        collections: this.m().navCollections,
+        usersAccess: this.m().navUsersAccess,
+        users: this.m().navUsers
+      })
+  );
+
+  private readonly i18n = inject(ForgeAdminI18n);
+  /** The active admin messages (spec 113). */
+  protected readonly m = computed(() => {
+    const config = this.config();
+    // The layout's own config wins immediately (no first-render flash); the effect below shares it
+    // with every descendant that injects `ForgeAdminI18n`.
+    return config?.locale !== undefined || config?.messages !== undefined
+      ? resolveAdminMessages(config.locale ?? this.i18n.locale(), {
+          ...(config.messages ?? {})
+        })
+      : this.i18n.m();
+  });
+
+  /** The sidebar mark: a configured image, else an initial (never HTML). */
+  protected readonly brandImage = computed(() => safeBrandImage(this.config()?.brand?.imageUrl));
+  protected readonly brandMark = computed(() =>
+    brandInitial(this.config()?.title, this.config()?.brand?.initial)
   );
 
   /** The mount root — see `ForgeAdminConfig.basePath`. */
@@ -353,6 +395,13 @@ export class ForgeAdminLayoutComponent {
   breadcrumbs = computed<BreadcrumbItem[]>(() => this.buildBreadcrumbs(this.url()));
 
   constructor() {
+    effect(() => {
+      const config = this.config();
+      this.i18n.configure({
+        ...(config?.locale !== undefined && { locale: config.locale }),
+        ...(config?.messages !== undefined && { messages: config.messages })
+      });
+    });
     // Spec 104: after an in-shell navigation, focus that was on a now-removed element (or nowhere)
     // lands on the main region instead of falling back to <body> — so the next Tab continues in the
     // new page, and screen readers hear where they are. Focus a page put somewhere itself is kept.
@@ -394,20 +443,20 @@ export class ForgeAdminLayoutComponent {
 
   private buildBreadcrumbs(url: string): BreadcrumbItem[] {
     const base = this.basePath();
-    const crumbs: BreadcrumbItem[] = [{ label: 'Admin', routerLink: base }];
+    const crumbs: BreadcrumbItem[] = [{ label: this.m().breadcrumbAdmin, routerLink: base }];
     const pathname = url.split(/[?#]/, 1)[0] ?? url;
 
     if (pathname === base || pathname === `${base}/`) {
-      crumbs.push({ label: 'Dashboard' });
+      crumbs.push({ label: this.m().breadcrumbDashboard });
       return crumbs;
     }
 
     const sections: Array<[string, string]> = [
-      ['collections', 'Collections'],
-      ['media', 'Media Library'],
-      ['users', 'Users'],
-      ['api', 'API Keys'],
-      ['settings', 'Settings']
+      ['collections', this.m().navCollections],
+      ['media', this.m().breadcrumbMedia],
+      ['users', this.m().navUsers],
+      ['api', this.m().breadcrumbApiKeys],
+      ['settings', this.m().breadcrumbSettings]
     ];
     for (const [segment, label] of sections) {
       const target = `${base}/${segment}`;

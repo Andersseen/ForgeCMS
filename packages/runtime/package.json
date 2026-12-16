@@ -56,9 +56,10 @@
   "devDependencies": {
     "@forge-cms/testing": "workspace:*",
     "@libsql/client": "0.17.3",
+    "@types/node": "22.15.3",
+    "h3": "1.15.11",
     "typescript": "catalog:",
-    "vitest": "catalog:",
-    "h3": "1.15.11"
+    "vitest": "catalog:"
   },
   "peerDependencies": {
     "h3": "^1.15.0"

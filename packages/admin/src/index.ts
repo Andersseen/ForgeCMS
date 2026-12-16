@@ -49,6 +49,17 @@ export { EmptyStateComponent } from './empty-state.component.js';
 // Auth experience (spec 054)
 export { ForgeSignInComponent } from './signin.component.js';
 export type { AdminAuthLocale } from './auth-messages.js';
+// Unified admin messages (spec 113)
+export {
+  ForgeAdminI18n,
+  ADMIN_MESSAGES,
+  FORGE_ADMIN_I18N_OPTIONS,
+  provideForgeAdminI18n,
+  resolveAdminMessages,
+  type AdminLocale,
+  type AdminMessages,
+  type ForgeAdminI18nOptions
+} from './admin-i18n.js';
 export { ForgeSignUpComponent } from './signup.component.js';
 export { ForgeUsersWorkspaceComponent } from './users-workspace.component.js';
 export { forgeAdminAuthRoutes, type ForgeAdminAuthRoutesOptions } from './auth-routes.js';
