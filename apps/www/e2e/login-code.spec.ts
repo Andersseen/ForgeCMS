@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
 
 /**
  * Spec 112: sign in with a one-time code. The dev server runs with `FORGE_E2E_LOGIN_CODE=1` (see
@@ -7,7 +8,7 @@ import { expect, test } from '@playwright/test';
  */
 const DEMO_EMAIL = 'demo@forgecms.dev';
 
-async function emailedCode(request: import('@playwright/test').APIRequestContext, to: string) {
+async function emailedCode(request: APIRequestContext, to: string) {
   await expect
     .poll(async () =>
       (await request.get(`/api/e2e/last-email?to=${encodeURIComponent(to)}`)).status()
