@@ -306,9 +306,9 @@ export interface RateLimitBinding {
 }
 
 export interface RateLimitBindingAuthThrottleOptions {
-  /** Checked for every login and signup attempt, keyed `<action>:client:<client>`. */
+  /** Checked for every attempt (login, signup, login-code request and verify), keyed `<action>:client:<client>`. */
   client: RateLimitBinding;
-  /** Checked for login attempts only, keyed `login:account:<email>`. Give it the larger budget. */
+  /** Checked for login and login-code request attempts, keyed `<action>:account:<email>`. Give it the larger budget. */
   account: RateLimitBinding;
   /** See {@link DatabaseAuthThrottleOptions.clientKey}. On Cloudflare: `cf-connecting-ip`. */
   clientKey: (request: Request) => string;

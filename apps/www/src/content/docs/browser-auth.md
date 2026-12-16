@@ -210,7 +210,7 @@ import type { AuthAttemptThrottle } from '@forge-cms/runtime';
 // Called once per attempt: after the body is parsed, before any lookup or password hashing,
 // with the same arguments whether or not the account exists.
 type AuthAttemptThrottle = (attempt: {
-  action: 'login' | 'signup';
+  action: 'login' | 'signup' | 'login-code-request' | 'login-code-verify'; // the last two: 1.4, only with login codes on
   identifier: string; // the submitted email, trimmed + lower-cased
   request: Request; // for your own keys: a client address, a tenant header…
 }) => Promise<{ allowed: true } | { allowed: false; retryAfterSeconds?: number }>;
@@ -326,6 +326,100 @@ verification (measured in Node 22). That is below OWASP's current 600,000 recomm
 login pays it in CPU time (Workers' Free plan allows 10 ms of CPU per request), and raising it needs a
 versioned hash format with rehash-on-login, which is planned after 1.0. Throttling is what bounds
 guessing.
+
+## Sign in with a one-time code (opt-in)
+
+_Since 1.4. Off unless you enable it; email + password keeps working unchanged._
+
+An editor who signs in twice a year forgets her password. With login codes she types her email, receives a
+six-digit code and enters it; the session is **exactly** the one a password login starts (same token, same
+`HttpOnly` cookie, 24 hours, same `_sessionVersion` revocation, role re-read on every request). Sessions are
+not made longer.
+
+Forge never bundles an email provider. You pass an `EmailSender` (from `@forge-cms/core`):
+
+```ts
+interface EmailSender {
+  send(message: {
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+  }): Promise<{ id: string }>;
+}
+```
+
+```ts
+const auth = new UsersCollectionAuthAdapter({
+  loginCode: {
+    enabled: true,
+    emailSender, // yours: Resend, SES, Cloudflare Email, SMTP… or a fake in tests
+    siteName: 'Estetica PM', // shown in the default email
+    ttlSeconds: 600, // default: 10 minutes (60–3600)
+    maxAttempts: 5, // default: then the code is burned (1–10)
+    resendCooldownSeconds: 60 // default: server-side, per user (0–600)
+    // template: (input) => ({ subject, text, html }) // override the default (English) email
+  }
+});
+await runtime.syncSchema(); // creates _forge_login_codes (only when enabled)
+```
+
+Two thin routes, like login:
+
+```ts
+// POST /api/auth/login-code/request   { email }  →  200 { data: { ok: true } }, always
+export default defineEventHandler(async (event) => {
+  const runtime = await getServerRuntime(event.context.cloudflare?.env);
+  return handleLoginCodeRequest(
+    { request: toWebRequest(event), env: event.context.cloudflare?.env },
+    {
+      runtime,
+      throttle,
+      waitUntil: event.context.cloudflare?.context?.waitUntil?.bind(
+        event.context.cloudflare.context
+      )
+    }
+  );
+});
+
+// POST /api/auth/login-code/verify    { email, code }  →  the same response and Set-Cookie as /login
+export default defineEventHandler(async (event) => {
+  const runtime = await getServerRuntime(event.context.cloudflare?.env);
+  return handleLoginCodeVerify(
+    { request: toWebRequest(event), env: event.context.cloudflare?.env },
+    { runtime, throttle, cookie: { secure: true } }
+  );
+});
+```
+
+Both answer `404` until the adapter has `loginCode.enabled`. In the admin, turn the screen on with
+`forgeAdminAuthRoutes({ loginCode: true })` (and `locale: 'es'` for Spanish): the sign-in page then offers
+"Sign in with a code" → email → code (numeric, `autocomplete="one-time-code"`, paste-friendly) with "Resend
+code" (60 s cooldown) and "Use password instead". Without the option nothing about the page changes.
+
+**Throttle it.** Pass the same `throttle` you use for login. Forge calls it with `action:
+'login-code-request'` (once per request) and `'login-code-verify'`. `DatabaseAuthThrottle` budgets, each
+overridable in `limits`: `loginCodeRequestClient` 5 per 10 min, `loginCodeRequestAccount` 3 per 10 min (this
+also caps the mail one inbox can receive), `loginCodeVerifyClient` 10 per 10 min. `rateLimitBindingAuthThrottle`
+applies its `client` binding to both and its `account` binding to requests.
+
+**Use `waitUntil`.** Without it the handler awaits the send, so an address with an account answers a little
+slower than one without. On Workers/Pages pass `ctx.waitUntil` and both answer in the same time.
+
+**What it does not do.** It never signs up anyone: only existing users receive a code. Every outcome of a
+request (unknown address, a request inside the cooldown, a provider failure) is the same `200`. A code is
+never in a URL, a log line, a subject line or a response; a provider failure is logged by error class only.
+Your `EmailSender` receives the code in the message body, so do not log message bodies in it.
+
+**Threat model (summary; the full table is [spec 112](https://github.com/andersseen/ForgeCMS/blob/main/docs/specs/112-login-code-by-email.md)).**
+
+| Threat                   | Mitigation                                                                                                                                                          | Residual                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Email account compromise | Short TTL, single use, a new request replaces the old code, sessions stay revocable (`revokeSessions`, password change), opt-in per project                         | Whoever reads the inbox can sign in: inherent to email login. Keep password-only for high-value sites. |
+| Brute force              | 10⁶ codes, 5 attempts per code, then burned; a new code needs a new request (3 per 10 min per account); verification throttled per client; constant-time comparison | ≤ ~15 guesses per account per 10 minutes, ≈ 1.5·10⁻⁵ chance                                            |
+| Account enumeration      | Identical response for known, unknown and cooldown; same lookup and HMAC work; background send with `waitUntil`                                                     | Without `waitUntil` a known address is slower by the send time                                         |
+| Replay                   | Consumed by a conditional delete (once, even concurrently); expiry; hash bound to the user; deleted on password, email or role change and on user deletion          | —                                                                                                      |
+| Code in logs             | Never logged or returned; failures log the error class only                                                                                                         | Your own `EmailSender` may log bodies                                                                  |
 
 ## Logout
 

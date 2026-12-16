@@ -1,0 +1,11 @@
+{
+  "name": "login-code-example",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "login-code-example", "database_id": "<your-d1-id>" }
+  ]
+  // wrangler secret put AUTH_SECRET        (openssl rand -base64 48)
+  // wrangler secret put RESEND_API_KEY     (omit to use the in-memory fake — development only)
+  // [vars] MAIL_FROM = "Site <login@your-domain.example>"
+}
