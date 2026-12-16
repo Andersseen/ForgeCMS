@@ -1,5 +1,12 @@
 # @forge-cms/testing
 
+## 1.4.0
+
+### Patch Changes
+
+- Updated dependencies [ef78055]
+  - @forge-cms/core@1.4.0
+
 ## 1.3.0
 
 ### Patch Changes
