@@ -5,6 +5,7 @@ export type { ExternalAuthConfig } from './external.adapter.js';
 export { SignedTokenAuthAdapter, DEMO_CREDENTIALS } from './signed-token.adapter.js';
 export type { SignedTokenEnv } from './signed-token.adapter.js';
 export { UsersCollectionAuthAdapter } from './users-collection.adapter.js';
+export type { LoginCodeOptions, LoginCodeRequestOptions } from './login-code.js';
 export { PASSWORD_HASHING_PRESETS } from './password-hash.js';
 export type { PasswordHashingOptions } from './password-hash.js';
 export type {
@@ -110,6 +111,8 @@ export type AuthFailureReason =
   | 'email-in-use'
   | 'weak-password'
   | 'invalid-email'
+  /** A login code that is wrong, expired, used up or never issued — one reason for all of them (spec 112). */
+  | 'invalid-code'
   /** A `name` over 256 characters (spec 069) — names are carried in every session token. */
   | 'invalid-name';
 
@@ -156,6 +159,18 @@ export interface AuthAdapter<TUser extends AuthUser = AuthUser> {
   revokeSessions?(userId: string): Promise<boolean>;
   /** Optional: adapters that support password login implement this (spec 053). */
   login?(email: string, password: string): Promise<AuthActionResult<TUser>>;
+  /**
+   * Optional (spec 112): `true` when sign-in with a one-time code sent by email is enabled. The runtime's
+   * login-code handlers answer `404` unless it is `true`.
+   */
+  readonly loginCodeEnabled?: boolean;
+  /** Optional (spec 112): sends a login code to an existing user. Resolves `{ ok: true }` for any input. */
+  requestLoginCode?(
+    email: string,
+    options?: { waitUntil?: (promise: Promise<unknown>) => void }
+  ): Promise<{ ok: true }>;
+  /** Optional (spec 112): exchanges a login code for the same session `login` issues. */
+  verifyLoginCode?(email: string, code: string): Promise<AuthActionResult<TUser>>;
   /**
    * Optional: adapters that support public self-service signup implement this (spec 053). The input
    * type deliberately has no `role` field — a client cannot smuggle a role through the server API, not

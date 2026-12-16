@@ -1,5 +1,5 @@
 import type { CollectionDefinition } from '@forge-cms/core';
-import { defineField } from '@forge-cms/core';
+import { defaultLoginCodeEmail, defineField, getLogger } from '@forge-cms/core';
 import type {
   AtomicWriteOperation,
   DatabaseAdapter,
@@ -38,6 +38,18 @@ import {
   type PasswordHashParams,
   type PasswordHashingOptions
 } from './password-hash.js';
+import type { LoginCodeOptions, LoginCodeRequestOptions, ResolvedLoginCode } from './login-code.js';
+import {
+  LOGIN_CODES_COLLECTION,
+  LOGIN_CODE_SHAPE,
+  buildLoginCodesCollection,
+  deriveLoginCodeKey,
+  digestsEqual,
+  generateLoginCode,
+  hashLoginCode,
+  loginCodeRowId,
+  resolveLoginCode
+} from './login-code.js';
 
 export interface UsersCollectionAuthEnv {
   AUTH_SECRET?: string;
@@ -77,6 +89,11 @@ export interface UsersCollectionAuthAdapterOptions {
   passwordHashing?: PasswordHashingOptions;
   /** Defaults to `'users'` — must match the slug passed to `defineUsersCollection()`/`withAuthFields()`. */
   collection?: string;
+  /**
+   * Opt-in sign-in with a one-time code sent by email (spec 112). Omitted (the default) nothing changes:
+   * no table, no methods that work, no route that answers.
+   */
+  loginCode?: LoginCodeOptions;
 }
 
 export interface CreateUserInput {
@@ -197,8 +214,14 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
   private readonly devMode: boolean;
   private readonly passwordLimits: PasswordLimits;
   private readonly hashParams: PasswordHashParams;
+  private readonly loginCode: ResolvedLoginCode | undefined;
+  private loginCodeKey?: Promise<CryptoKey>;
+  /** `true` when `loginCode.enabled` — the runtime's login-code handlers answer `404` otherwise. */
+  readonly loginCodeEnabled: boolean;
 
   constructor(options: UsersCollectionAuthAdapterOptions = {}) {
+    this.loginCode = resolveLoginCode(options.loginCode);
+    this.loginCodeEnabled = this.loginCode !== undefined;
     this.devMode = options.devMode ?? false;
     this.passwordLimits = resolvePasswordLimits(options.passwordPolicy);
     this.hashParams = resolvePasswordHashing(options.passwordHashing);
@@ -285,6 +308,7 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
   /** Provisions `_forge_bootstrap`'s unique-index-backed bootstrap slot (spec 058 §7a). */
   async syncSchema(): Promise<void> {
     await this.ensureBootstrapSchema(this.getDb());
+    if (this.loginCode) await this.getDb().syncSchema([buildLoginCodesCollection()]);
   }
 
   /**
@@ -293,9 +317,9 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
    */
   async planSchema(): Promise<SchemaPlan> {
     const db = this.getDb();
-    return (
-      (await db.planSchema?.([buildBootstrapCollection()])) ?? { changes: [], blocking: false }
-    );
+    const collections = [buildBootstrapCollection()];
+    if (this.loginCode) collections.push(buildLoginCodesCollection());
+    return (await db.planSchema?.(collections)) ?? { changes: [], blocking: false };
   }
 
   /**
@@ -480,9 +504,7 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
       await this.rehash(db, record, storedHash, password);
     }
 
-    const user = sanitizeUser(record);
-    const token = await issueToken(this.getSecret(), user, sessionVersionOf(record));
-    return { ok: true, token, user };
+    return this.startSession(record);
   }
 
   /**
@@ -551,9 +573,7 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
     );
     if (record === 'email-in-use') return { ok: false, reason: 'email-in-use' };
 
-    const user = sanitizeUser(record);
-    const token = await issueToken(this.getSecret(), user, sessionVersionOf(record));
-    return { ok: true, token, user };
+    return this.startSession(record);
   }
 
   /**
@@ -583,9 +603,174 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
     );
     if (record === 'email-in-use') return { ok: false, reason: 'email-in-use' };
 
+    return this.startSession(record);
+  }
+
+  /**
+   * The one place a session is minted for a user row: the same token, claims and `_sessionVersion`
+   * semantics for password login, signup, creation and (spec 112) a verified login code.
+   */
+  private async startSession(record: DatabaseRecord): Promise<AuthActionResult> {
     const user = sanitizeUser(record);
     const token = await issueToken(this.getSecret(), user, sessionVersionOf(record));
     return { ok: true, token, user };
+  }
+
+  private requireLoginCode(): ResolvedLoginCode {
+    if (!this.loginCode) {
+      throw new Error(
+        'UsersCollectionAuthAdapter: login codes are not enabled (loginCode.enabled).'
+      );
+    }
+    return this.loginCode;
+  }
+
+  private getLoginCodeKey(): Promise<CryptoKey> {
+    this.loginCodeKey ??= deriveLoginCodeKey(this.getSecret());
+    return this.loginCodeKey;
+  }
+
+  /**
+   * Sends a six-digit sign-in code to an EXISTING user's email (spec 112). Resolves `{ ok: true }` for any
+   * input — unknown address, a request inside the resend cooldown, a failed send — so the answer says nothing
+   * about whether an account exists. The unknown path does the same lookup and the same HMAC as the known
+   * one. The code is stored only as a keyed hash, one row per user (a new request replaces the previous code),
+   * and never logged or returned.
+   */
+  async requestLoginCode(
+    email: string,
+    options: LoginCodeRequestOptions = {}
+  ): Promise<{ ok: true }> {
+    const config = this.requireLoginCode();
+    const db = this.getDb();
+    const normalized = normalizeEmail(email);
+    const record = isValidEmail(normalized)
+      ? (await db.findMany({ collection: this.collection, where: { email: normalized } }))[0]
+      : undefined;
+    const key = await this.getLoginCodeKey();
+    const code = generateLoginCode();
+
+    if (!record) {
+      // Same read and same MAC as the known path, nothing sent, nothing stored.
+      await db.findById(LOGIN_CODES_COLLECTION, await loginCodeRowId('unknown'));
+      await hashLoginCode(key, 'unknown', code);
+      return { ok: true };
+    }
+
+    const userId = String(record.id);
+    const rowId = await loginCodeRowId(userId);
+    const now = Math.floor(Date.now() / 1000);
+    const codeHash = await hashLoginCode(key, userId, code);
+    const row = await db.findById(LOGIN_CODES_COLLECTION, rowId);
+    const fresh = {
+      userId,
+      codeHash,
+      expiresAt: now + config.ttlSeconds,
+      attempts: 0,
+      requestedAt: now
+    };
+
+    if (row) {
+      if (now - Number(row.requestedAt) < config.resendCooldownSeconds) return { ok: true };
+      const replaced = await db.updateIf(LOGIN_CODES_COLLECTION, rowId, fresh, {
+        targetMatches: { codeHash: row.codeHash as string, requestedAt: row.requestedAt as number }
+      });
+      if (!replaced.applied) return { ok: true }; // a concurrent request won; its code stands
+    } else {
+      try {
+        await db.create(LOGIN_CODES_COLLECTION, { id: rowId, ...fresh });
+      } catch (error) {
+        if (isUniqueConstraintError(error)) return { ok: true }; // a concurrent first request won
+        throw error;
+      }
+    }
+
+    const message = (config.template ?? defaultLoginCodeEmail)({
+      code,
+      expiresInMinutes: Math.ceil(config.ttlSeconds / 60),
+      ...(config.siteName !== undefined && { siteName: config.siteName })
+    });
+    const send = this.sendLoginCode(config, { to: normalized, ...message });
+    if (options.waitUntil) options.waitUntil(send);
+    else await send;
+    return { ok: true };
+  }
+
+  /** Never rejects: a failed send is logged by error class only (no address, no message, no code). */
+  private async sendLoginCode(
+    config: ResolvedLoginCode,
+    message: Parameters<ResolvedLoginCode['emailSender']['send']>[0]
+  ): Promise<void> {
+    try {
+      await config.emailSender.send(message);
+    } catch (error) {
+      getLogger().error('Login code email could not be sent', {
+        error: error instanceof Error ? error.name : typeof error
+      });
+    }
+  }
+
+  /**
+   * Exchanges a login code for the same session {@link login} issues (spec 112). Every failure is the same
+   * `invalid-code`. The attempt is counted (compare-and-set) before the comparison, a code that reaches
+   * `maxAttempts` is deleted, and a correct code is consumed by a conditional delete, so it works once even
+   * under concurrent submissions.
+   */
+  async verifyLoginCode(email: string, code: string): Promise<AuthActionResult> {
+    const config = this.requireLoginCode();
+    const db = this.getDb();
+    const fail: AuthActionResult = { ok: false, reason: 'invalid-code' };
+    const normalized = normalizeEmail(email);
+    const record = isValidEmail(normalized)
+      ? (await db.findMany({ collection: this.collection, where: { email: normalized } }))[0]
+      : undefined;
+    const key = await this.getLoginCodeKey();
+    const userId = record ? String(record.id) : 'unknown';
+    const submitted = await hashLoginCode(
+      key,
+      userId,
+      LOGIN_CODE_SHAPE.test(code) ? code : '------'
+    );
+    const rowId = await loginCodeRowId(userId);
+    const row = await db.findById(LOGIN_CODES_COLLECTION, rowId);
+    if (!record || !row || !LOGIN_CODE_SHAPE.test(code)) return fail;
+
+    const now = Math.floor(Date.now() / 1000);
+    const attempts = Number(row.attempts);
+    if (now >= Number(row.expiresAt) || attempts >= config.maxAttempts) {
+      await this.burnLoginCode(db, rowId, row.codeHash as string);
+      return fail;
+    }
+    const counted = await db.updateIf(
+      LOGIN_CODES_COLLECTION,
+      rowId,
+      { attempts: attempts + 1 },
+      { targetMatches: { codeHash: row.codeHash as string, attempts } }
+    );
+    if (!counted.applied) return fail; // a concurrent attempt moved the counter: this one does not count as a guess
+
+    if (!digestsEqual(submitted, row.codeHash as string)) {
+      if (attempts + 1 >= config.maxAttempts) {
+        await this.burnLoginCode(db, rowId, row.codeHash as string);
+      }
+      return fail;
+    }
+
+    const consumed = await db.deleteIf(LOGIN_CODES_COLLECTION, rowId, {
+      targetMatches: { codeHash: row.codeHash as string }
+    });
+    if (!consumed.applied) return fail;
+    return this.startSession(record);
+  }
+
+  private async burnLoginCode(db: DatabaseAdapter, rowId: string, codeHash: string): Promise<void> {
+    await db.deleteIf(LOGIN_CODES_COLLECTION, rowId, { targetMatches: { codeHash } });
+  }
+
+  /** Drops a user's pending code (their password, email or role changed, or they were deleted). */
+  private async discardLoginCode(db: DatabaseAdapter, userId: string): Promise<void> {
+    if (!this.loginCode) return;
+    await db.deleteIf(LOGIN_CODES_COLLECTION, await loginCodeRowId(userId), {});
   }
 
   async listUsers(): Promise<AuthUser[]> {
@@ -648,12 +833,20 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
       updates._sessionVersion = sessionVersionOf(existing) + 1;
     }
 
+    const credentialsChanged =
+      input.email !== undefined || input.password !== undefined || input.role !== undefined;
+
     if (input.role === undefined || input.role === 'admin') {
-      return sanitizeUser(await db.update(this.collection, id, updates));
+      const updated = sanitizeUser(await db.update(this.collection, id, updates));
+      if (credentialsChanged) await this.discardLoginCode(db, id);
+      return updated;
     }
 
     const result = await db.updateIf(this.collection, id, updates, LAST_ADMIN_GUARD);
-    if (result.applied) return sanitizeUser(result.record);
+    if (result.applied) {
+      await this.discardLoginCode(db, id);
+      return sanitizeUser(result.record);
+    }
 
     // Not applied: either the user vanished meanwhile, or the guard refused. Only this re-read can tell
     // them apart; the refusal itself was decided atomically by the database.
@@ -674,6 +867,11 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
    * (or nothing referencing the collection), this is the spec-059 `deleteIf()` alone.
    */
   async deleteUser(id: string): Promise<void> {
+    await this.deleteUserRecord(id);
+    await this.discardLoginCode(this.getDb(), id);
+  }
+
+  private async deleteUserRecord(id: string): Promise<void> {
     const db = this.getDb();
     if (this.deleteGuards.length > 0 && !(await db.findById(this.collection, id))) return;
     const assertions = this.relationGuardFor(db, id);
