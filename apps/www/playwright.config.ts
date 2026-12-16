@@ -17,16 +17,34 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: /login-code\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] }
+    },
+    {
+      // Spec 112: the sign-in-with-a-code flow runs against its own dev server, where login codes are on
+      // (server adapter + fake EmailSender + the admin's link). Everywhere else they stay off, so the
+      // password-login specs see the page exactly as before.
+      name: 'login-code',
+      testMatch: /login-code\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5174' }
     }
   ],
-  webServer: {
-    // The dev server (not `vite preview`, which only serves static client assets) — needed because
-    // the CRUD/auth e2e flow exercises the real `/api/*` h3 routes, which only run under Nitro dev
-    // middleware or a full server deploy, not the static preview build.
-    command: 'pnpm --filter @forge-cms/www dev',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000
-  }
+  webServer: [
+    {
+      // The dev server (not `vite preview`, which only serves static client assets) — needed because
+      // the CRUD/auth e2e flow exercises the real `/api/*` h3 routes, which only run under Nitro dev
+      // middleware or a full server deploy, not the static preview build.
+      command: 'pnpm --filter @forge-cms/www dev',
+      url: 'http://127.0.0.1:5173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000
+    },
+    {
+      command:
+        'FORGE_E2E_LOGIN_CODE=1 VITE_FORGE_LOGIN_CODE=1 pnpm --filter @forge-cms/www dev --port 5174 --strictPort',
+      url: 'http://127.0.0.1:5174',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000
+    }
+  ]
 });
