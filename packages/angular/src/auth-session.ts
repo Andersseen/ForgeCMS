@@ -104,6 +104,40 @@ export class ForgeAuthSession {
     }
   }
 
+  /**
+   * Spec 112: asks the server to email a sign-in code. Never throws; resolves `true` when the request was
+   * accepted (which says nothing about whether the address has an account) and `false` with {@link error} set
+   * otherwise. It does not change {@link status}: nobody is signed in by it.
+   */
+  async requestLoginCode(email: string): Promise<boolean> {
+    this.errorState.set(null);
+    try {
+      await this.api.requestLoginCode(email);
+      return true;
+    } catch (err) {
+      this.errorState.set(err instanceof Error ? err : new Error('Could not send the code'));
+      return false;
+    }
+  }
+
+  /** Spec 112: same contract and state transitions as {@link login}, with an emailed code. */
+  async verifyLoginCode(email: string, code: string): Promise<void> {
+    this.statusState.set('loading');
+    this.errorState.set(null);
+    try {
+      const { user } = await this.api.verifyLoginCode(email, code);
+      this.userState.set(user);
+      this.statusState.set('authenticated');
+      this.expiredState.set(false);
+      this.identityChanged(user.id, true);
+    } catch (err) {
+      this.userState.set(null);
+      this.statusState.set('anonymous');
+      this.errorState.set(err instanceof Error ? err : new Error('Sign-in failed'));
+      this.identityChanged(null);
+    }
+  }
+
   /** Same contract as {@link login}. The signup input never carries a `role`. */
   async signup(input: { email: string; password: string; name?: string }): Promise<void> {
     this.statusState.set('loading');

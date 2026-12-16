@@ -439,3 +439,31 @@ describe('CmsApiService — draft/publish', () => {
     expect(result).toEqual({ id: 'p1', _status: 'published' });
   });
 });
+
+describe('CmsApiService — login codes (spec 112)', () => {
+  it('requestLoginCode and verifyLoginCode post to /login-code/* without a Bearer header', async () => {
+    const api = createService();
+    respond = () => jsonResponse({ data: { ok: true } });
+    await api.requestLoginCode('a@b.com');
+    respond = () => jsonResponse({ data: { token: 'tok', user: { id: 'u1' } } });
+    const result = await api.verifyLoginCode('a@b.com', '123456');
+
+    expect(calls[0]!.url).toBe('/api/auth/login-code/request');
+    expect(calls[1]!.url).toBe('/api/auth/login-code/verify');
+    expect(result.user.id).toBe('u1');
+    for (const call of calls) {
+      expect(call.init?.credentials).toBe('include');
+      expect(JSON.stringify(call.init?.headers ?? {})).not.toMatch(/authorization/i);
+    }
+  });
+
+  it('a rejection is an ApiAuthActionError, and the code never appears in the URL', async () => {
+    const api = createService();
+    respond = () =>
+      jsonResponse({ error: { code: 'UNAUTHORIZED', message: 'Invalid or expired code' } }, 401);
+    const err = await api.verifyLoginCode('a@b.com', '654321').catch((e) => e);
+    expect(err).toBeInstanceOf(ApiAuthActionError);
+    expect(err.message).toBe('Invalid or expired code');
+    expect(calls.at(-1)!.url).not.toContain('654321');
+  });
+});

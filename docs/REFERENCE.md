@@ -36,7 +36,7 @@ All twelve packages are ESM-only, share one version, and are imported only throu
 `json`, `richtext`, `relation`, `upload`, `group`, `array`, `blocks`); `validateCollection`, `validateField`, `validateFieldMap`; `slugify`; the `AccessFn`/`AccessRule` and
 `FieldAccess` types; the hook types (`BeforeValidateHook`, `BeforeChangeHook`, `AfterChangeHook`, `BeforeReadHook`, `AfterReadHook`, `BeforeDeleteHook`, `AfterDeleteHook`,
 `BeforeOperationHook`, `AfterOperationHook`); inference helpers `CollectionData`, `CollectionInput`, `CollectionDocument`; `setLogger`, `getLogger`, `consoleLogger`,
-`createSilentLogger`.
+`createSilentLogger`; email (1.4, spec 112): the `EmailSender`, `EmailMessage` and `LoginCodeEmailTemplate` types and `defaultLoginCodeEmail`.
 
 **Important options.**
 
@@ -80,22 +80,25 @@ the first operation, so `init()` never opens the database and a bad URL rejects 
 
 **Main exports.** `UsersCollectionAuthAdapter`, `defineUsersCollection`, `withAuthFields`, `ApiKeyAuthAdapter`, `CompositeAuthAdapter`, `SignedTokenAuthAdapter`, `ExternalAuthAdapter`,
 `InMemoryAuthAdapter`, role/scope helpers (`hasRole`, `hasAnyRole`, `isAdmin`, `canWriteContent`, `hasScope`, `hasAllScopes`, `hasAnyScope`), cookie helpers (`buildSessionCookie`,
-`buildLogoutCookie`, `parseCookieToken`, `SESSION_COOKIE_NAME`), `extractBearerToken`, `UserMutationError`, `PASSWORD_HASHING_PRESETS` (since 1.1).
+`buildLogoutCookie`, `parseCookieToken`, `SESSION_COOKIE_NAME`), `extractBearerToken`, `UserMutationError`, `PASSWORD_HASHING_PRESETS` (since 1.1), the `LoginCodeOptions` type (1.4).
 
 **Important options.**
 
-| Option                                   | Default          | Meaning                                                                                            |
-| ---------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
-| `devMode`                                | `false`          | Explicit opt-in to Forge's public dev secret; never derive it from a missing secret                |
-| `passwordPolicy.minLength` / `maxLength` | `8` / `1024`     | Integers; `maxLength` ceiling 4096; applied on create, signup, password change and login           |
-| `passwordHashing.iterations` (1.1)       | `100000`         | PBKDF2 work factor, `100000`–`10000000`; presets `workers` (100 000) / `node` (600 000); see below |
-| `collection`                             | `users`          | Must match the slug given to `defineUsersCollection()`/`withAuthFields()`                          |
-| `AUTH_SECRET` (env)                      | required         | At least 32 bytes; signs session tokens (24-hour lifetime)                                         |
-| roles                                    | `viewer` default | `admin` · `editor` · `viewer`; the very first user ever created is always `admin`                  |
+| Option                                   | Default          | Meaning                                                                                                                                                                                                   |
+| ---------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `devMode`                                | `false`          | Explicit opt-in to Forge's public dev secret; never derive it from a missing secret                                                                                                                       |
+| `passwordPolicy.minLength` / `maxLength` | `8` / `1024`     | Integers; `maxLength` ceiling 4096; applied on create, signup, password change and login                                                                                                                  |
+| `passwordHashing.iterations` (1.1)       | `100000`         | PBKDF2 work factor, `100000`–`10000000`; presets `workers` (100 000) / `node` (600 000); see below                                                                                                        |
+| `collection`                             | `users`          | Must match the slug given to `defineUsersCollection()`/`withAuthFields()`                                                                                                                                 |
+| `loginCode` (1.4)                        | off              | `{ enabled, emailSender, ttlSeconds = 600, maxAttempts = 5, resendCooldownSeconds = 60, template?, siteName? }` — sign in with a one-time code sent by email (spec 112); needs `emailSender` when enabled |
+| `AUTH_SECRET` (env)                      | required         | At least 32 bytes; signs session tokens (24-hour lifetime)                                                                                                                                                |
+| roles                                    | `viewer` default | `admin` · `editor` · `viewer`; the very first user ever created is always `admin`                                                                                                                         |
 
 **Behaviour worth knowing.** Passwords: PBKDF2-HMAC-SHA256, 100,000 iterations by default (spec 105). A raised work factor writes versioned hashes (`$pbkdf2-sha256$i=…`); every older hash, including 1.0's, keeps verifying and is upgraded on the user's next successful login (compare-and-set; no session is revoked). At the default the 1.0 format is still written, so a rollback to 1.0 keeps every login working; a raised work factor makes upgraded rows unreadable by 1.0. Measured login cost (Apple M4): ≈ 5.7 ms at 100 000 on local workerd, ≈ 35 ms at 600 000 — only the default can fit the Workers Free plan's 10 ms CPU limit; use `node` on Node or a paid Workers plan. Every request re-reads the user row (role changes apply at once; a deleted user's session fails). A
 password change invalidates every earlier session (`_sessionVersion`); so does `revokeSessions(userId)` (1.1, "sign out everywhere", spec 107), effective on the next request. The users collection is managed by the adapter: generic create/update/delete on it is refused with
 `AUTH_MANAGED_COLLECTION`. The last admin cannot be removed or demoted, including under concurrency. API-key secrets are shown once and stored hashed.
+
+**Sign-in codes (1.4, opt-in).** With `loginCode.enabled`, `requestLoginCode(email, { waitUntil? })` and `verifyLoginCode(email, code)` exist and `loginCodeEnabled` is `true`; otherwise the methods throw and the handlers answer `404`. Codes are six digits from a CSPRNG, stored only as an HMAC keyed from `AUTH_SECRET` and bound to the user, one pending code per user in `_forge_login_codes` (created by `syncSchema()` only when enabled), single use, expiring, burned after `maxAttempts`. Only existing users receive codes; every outcome of a request is the same `{ ok: true }`. `verifyLoginCode` issues the same session as `login` (same token, cookie and `_sessionVersion` semantics). Email transport is yours: pass any email sender (the interface lives in `@forge-cms/core`). See the [auth guide](../apps/www/src/content/docs/browser-auth.md#sign-in-with-a-one-time-code-opt-in) and spec 112.
 
 **Errors.** Failed creation/updates return `AuthFailureReason` values or throw `UserMutationError` (reasons such as `referenced`, last-admin); HTTP mapping is in the runtime section.
 
@@ -148,29 +151,30 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 
 - Class: `ForgeCmsRuntime` — `init()`, `syncSchema()`, `planSchema()`, `runMigrations()`, `reconcileStorage()`, `find`, `findOne`, `findByID`, `count`, `create`, `update`, `delete`,
   versions and globals, `preview`, `getCollections()`.
-- Handlers: `handleList`, `handleRead`, `handleCreate`, `handleUpdate`, `handleDelete`, `handleFile`, `handleLogin`, `handleSignup`, `handleLogout`, `handleLogoutEverywhere` (1.1), `handleMe`, `handleListVersions`,
+- Handlers: `handleList`, `handleRead`, `handleCreate`, `handleUpdate`, `handleDelete`, `handleFile`, `handleLogin`, `handleLoginCodeRequest` and `handleLoginCodeVerify` (1.4), `handleSignup`, `handleLogout`, `handleLogoutEverywhere` (1.1), `handleMe`, `handleListVersions`,
   `handleGetVersion`, `handleRestoreVersion`, `handlePreview`, `handleGlobalRead`, `handleGlobalUpdate`.
 - Upload (1.2): `UPLOAD_PRESETS`, the `UploadLimits` type.
 - Helpers: `describeCollections`, `describeCollection`, `assertCsrfSafe`, `readBoundedJsonObject`, `isForgeError`, `toApiErrorBody`.
 
 **Important options and defaults.**
 
-| Option                                                          | Default                               | Meaning                                                                                                                       |
-| --------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `ForgeCmsConfig`: `collections`, `globals?`, `adapters`, `env?` | —                                     | `adapters` = `{ database, auth, storage }`                                                                                    |
-| Local API `overrideAccess`                                      | `true`                                | Trusted server code. Pass `false` and a `user` to enforce access                                                              |
-| HTTP handlers                                                   | access always enforced                | A caller can never set `overrideAccess`                                                                                       |
-| list `limit`                                                    | `50` (max `500`)                      | Also `page`, `sort`, `where`, `depth` (only `0` or `1`), `locale`                                                             |
-| handler options                                                 | —                                     | `allowedRoles`, `requireAuth`, `upload.maxFileSize`, `upload.mimeTypes`, `upload.maxBodyBytes` (1.2; no default cap)          |
-| `handleFile` `cacheControl`                                     | `public, max-age=60`                  | Anonymous hits only; authenticated hits are always `private, no-store`                                                        |
-| Local API `update.expectedUpdatedAt`                            | none (1.2)                            | Commit only at that `updated_at`, else `409 CONCURRENT_MODIFICATION`                                                          |
-| `PUT` header `Forge-Expected-Updated-At`                        | none (1.3)                            | The same precondition over REST (`EXPECTED_UPDATED_AT_HEADER`). The Angular client sends it from `{ expectedUpdatedAt }`      |
-| `handleFile` `inlineContentTypes`                               | none (1.2)                            | Extra types served inline; active and unknown types are otherwise sandboxed downloads                                         |
-| auth handlers `cookie.secure`                                   | `true`                                | `false` only for local `http://` development                                                                                  |
-| auth handlers `maxBodyBytes`                                    | `DEFAULT_AUTH_MAX_BODY_BYTES` = 8 KiB | Integer 1–1 MiB (`413 PAYLOAD_TOO_LARGE` when exceeded)                                                                       |
-| auth handlers `throttle`                                        | none                                  | Your attempt limiter (`AuthAttemptThrottle`); `429 RATE_LIMITED`. 1.1: `DatabaseAuthThrottle`, `rateLimitBindingAuthThrottle` |
-| signup `enabled`                                                | required (`false` = `404`)            | Public signup is opt-in                                                                                                       |
-| `reconcileStorage` `uploadGraceMs` / `limit`                    | 1 hour / 100                          | Safe to run repeatedly and concurrently                                                                                       |
+| Option                                                          | Default                               | Meaning                                                                                                                                                                                            |
+| --------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ForgeCmsConfig`: `collections`, `globals?`, `adapters`, `env?` | —                                     | `adapters` = `{ database, auth, storage }`                                                                                                                                                         |
+| Local API `overrideAccess`                                      | `true`                                | Trusted server code. Pass `false` and a `user` to enforce access                                                                                                                                   |
+| HTTP handlers                                                   | access always enforced                | A caller can never set `overrideAccess`                                                                                                                                                            |
+| list `limit`                                                    | `50` (max `500`)                      | Also `page`, `sort`, `where`, `depth` (only `0` or `1`), `locale`                                                                                                                                  |
+| handler options                                                 | —                                     | `allowedRoles`, `requireAuth`, `upload.maxFileSize`, `upload.mimeTypes`, `upload.maxBodyBytes` (1.2; no default cap)                                                                               |
+| `handleFile` `cacheControl`                                     | `public, max-age=60`                  | Anonymous hits only; authenticated hits are always `private, no-store`                                                                                                                             |
+| Local API `update.expectedUpdatedAt`                            | none (1.2)                            | Commit only at that `updated_at`, else `409 CONCURRENT_MODIFICATION`                                                                                                                               |
+| `PUT` header `Forge-Expected-Updated-At`                        | none (1.3)                            | The same precondition over REST (`EXPECTED_UPDATED_AT_HEADER`). The Angular client sends it from `{ expectedUpdatedAt }`                                                                           |
+| `handleFile` `inlineContentTypes`                               | none (1.2)                            | Extra types served inline; active and unknown types are otherwise sandboxed downloads                                                                                                              |
+| auth handlers `cookie.secure`                                   | `true`                                | `false` only for local `http://` development                                                                                                                                                       |
+| auth handlers `maxBodyBytes`                                    | `DEFAULT_AUTH_MAX_BODY_BYTES` = 8 KiB | Integer 1–1 MiB (`413 PAYLOAD_TOO_LARGE` when exceeded)                                                                                                                                            |
+| auth handlers `throttle`                                        | none                                  | Your attempt limiter (`AuthAttemptThrottle`); `429 RATE_LIMITED`. 1.1: `DatabaseAuthThrottle`, `rateLimitBindingAuthThrottle`. 1.4: `action` also `'login-code-request'` and `'login-code-verify'` |
+| login-code handlers `waitUntil` (1.4)                           | none                                  | `handleLoginCodeRequest` only: run the email send in the background so a known and an unknown address answer alike                                                                                 |
+| signup `enabled`                                                | required (`false` = `404`)            | Public signup is opt-in                                                                                                                                                                            |
+| `reconcileStorage` `uploadGraceMs` / `limit`                    | 1 hour / 100                          | Safe to run repeatedly and concurrently                                                                                                                                                            |
 
 **Errors.** `ForgeError` subclasses carry `status` and `code`: `NOT_FOUND` 404, `INVALID_INPUT` 400, `INVALID_QUERY` 400, `UNKNOWN_FIELD` 400, `VALIDATION_ERROR` 400 (with `details`),
 `UNAUTHORIZED` 401, `FORBIDDEN` 403 (`AccessDeniedError`, `CsrfError`), `UNIQUE_CONSTRAINT` 409, `CONCURRENT_MODIFICATION` 409, `AUTH_MANAGED_COLLECTION` 403, `PAYLOAD_TOO_LARGE` 413,
@@ -199,7 +203,7 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 
 **Responsibility.** The browser/SSR client: transport, typed client, session, route guard, signal resources.
 
-**Main exports.** `provideForgeCms`, `CmsApiService`, `injectForgeClient`, `ForgeSchema`, `collectionResource`, `documentResource`, `ForgeAuthSession`, `forgeAuthGuard`, `ForgeApiError`,
+**Main exports.** `provideForgeCms`, `CmsApiService`, `injectForgeClient`, `ForgeSchema`, `collectionResource`, `documentResource`, `ForgeAuthSession` (1.4: `requestLoginCode`, `verifyLoginCode`), `forgeAuthGuard`, `ForgeApiError`,
 `isForgeApiError`, `buildQueryString`, `encodePathSegment`, role helpers (`isAdmin`, `canWriteContent`, `canManageUsers`, `userRole`, `USER_ROLES`); experimental:
 `provideForgeAnalytics`, `ForgeAnalyticsApiService`, `ForgeAnalyticsTracker`.
 
@@ -241,7 +245,7 @@ linker; copying a private plugin is unsupported. Stable.
 `ForgeCollectionsIndexComponent`, `ForgeCollectionWorkspaceComponent`, `ForgeDocumentEditorComponent`, `canDeactivateForgeDocumentEditor`, `ForgeFieldControlComponent`, the pickers and state
 components, `DEFAULT_ADMIN_NAV`, `ForgeAdminConfig`; experimental: `forgeAdminAnalyticsRoutes`, `ForgeAnalyticsDashboardComponent`.
 
-**Important options and defaults.** Mount root `basePath` `/admin`; `forgeAdminAuthRoutes({ signup = false, basePath = '/admin' })`; `ForgeAdminConfig`: `title` (`ForgeCMS`), `basePath`, `nav`
+**Important options and defaults.** Mount root `basePath` `/admin`; `forgeAdminAuthRoutes({ signup = false, basePath = '/admin', loginCode = false, locale = 'en' })` (1.4: `loginCode` shows "Sign in with a code"; `locale` is `'en'` or `'es'`); `ForgeAdminConfig`: `title` (`ForgeCMS`), `basePath`, `nav`
 (default: Collections + admin-only Users), `collections` (all), `signInPath` (`{basePath}/login`); `logo` and `features` are **deprecated** no-ops. The host must use
 `provideRouter(..., withComponentInputBinding())`. Full contract: [1.0-PUBLIC-SURFACE.md](1.0-PUBLIC-SURFACE.md).
 

@@ -452,6 +452,41 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
   }
 
   /**
+   * `POST {authBaseUrl}/login-code/request` (spec 112) — asks the server to email a one-time sign-in code.
+   * Resolves for any well-formed address (the server never says whether the account exists); `404` when the
+   * server has not enabled login codes. An HTTP failure is an `ApiAuthActionError`.
+   */
+  async requestLoginCode(email: string, request?: ForgeRequestOptions): Promise<void> {
+    await this.data<{ ok: true }>({
+      method: 'POST',
+      url: this.auth(['login-code', 'request']),
+      json: { email },
+      failure: 'Could not send the code',
+      authAction: true,
+      signal: request?.signal
+    });
+  }
+
+  /**
+   * `POST {authBaseUrl}/login-code/verify` (spec 112) — exchanges the emailed code for the same session
+   * `login` starts (cookie via `Set-Cookie`). Every rejection is one generic `ApiAuthActionError`.
+   */
+  async verifyLoginCode(
+    email: string,
+    code: string,
+    request?: ForgeRequestOptions
+  ): Promise<{ token: string; user: AuthUser }> {
+    return this.data<{ token: string; user: AuthUser }>({
+      method: 'POST',
+      url: this.auth(['login-code', 'verify']),
+      json: { email, code },
+      failure: 'Sign-in failed',
+      authAction: true,
+      signal: request?.signal
+    });
+  }
+
+  /**
    * `POST {authBaseUrl}/signup` (default `/api/auth/signup`) — `404`s if the server hasn't enabled
    * public signup. No `role` field.
    */

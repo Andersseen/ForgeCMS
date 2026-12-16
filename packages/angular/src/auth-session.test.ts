@@ -191,3 +191,61 @@ describe('ForgeAuthSession — 401 downgrade', () => {
     expect(session.expired()).toBe(false);
   });
 });
+
+describe('ForgeAuthSession — login codes (spec 112)', () => {
+  it('requestLoginCode posts the email with credentials, resolves true and leaves the status alone', async () => {
+    const { session } = createHarness();
+    await session.ready();
+    calls.length = 0;
+    respond = () => jsonResponse({ data: { ok: true } });
+
+    await expect(session.requestLoginCode('a@b.com')).resolves.toBe(true);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe('/api/auth/login-code/request');
+    expect(calls[0]!.init?.credentials).toBe('include');
+    expect(JSON.parse(calls[0]!.init?.body as string)).toEqual({ email: 'a@b.com' });
+    expect(session.status()).toBe('anonymous');
+    expect(session.error()).toBeNull();
+  });
+
+  it('a failed request resolves false with the server message, never throws', async () => {
+    const { session } = createHarness();
+    await session.ready();
+    respond = () =>
+      jsonResponse({ error: { code: 'RATE_LIMITED', message: 'Too many requests' } }, 429);
+
+    await expect(session.requestLoginCode('a@b.com')).resolves.toBe(false);
+    expect(session.error()?.message).toBe('Too many requests');
+  });
+
+  it('verifyLoginCode sets the user directly from the response, like login', async () => {
+    const { session } = createHarness();
+    await session.ready();
+    calls.length = 0;
+    respond = () => jsonResponse({ data: { token: 'tok', user: ADMIN } });
+
+    await session.verifyLoginCode('admin@forgecms.dev', '123456');
+
+    expect(session.authenticated()).toBe(true);
+    expect(session.user()).toEqual(ADMIN);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe('/api/auth/login-code/verify');
+    expect(JSON.parse(calls[0]!.init?.body as string)).toEqual({
+      email: 'admin@forgecms.dev',
+      code: '123456'
+    });
+  });
+
+  it('a rejected code leaves the status anonymous with the generic message', async () => {
+    const { session } = createHarness();
+    await session.ready();
+    respond = () =>
+      jsonResponse({ error: { code: 'UNAUTHORIZED', message: 'Invalid or expired code' } }, 401);
+
+    await expect(session.verifyLoginCode('a@b.com', '000000')).resolves.toBeUndefined();
+
+    expect(session.status()).toBe('anonymous');
+    expect(session.error()?.message).toBe('Invalid or expired code');
+  });
+});

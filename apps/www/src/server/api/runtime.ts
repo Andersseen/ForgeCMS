@@ -5,6 +5,7 @@ import { InMemoryStorageAdapter } from '@forge-cms/storage';
 import { D1DatabaseAdapter, type D1Database } from '@forge-cms/cloudflare';
 import { ForgeCmsRuntime } from '@forge-cms/runtime';
 import { logStartupFailure, startupStage } from './startup';
+import { capturingEmailSender, loginCodeE2eEnabled } from './login-code';
 
 export interface ServerEnv {
   DB?: D1Database;
@@ -257,7 +258,13 @@ export function getServerRuntime(env?: ServerEnv): Promise<ForgeCmsRuntime<Serve
 async function buildRuntime(env?: ServerEnv): Promise<ForgeCmsRuntime<ServerEnv>> {
   const database = env?.DB ? new D1DatabaseAdapter() : new InMemoryDatabaseAdapter();
   const auth = await startupStage('auth', () =>
-    new UsersCollectionAuthAdapter({ devMode: AUTH_DEV_MODE }).init({
+    new UsersCollectionAuthAdapter({
+      devMode: AUTH_DEV_MODE,
+      // Spec 112: sign-in codes exist only for the e2e suite (never in the deployed demo).
+      ...(loginCodeE2eEnabled(env) && {
+        loginCode: { enabled: true, emailSender: capturingEmailSender, siteName: 'ForgeCMS' }
+      })
+    }).init({
       ...env,
       userDatabase: database
     })

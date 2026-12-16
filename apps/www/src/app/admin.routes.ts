@@ -43,7 +43,11 @@ const ADMIN_CONFIG: ForgeAdminConfig = {
  * anonymous visitor never sees the shell flash before being redirected to sign in.
  */
 export const ADMIN_ROUTES: Routes = [
-  ...forgeAdminAuthRoutes({ signup: false }),
+  // Spec 112: "Sign in with a code" is on only for the e2e build (`VITE_FORGE_LOGIN_CODE=1`).
+  ...forgeAdminAuthRoutes({
+    signup: false,
+    loginCode: import.meta.env['VITE_FORGE_LOGIN_CODE'] === '1'
+  }),
   {
     path: '',
     component: ForgeAdminLayoutComponent,

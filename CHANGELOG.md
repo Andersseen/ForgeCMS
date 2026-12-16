@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Opt-in **sign in with a one-time code sent by email** (spec 112), a backwards-compatible minor. Nothing
+  changes unless a host sets `UsersCollectionAuthAdapter({ loginCode: { enabled: true, emailSender } })`.
+  - `@forge-cms/core`: the `EmailSender` contract (Forge bundles no email provider) and a default, overridable
+    code email (`defaultLoginCodeEmail`).
+  - `@forge-cms/auth`: `requestLoginCode` / `verifyLoginCode` — six-digit CSPRNG codes stored only as a keyed
+    hash, expiring, single use, attempt-limited; sessions identical to password login; `AuthFailureReason`
+    gains `'invalid-code'`.
+  - `@forge-cms/runtime`: `handleLoginCodeRequest` / `handleLoginCodeVerify`, `AuthAttempt.action` gains
+    `'login-code-request'` and `'login-code-verify'`, new `DatabaseAuthThrottle` budgets, optional `waitUntil`.
+  - `@forge-cms/angular`: `CmsApiService` and `ForgeAuthSession` login-code methods.
+  - `@forge-cms/admin`: "Sign in with a code" on the sign-in page (`forgeAdminAuthRoutes({ loginCode: true })`),
+    English and Spanish sign-in messages (`locale`).
+
 ## [0.0.1] - 2026-08-25
 
 First public experimental release of ForgeCMS.
