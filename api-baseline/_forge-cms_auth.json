@@ -9,6 +9,7 @@
   "AuthFailureReason",
   "AuthSession",
   "AuthUser",
+  "BootstrapAdminResult",
   "CompositeAuthAdapter",
   "CreateApiKeyInput",
   "CreateApiKeyResult",

@@ -18,6 +18,7 @@ All twelve packages are ESM-only, share one version, and are imported only throu
 | `@forge-cms/s3`                | server only (secrets) | stable                                  |
 | `@forge-cms/api`               | types                 | stable                                  |
 | `@forge-cms/runtime`           | server only           | stable                                  |
+| `@forge-cms/runtime/h3`        | server only           | stable (additive, 1.5)                  |
 | `@forge-cms/cloudflare`        | server only           | stable (Analytics Engine: experimental) |
 | `@forge-cms/angular`           | browser + SSR         | stable (Analytics: experimental)        |
 | `@forge-cms/angular/server`    | server rendering only | stable                                  |
@@ -147,6 +148,9 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 
 **Responsibility.** `ForgeCmsRuntime` (the Local API and the whole operation pipeline) and the framework-agnostic HTTP handlers.
 
+**1.5 additions (all additive).** `createForgeRouter` (framework-neutral `(Request, env) → Response` router), `handleBootstrapAdmin` (first administrator behind an installation secret in `x-forge-setup-secret`; `409` once
+initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDeleteUser` (admin only), and `AdapterSetInput` (`adapters.storage` is optional without upload collections).
+
 **Main exports.**
 
 - Class: `ForgeCmsRuntime` — `init()`, `syncSchema()`, `planSchema()`, `runMigrations()`, `reconcileStorage()`, `find`, `findOne`, `findByID`, `count`, `create`, `update`, `delete`,
@@ -184,6 +188,12 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 `passwordHash` and `_sessionVersion`) — fixed in `0.13.3`; before it, anonymous metadata listed those field **names** (never values).
 
 **Stability.** Stable.
+
+### `@forge-cms/runtime/h3`
+
+`createForgeHandler({ getRuntime, basePath = '/api', writeRoles = ['admin','editor'], cookieSecure = true, throttle, maxBodyBytes, resolveEnv, routes })` — one H3 1.15 catch-all handler over the
+framework-neutral router of the main entry. `routes.users`, `routes.bootstrap`, `routes.signup`, `routes.loginCode` and `routes.versions` are **off unless set**. `h3` is an optional peer
+dependency. Server only. Additive in 1.5.
 
 ## `@forge-cms/cloudflare`
 

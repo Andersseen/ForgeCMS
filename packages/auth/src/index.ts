@@ -120,6 +120,11 @@ export type AuthActionResult<TUser extends AuthUser = AuthUser> =
   | { ok: true; token: string; user: TUser }
   | { ok: false; reason: AuthFailureReason };
 
+/** Outcome of {@link AuthAdapter.bootstrapAdmin} (spec 113): a session, a normal failure, or `already-initialized`. */
+export type BootstrapAdminResult<TUser extends AuthUser = AuthUser> =
+  | AuthActionResult<TUser>
+  | { ok: false; reason: 'already-initialized' };
+
 export interface PublicSignupInput {
   email: string;
   password: string;
@@ -177,6 +182,12 @@ export interface AuthAdapter<TUser extends AuthUser = AuthUser> {
    * just through a UI that happens to hide the field.
    */
   signup?(input: PublicSignupInput): Promise<AuthActionResult<TUser>>;
+  /**
+   * Optional (spec 113): provisions the FIRST administrator and nothing else. Unlike `signup`/`createUser`
+   * it never creates a non-admin user: once any user exists, or another caller wins the atomic first-admin
+   * claim, it resolves `already-initialized` and persists nothing.
+   */
+  bootstrapAdmin?(input: PublicSignupInput): Promise<BootstrapAdminResult<TUser>>;
   /**
    * Optional (spec 061): does this adapter own the identity and lifecycle of the documents in the
    * collection `slug`? When it returns `true`, `@forge-cms/runtime` refuses every generic content

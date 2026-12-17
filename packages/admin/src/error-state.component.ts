@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { VoltButton, VoltCard } from '@voltui/components';
 import { LmnAlertCircleIcon } from 'lumen-icons';
+import { ForgeAdminI18n } from './admin-i18n.js';
 
 @Component({
   selector: 'forge-error-state',
@@ -20,13 +21,14 @@ import { LmnAlertCircleIcon } from 'lumen-icons';
           <p class="text-xs text-muted-foreground max-w-sm mx-auto">{{ message() }}</p>
         }
         @if (showRetry()) {
-          <volt-button size="sm" (click)="retry.emit()">Retry</volt-button>
+          <volt-button size="sm" (click)="retry.emit()">{{ m().retry }}</volt-button>
         }
       </div>
     </volt-card>
   `
 })
 export class ErrorStateComponent {
+  protected readonly m = inject(ForgeAdminI18n).m;
   title = input.required<string>();
   message = input<string | null>();
   showRetry = input(true);

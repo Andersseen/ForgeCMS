@@ -11,6 +11,7 @@
   "AfterReadHook",
   "AnyField",
   "ArrayField",
+  "ArrayFieldAdminOptions",
   "ArrayFieldOptions",
   "BaseFieldOptions",
   "BaseHookArgs",

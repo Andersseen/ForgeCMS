@@ -1,4 +1,5 @@
 import type { CollectionDefinition } from '@forge-cms/core';
+import type { StorageAdapter } from '@forge-cms/storage';
 import { defineField, getLogger } from '@forge-cms/core';
 import type { AtomicWriteOperation, DatabaseAdapter, DatabaseRecord } from '@forge-cms/db';
 import type { OperationContext } from './context.js';
@@ -281,3 +282,23 @@ function logCleanupFailure(key: string, when: string, err: unknown, intent: 'kep
           `hand (spec 067).`)
   );
 }
+
+const NO_STORAGE_MESSAGE =
+  'No StorageAdapter is configured. Add `adapters.storage` to use uploads, or remove the upload collection.';
+
+/**
+ * Stand-in for an omitted `adapters.storage` (spec 113). Every operation throws a clear configuration
+ * error — it never stores anything, so there is no silent memory fallback and no data loss. It is
+ * unreachable in practice: a configuration with upload collections and no storage is refused at construction.
+ */
+export const NO_STORAGE: StorageAdapter = {
+  name: 'none',
+  init() {
+    return this;
+  },
+  put: () => Promise.reject(new Error(NO_STORAGE_MESSAGE)),
+  get: () => Promise.reject(new Error(NO_STORAGE_MESSAGE)),
+  delete: () => Promise.reject(new Error(NO_STORAGE_MESSAGE)),
+  getPublicUrl: () => Promise.reject(new Error(NO_STORAGE_MESSAGE)),
+  list: () => Promise.reject(new Error(NO_STORAGE_MESSAGE))
+};

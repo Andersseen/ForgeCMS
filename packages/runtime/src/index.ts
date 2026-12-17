@@ -1,4 +1,4 @@
-export type { AdapterSet, ForgeCmsConfig } from './config.js';
+export type { AdapterSet, AdapterSetInput, ForgeCmsConfig } from './config.js';
 export type { OperationContext } from './context.js';
 export { ForgeCmsRuntime, type MigrationReport } from './runtime.js';
 export {
@@ -37,6 +37,10 @@ export {
   handleLoginCodeRequest,
   handleLoginCodeVerify,
   handleSignup,
+  handleBootstrapAdmin,
+  BOOTSTRAP_SECRET_HEADER,
+  MIN_BOOTSTRAP_SECRET_LENGTH,
+  type BootstrapAdminHandlerOptions,
   handleLogout,
   handleLogoutEverywhere,
   handleMe,
@@ -47,6 +51,21 @@ export {
   type AuthAttemptDecision,
   type AuthAttemptThrottle
 } from './auth-handlers.js';
+export {
+  handleListUsers,
+  handleCreateUser,
+  handleUpdateUser,
+  handleDeleteUser,
+  type UsersHandlerOptions,
+  type UserAdminAuth
+} from './users-handlers.js';
+export {
+  createForgeRouter,
+  type ForgeRouter,
+  type ForgeRouterOptions,
+  type ForgeRouterRequest,
+  type ForgeRouterRoutes
+} from './router.js';
 // Certified login/signup throttles: portable (database) and Cloudflare Rate Limiting bindings (spec 106)
 export {
   DatabaseAuthThrottle,

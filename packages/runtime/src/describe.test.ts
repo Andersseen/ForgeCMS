@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defineCollection, defineField } from '@forge-cms/core';
-import { describeCollection } from './describe.js';
+import { describeCollection, describeCollections } from './describe.js';
 
 describe('describeCollection', () => {
   it('omits fields that no role can read or write (spec 090 R03 finding)', () => {
@@ -82,5 +82,30 @@ describe('describeCollection', () => {
     expect(day).not.toHaveProperty('withTime');
     expect(startsAt?.withTime).toBe(true);
     expect(endsAt).not.toHaveProperty('withTime');
+  });
+});
+
+describe('array layout hint (spec 113)', () => {
+  it('describes an opt-in compact array and omits the key otherwise', () => {
+    const [meta] = describeCollections([
+      defineCollection({
+        slug: 'prices',
+        fields: {
+          compact: defineField.array({
+            fields: { label: defineField.text() },
+            admin: { layout: 'compact' }
+          }),
+          plain: defineField.array({ fields: { label: defineField.text() } }),
+          explicitDefault: defineField.array({
+            fields: { label: defineField.text() },
+            admin: { layout: 'default' }
+          })
+        }
+      })
+    ]);
+    const by = (name: string) => meta!.fieldDefinitions.find((f) => f.name === name)!;
+    expect(by('compact').layout).toBe('compact');
+    expect('layout' in by('plain')).toBe(false);
+    expect('layout' in by('explicitDefault')).toBe(false);
   });
 });

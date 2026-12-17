@@ -32,6 +32,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./h3": {
+      "types": "./dist/h3.d.ts",
+      "default": "./dist/h3.js"
     }
   },
   "scripts": {
@@ -52,7 +56,17 @@
   "devDependencies": {
     "@forge-cms/testing": "workspace:*",
     "@libsql/client": "0.17.3",
+    "@types/node": "22.15.3",
+    "h3": "1.15.11",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "h3": "^1.15.0"
+  },
+  "peerDependenciesMeta": {
+    "h3": {
+      "optional": true
+    }
   }
 }

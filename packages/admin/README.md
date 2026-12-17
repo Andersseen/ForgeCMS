@@ -135,3 +135,27 @@ dialog), `ForgeRelationPickerComponent` / `ForgeUploadPickerComponent` `label`,
 
 Automated evidence: the rendered `*.accessibility.test.ts` suites in this package and the
 `@axe-core/playwright` scans (WCAG 2.2 AA) in `apps/tiny-project` and `apps/demo-aesthetics`.
+
+## Language, identity and long lists (spec 113)
+
+```ts
+const config: ForgeAdminConfig = {
+  title: 'Paloma Molero',
+  brand: { initial: 'P' }, // or { imageUrl: '/logo.svg' }; default: the title's initial, then "F"
+  locale: 'es', // 'en' (default) | 'es'
+  messages: { logIn: 'Entrar' } // optional partial overrides
+};
+```
+
+`provideForgeAdminI18n({ locale: 'es' })` sets the language app-wide instead. Messages are typed (`AdminMessages`), fall back to the language and then English, never touch the network and are plain functions, so interpolated values are escaped. Host-defined collection and field labels are never translated. Sign-in (password and code) uses the same catalogue. **Coverage today:** sign-in, shell, navigation and array/blocks controls; the remaining screens are still English.
+
+Arrays and blocks have **Move up / Move down** buttons (keyboard operable, disabled at the ends, focus follows the moved row, polite announcement). For long lists of scalar rows opt in to a compact layout:
+
+```ts
+defineField.array({
+  admin: { layout: 'compact' },
+  fields: { label: defineField.text(), price: defineField.text() }
+});
+```
+
+Rows that contain nested composites or rich text fall back to the default layout.

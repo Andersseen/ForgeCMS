@@ -391,23 +391,23 @@
       "id": "bundle.admin.route-chunk.bytes",
       "path": ["bundle", "consumers", "admin", "markerChunks", "adminList", "bytes"],
       "unit": "bytes",
-      "baseline": 196807,
-      "budget": 207000,
+      "baseline": 206546,
+      "budget": 217000,
       "gate": "hard",
-      "rationale": "The lazily loaded chunk holding the admin content list (found by its 'Filter by status' label) \u2014 the admin's own route cost, not in the initial load. Budget = baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 181,154 B): the sign-in-with-a-code flow and its en/es messages live in this chunk.",
+      "rationale": "The lazily loaded chunk holding the admin content list (found by its 'Filter by status' label) \u2014 the admin's own route cost, not in the initial load. Budget = baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 181,154 B): the sign-in-with-a-code flow and its en/es messages live in this chunk. Re-frozen in spec 113 (was 196,807 B): the typed en/es admin message catalog, keyboard row reordering and compact rows ship in this chunk (CI run 50036943036 measured 206,546 B).",
       "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
-      "ciObserved": 196807
+      "ciObserved": 206546
     },
     {
       "id": "bundle.admin.route-chunk.gzip",
       "path": ["bundle", "consumers", "admin", "markerChunks", "adminList", "gzip"],
       "unit": "bytes",
-      "baseline": 43610,
-      "budget": 46000,
+      "baseline": 46389,
+      "budget": 49000,
       "gate": "hard",
-      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 39,431 B).",
+      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 39,431 B). Re-frozen in spec 113 (was 43,610 B; CI run 50036943036 measured 46,389 B, +6.4%: the en/es catalog and reorder controls).",
       "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
-      "ciObserved": 43610
+      "ciObserved": 46389
     },
     {
       "id": "latency.query.first_page.p50",

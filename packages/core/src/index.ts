@@ -221,6 +221,17 @@ export interface ArrayFieldOptions extends BaseFieldOptions {
   fields: FieldMap;
   minRows?: number;
   maxRows?: number;
+  /** Presentational hint for admin UIs (spec 113). Never validated or stored. */
+  admin?: ArrayFieldAdminOptions;
+}
+
+/**
+ * How an admin UI lays out an array's rows. `'compact'` puts one row's scalar fields side by side on wide
+ * screens (and stacks them on narrow ones); an array whose rows contain nested `group`/`array`/`blocks`
+ * or rich text, or any other non-scalar field, falls back to the default layout.
+ */
+export interface ArrayFieldAdminOptions {
+  layout?: 'default' | 'compact';
 }
 
 /** One named shape a `blocks` field may contain. */

@@ -36,6 +36,7 @@ import { documentLabel, shortId } from './document-label.js';
 import { buildListQuery, findSearchableField, pageAfterDelete } from './content-query.js';
 import { debounce } from './debounce.js';
 import { describeAdminError, isForbiddenError } from './admin-error.js';
+import { ForgeAdminI18n } from './admin-i18n.js';
 import { ForgeContentRefresh } from './content-refresh.js';
 
 type StatusFilter = 'all' | 'draft' | 'published';
@@ -73,7 +74,7 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
       <forge-loading-state variant="table" />
     } @else if (metaError(); as message) {
       <forge-error-state
-        title="Couldn't load this collection"
+        [title]="m().couldntLoadCollection"
         [message]="message"
         (retry)="loadMeta()"
       />
@@ -85,15 +86,15 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
               type="text"
               [value]="searchTerm()"
               (valueChange)="onSearchInput($event)"
-              placeholder="Search…"
-              [ariaLabel]="'Search ' + collectionMeta.name"
+              [placeholder]="m().searchPlaceholder"
+              [ariaLabel]="m().searchNamed(collectionMeta.name)"
               class="max-w-xs"
             />
           }
           @if (collectionMeta.drafts) {
             <div
               role="group"
-              aria-label="Filter by status"
+              [attr.aria-label]="m().filterByStatus"
               class="inline-flex rounded-md border border-border p-0.5 text-xs"
             >
               @for (option of statusOptions; track option) {
@@ -117,7 +118,7 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 
         @if (documentsResource.error(); as error) {
           <forge-error-state
-            title="Couldn't load documents"
+            [title]="m().couldntLoadDocuments"
             [message]="describeAdminError(error)"
             (retry)="documentsResource.reload()"
           />
@@ -144,7 +145,7 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 
     <forge-confirm-dialog
       [open]="deleteTarget() !== null"
-      title="Delete this document?"
+      [title]="m().deleteDocumentTitle"
       [message]="deleteMessage()"
       [pending]="deleting()"
       [error]="deleteError()"
@@ -157,6 +158,7 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 })
 export class ForgeCollectionWorkspaceComponent {
   private readonly api = inject(CmsApiService);
+  protected readonly m = inject(ForgeAdminI18n).m;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly refresh = inject(ForgeContentRefresh, { optional: true });

@@ -291,7 +291,7 @@ test('stable core is published; Agent Kit and Analytics remain experimental', as
   await expect(hero.locator('volt-badge').first()).toContainText('stable');
   await expect(hero.locator('volt-badge').first()).toContainText(CURRENT_FORGE_VERSION);
   await expect(hero.locator('volt-badge').first()).not.toContainText('Experimental');
-  await expect(hero).toContainText('ForgeCMS 1.0.0 is published');
+  await expect(hero).toContainText(`ForgeCMS ${CURRENT_FORGE_VERSION} is published`);
 
   for (const id of ['agent-kit', 'analytics']) {
     const section = page.locator(`#${id}`);

@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { VoltButton, VoltInput, VoltSwitch, VoltTextarea } from '@voltui/components';
 import type { BlockMeta, FieldMeta } from '@forge-cms/angular';
+import { ForgeAdminI18n } from './admin-i18n.js';
 import { ForgeRelationPickerComponent } from './relation-picker.component.js';
 import { ForgeUploadPickerComponent } from './upload-picker.component.js';
 import { ForgeRichTextEditorComponent } from './richtext-editor.component.js';
@@ -25,6 +26,18 @@ import {
   toDateInputValue,
   toDateTimeLocalValue
 } from './date-value.js';
+
+/** Field kinds a compact row may contain; anything else falls back to the default layout. */
+const COMPACT_KINDS: ReadonlySet<string> = new Set([
+  'text',
+  'textarea',
+  'number',
+  'boolean',
+  'select',
+  'email',
+  'url',
+  'date'
+]);
 
 const FOCUSABLE =
   'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])';
@@ -87,7 +100,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
             {{ f.label }}
             @if (f.required) {
               <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
-              <span class="sr-only">(required)</span>
+              <span class="sr-only">{{ m().required }}</span>
             }
           </legend>
           @for (child of f.fields ?? []; track child.name) {
@@ -119,47 +132,83 @@ const NATIVE_REQUIRED_KINDS = new Set([
             {{ f.label }}
             @if (f.required) {
               <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
-              <span class="sr-only">(required)</span>
+              <span class="sr-only">{{ m().required }}</span>
             }
           </legend>
 
-          @for (row of rowValues(); track $index; let rowIndex = $index) {
+          @for (row of rowValues(); track rowKey(row); let rowIndex = $index) {
             <div
               #rowEl
               role="group"
-              class="space-y-3 rounded-md border border-border/60 p-3"
+              [class]="
+                compact()
+                  ? 'space-y-2 rounded-md border border-border/60 p-2'
+                  : 'space-y-3 rounded-md border border-border/60 p-3'
+              "
               [attr.aria-label]="rowLabel($index)"
+              [attr.data-forge-layout]="compact() ? 'compact' : null"
             >
-              <div class="flex items-center justify-between" data-forge-row-action>
-                <span class="text-xs text-muted-foreground" aria-hidden="true"
-                  >#{{ $index + 1 }}</span
-                >
-                <volt-button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  [disabled]="!canRemoveRow()"
-                  (click)="removeRow($index)"
-                >
-                  Remove<span class="sr-only"> {{ rowLabel($index) }}</span>
-                </volt-button>
+              <div class="flex items-center justify-between gap-2" data-forge-row-action>
+                <span class="text-xs text-muted-foreground" aria-hidden="true">{{
+                  m().rowNumber($index + 1)
+                }}</span>
+                <div class="flex items-center gap-1">
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-forge-move="up"
+                    [disabled]="$first"
+                    (click)="moveRow($index, -1)"
+                  >
+                    {{ m().moveUp }}<span class="sr-only"> {{ rowLabel($index) }}</span>
+                  </volt-button>
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-forge-move="down"
+                    [disabled]="$last"
+                    (click)="moveRow($index, 1)"
+                  >
+                    {{ m().moveDown }}<span class="sr-only"> {{ rowLabel($index) }}</span>
+                  </volt-button>
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    [disabled]="!canRemoveRow()"
+                    (click)="removeRow($index)"
+                  >
+                    {{ m().remove }}<span class="sr-only"> {{ rowLabel($index) }}</span>
+                  </volt-button>
+                </div>
               </div>
-              @for (child of f.fields ?? []; track child.name) {
-                <forge-field-control
-                  [field]="child"
-                  [value]="row[child.name]"
-                  [errors]="errors()"
-                  [path]="rowPath(rowIndex, child.name)"
-                  [locales]="locales()"
-                  [activeLocale]="effectiveLocale()"
-                  (valueChange)="setInRow(rowIndex, child.name, $event)"
-                />
-              }
+              <div
+                [class]="
+                  compact()
+                    ? 'grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]'
+                    : 'space-y-3'
+                "
+              >
+                @for (child of f.fields ?? []; track child.name) {
+                  <forge-field-control
+                    [field]="child"
+                    [value]="row[child.name]"
+                    [errors]="errors()"
+                    [path]="rowPath(rowIndex, child.name)"
+                    [locales]="locales()"
+                    [activeLocale]="effectiveLocale()"
+                    (valueChange)="setInRow(rowIndex, child.name, $event)"
+                  />
+                }
+              </div>
             </div>
           } @empty {
-            <p class="text-sm text-muted-foreground">No rows yet.</p>
+            <p class="text-sm text-muted-foreground">{{ m().noRows }}</p>
           }
 
+          <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
           @if (limitHint(); as hint) {
             <p class="text-xs text-muted-foreground">{{ hint }}</p>
           }
@@ -171,7 +220,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
             [disabled]="!canAddRow()"
             (click)="addRow()"
           >
-            Add row<span class="sr-only"> to {{ f.label }}</span>
+            {{ m().addRow }}<span class="sr-only"> {{ m().addToSuffix(f.label) }}</span>
           </volt-button>
 
           @if (error(); as message) {
@@ -192,35 +241,53 @@ const NATIVE_REQUIRED_KINDS = new Set([
             {{ f.label }}
             @if (f.required) {
               <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
-              <span class="sr-only">(required)</span>
+              <span class="sr-only">{{ m().required }}</span>
             }
           </legend>
 
-          @for (row of rowValues(); track $index; let rowIndex = $index) {
+          @for (row of rowValues(); track rowKey(row); let rowIndex = $index) {
             <div
               #rowEl
               role="group"
               class="space-y-3 rounded-md border border-border/60 p-3"
               [attr.aria-label]="rowLabel($index, row)"
             >
-              <div class="flex items-center justify-between" data-forge-row-action>
+              <div class="flex items-center justify-between gap-2" data-forge-row-action>
                 <span class="text-xs font-medium">{{ blockLabel(row) }}</span>
-                <volt-button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  [disabled]="!canRemoveRow()"
-                  (click)="removeRow($index)"
-                >
-                  Remove<span class="sr-only"> {{ rowLabel($index, row) }}</span>
-                </volt-button>
+                <div class="flex items-center gap-1">
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-forge-move="up"
+                    [disabled]="$first"
+                    (click)="moveRow($index, -1)"
+                  >
+                    {{ m().moveUp }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
+                  </volt-button>
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-forge-move="down"
+                    [disabled]="$last"
+                    (click)="moveRow($index, 1)"
+                  >
+                    {{ m().moveDown }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
+                  </volt-button>
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    [disabled]="!canRemoveRow()"
+                    (click)="removeRow($index)"
+                  >
+                    {{ m().remove }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
+                  </volt-button>
+                </div>
               </div>
               @if (blockFor(row) === undefined) {
-                <p class="text-xs text-destructive">
-                  Unknown block type “{{ row['blockType'] }}”. It is not part of this collection's
-                  schema, so it can't be edited here — its stored content is kept as it is unless
-                  you remove it.
-                </p>
+                <p class="text-xs text-destructive">{{ m().unknownBlock(unknownType(row)) }}</p>
               }
               @for (child of blockFields(row); track child.name) {
                 <forge-field-control
@@ -235,9 +302,10 @@ const NATIVE_REQUIRED_KINDS = new Set([
               }
             </div>
           } @empty {
-            <p class="text-sm text-muted-foreground">No blocks yet.</p>
+            <p class="text-sm text-muted-foreground">{{ m().noBlocks }}</p>
           }
 
+          <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
           @if (limitHint(); as hint) {
             <p class="text-xs text-muted-foreground">{{ hint }}</p>
           }
@@ -245,7 +313,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
             <select
               #blockPicker
               class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              [attr.aria-label]="'Block type to add to ' + f.label"
+              [attr.aria-label]="m().blockTypeTo(f.label)"
               [disabled]="!canAddRow()"
             >
               @for (block of f.blocks ?? []; track block.slug) {
@@ -260,7 +328,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
               [disabled]="!canAddRow()"
               (click)="addBlock(blockPicker.value)"
             >
-              Add block<span class="sr-only"> to {{ f.label }}</span>
+              {{ m().addBlock }}<span class="sr-only"> {{ m().addToSuffix(f.label) }}</span>
             </volt-button>
           </div>
 
@@ -293,7 +361,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
             @if (f.required) {
               <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
               @if (!hasNativeRequired()) {
-                <span class="sr-only">(required)</span>
+                <span class="sr-only">{{ m().required }}</span>
               }
             }
           </label>
@@ -578,16 +646,44 @@ export class ForgeFieldControlComponent {
   protected readonly limitHint = computed<string | null>(() => {
     const { minRows, maxRows } = this.field();
     const count = this.rowValues().length;
-    const noun = this.field().kind === 'blocks' ? 'block' : 'row';
-    const plural = (n: number) => (n === 1 ? noun : `${noun}s`);
-    if (maxRows !== undefined && count >= maxRows) {
-      return `Maximum of ${maxRows} ${plural(maxRows)} reached.`;
-    }
+    const block = this.field().kind === 'blocks';
+    if (maxRows !== undefined && count >= maxRows) return this.m().maxReached(maxRows, block);
     if (minRows !== undefined && minRows > 0 && count <= minRows) {
-      return `At least ${minRows} ${plural(minRows)} required.`;
+      return this.m().minRequired(minRows, block);
     }
     return null;
   });
+
+  protected readonly m = inject(ForgeAdminI18n).m;
+
+  /** Opt-in compact rows: only for arrays whose every nested field is a scalar control (spec 113). */
+  protected readonly compact = computed(() => {
+    const f = this.field();
+    return (
+      f.kind === 'array' &&
+      f.layout === 'compact' &&
+      (f.fields ?? []).every((child) => COMPACT_KINDS.has(child.kind))
+    );
+  });
+
+  /** Polite live-region text after a move; cleared by the next structural change. */
+  protected readonly announcement = signal('');
+
+  // Stable per-row identity. `@for` re-runs the track function on the OLD items too, so a key must be a pure
+  // function of the row, never of its position or of state indexed by position. Rows are plain objects
+  // that are replaced on each edit, so identity is carried across `setInRow` explicitly; a move keeps the
+  // same objects and therefore the same keys, and the DOM row (focus, validation) goes with the content.
+  private readonly rowIdentity = new WeakMap<object, number>();
+  private nextRowKey = 0;
+
+  protected rowKey(row: object): number {
+    let key = this.rowIdentity.get(row);
+    if (key === undefined) {
+      key = this.nextRowKey++;
+      this.rowIdentity.set(row, key);
+    }
+    return key;
+  }
 
   protected childPath(name: string): string {
     const prefix = this.path();
@@ -601,8 +697,13 @@ export class ForgeFieldControlComponent {
   /** "Steps row 2 of 3" / "Hero block 1 of 2" — the identity of a repeated row or block. */
   protected rowLabel(index: number, row?: Record<string, unknown>): string {
     const total = this.rowValues().length;
-    const kind = row === undefined ? `${this.field().label} row` : `${this.blockLabel(row)} block`;
-    return `${kind} ${index + 1} of ${total}`;
+    return row === undefined
+      ? this.m().rowLabel(this.field().label, index + 1, total)
+      : this.m().blockRowLabel(this.blockLabel(row), index + 1, total);
+  }
+
+  protected unknownType(row: Record<string, unknown>): string {
+    return String(row['blockType'] ?? '');
   }
 
   protected blockFields(row: Record<string, unknown>): FieldMeta[] {
@@ -622,7 +723,12 @@ export class ForgeFieldControlComponent {
   }
 
   protected setInRow(index: number, name: string, value: unknown): void {
-    const rows = this.rowValues().map((row, i) => (i === index ? { ...row, [name]: value } : row));
+    const rows = this.rowValues().map((row, i) => {
+      if (i !== index) return row;
+      const next = { ...row, [name]: value };
+      this.rowIdentity.set(next, this.rowKey(row)); // the edited row is the same row
+      return next;
+    });
     this.valueChange.emit(rows);
   }
 
@@ -640,8 +746,52 @@ export class ForgeFieldControlComponent {
 
   protected removeRow(index: number): void {
     if (!this.canRemoveRow()) return;
+    this.announcement.set('');
     this.valueChange.emit(this.rowValues().filter((_, i) => i !== index));
     this.focusRow(index);
+  }
+
+  /**
+   * Moves a row one place. The row object moves as a whole — every nested value, nested block, locale
+   * map and row-level key is carried with it, nothing is copied field by field — and its identity key
+   * moves too, so the DOM row (and the focus and validation attached to it) goes with the content.
+   */
+  protected moveRow(index: number, delta: -1 | 1): void {
+    const rows = this.rowValues();
+    const target = index + delta;
+    if (index < 0 || index >= rows.length || target < 0 || target >= rows.length) return;
+    const next = [...rows];
+    const [moved] = next.splice(index, 1);
+    if (moved === undefined) return;
+    next.splice(target, 0, moved);
+    this.valueChange.emit(next);
+
+    const block = this.field().kind === 'blocks';
+    this.announcement.set(
+      this.m().movedAnnouncement(
+        block
+          ? this.m().blockRowLabel(this.blockLabel(moved), target + 1, next.length)
+          : this.m().rowLabel(this.field().label, target + 1, next.length),
+        target + 1,
+        next.length
+      )
+    );
+    this.focusMove(target, delta);
+  }
+
+  /** Keeps focus on the moved row's own Move button, falling back to the other one at a boundary. */
+  private focusMove(index: number, delta: -1 | 1): void {
+    afterNextRender(
+      () => {
+        const row = this.rowEls()[index]?.nativeElement;
+        const pick = (direction: 'up' | 'down') =>
+          row?.querySelector<HTMLElement>(
+            `[data-forge-move="${direction}"] button:not([disabled]), button[data-forge-move="${direction}"]:not([disabled])`
+          );
+        (pick(delta === -1 ? 'up' : 'down') ?? pick(delta === -1 ? 'down' : 'up'))?.focus();
+      },
+      { injector: this.injector }
+    );
   }
 
   /** After a structural change: the added row, the row that took the removed one's place, or "Add". */
