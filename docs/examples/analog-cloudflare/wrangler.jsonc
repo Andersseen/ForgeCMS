@@ -1,0 +1,17 @@
+{
+  "name": "my-forge-site",
+  "main": "./dist/analog/server/index.mjs",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  // Static files are served without running the Worker.
+  "assets": { "directory": "./dist/analog/public", "binding": "ASSETS" },
+  // `wrangler d1 create my-forge-site`, then paste the id. Secrets: `wrangler secret put AUTH_SECRET`
+  // and `wrangler secret put SETUP_TOKEN` (each at least 32 / 16 characters).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "my-forge-site",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

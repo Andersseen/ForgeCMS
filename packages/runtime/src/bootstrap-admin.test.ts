@@ -63,6 +63,26 @@ describe('handleBootstrapAdmin (spec 113)', () => {
     expect(await usersOf(runtime)).toHaveLength(0);
   });
 
+  it('resolves the secret from the request env (a Cloudflare binding), per request', async () => {
+    const runtime = await build();
+    const bound: ApiContext<{ SETUP_TOKEN?: string }> = {
+      request: req(good, { [BOOTSTRAP_SECRET_HEADER]: SECRET }),
+      env: { SETUP_TOKEN: SECRET }
+    };
+    const res = await handleBootstrapAdmin(bound, {
+      runtime: runtime as never,
+      secret: (env) => env.SETUP_TOKEN
+    });
+    expect(res.status).toBe(201);
+    // A binding that is missing is a configuration error, never an open endpoint.
+    await expect(
+      handleBootstrapAdmin(
+        { request: req(good, { [BOOTSTRAP_SECRET_HEADER]: SECRET }), env: {} },
+        { runtime: runtime as never, secret: (env: { SETUP_TOKEN?: string }) => env.SETUP_TOKEN }
+      )
+    ).rejects.toThrow(/secret/);
+  });
+
   it('provisions an administrator with the secret, without a cookie or token by default', async () => {
     const runtime = await build();
     const res = await handleBootstrapAdmin(ctx(req({ ...good, role: 'viewer' }, authed)), {

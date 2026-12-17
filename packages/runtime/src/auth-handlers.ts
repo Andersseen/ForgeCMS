@@ -445,11 +445,12 @@ export const MIN_BOOTSTRAP_SECRET_LENGTH = 16;
 
 export interface BootstrapAdminHandlerOptions<TEnv = unknown> extends AuthHandlerOptions<TEnv> {
   /**
-   * The installation secret, or a function resolving it per request (e.g. from a Cloudflare binding).
-   * The caller must present it in the `x-forge-setup-secret` header. At least 16 characters.
+   * The installation secret, or a function resolving it per request. The function receives the request's
+   * platform `env`, so a Cloudflare binding can be read (`(env) => env.SETUP_TOKEN`); one that ignores its
+   * argument keeps working. The caller must present it in the `x-forge-setup-secret` header. At least 16 characters.
    * Required unless `insecureAllowWithoutSecret` is set.
    */
-  secret?: string | (() => string | undefined | Promise<string | undefined>);
+  secret?: string | ((env: TEnv) => string | undefined | Promise<string | undefined>);
   /**
    * DEVELOPMENT ONLY. Accepts bootstrap requests with no secret, so whoever reaches the endpoint first
    * becomes administrator. Never set it in a deployed environment. It must be `true` explicitly; there
@@ -504,7 +505,8 @@ export async function handleBootstrapAdmin<TEnv = unknown>(
     );
   }
   const maxBytes = resolveMaxBodyBytes(options.maxBodyBytes);
-  const expected = typeof options.secret === 'function' ? await options.secret() : options.secret;
+  const expected =
+    typeof options.secret === 'function' ? await options.secret(context.env) : options.secret;
   if (options.insecureAllowWithoutSecret !== true) {
     if (expected === undefined || expected.length < MIN_BOOTSTRAP_SECRET_LENGTH) {
       throw new Error(

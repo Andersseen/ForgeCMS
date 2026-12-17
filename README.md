@@ -11,7 +11,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/Andersseen/ForgeCMS/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/Andersseen/ForgeCMS/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-8B5CF6.svg?style=flat-square)](./LICENSE)
 [![npm](https://img.shields.io/npm/v/@forge-cms/runtime?style=flat-square&label=npm)](https://www.npmjs.com/package/@forge-cms/runtime)
-[![Status](https://img.shields.io/badge/status-1.3.0%20stable-22D3EE.svg?style=flat-square)](docs/1.0-RELEASE-DOSSIER.md)
+[![Status](https://img.shields.io/badge/status-1.5.0%20stable-22D3EE.svg?style=flat-square)](docs/1.0-RELEASE-DOSSIER.md)
 
 **[Documentation](https://forge-cms.pages.dev/docs)** · **[2.0 roadmap](docs/roadmap/v2/README.md)** · **[Server quickstart](apps/www/src/content/docs/server-quickstart.md)** · **[Angular quickstart](apps/www/src/content/docs/angular-quickstart.md)** · **[Reference](docs/REFERENCE.md)** · **[Support](docs/SUPPORT.md)** · **[Security](SECURITY.md)**
 
@@ -20,7 +20,7 @@
 ---
 
 > [!NOTE]
-> **Status.** ForgeCMS 1.0.0 was first published through the main release workflow; the latest version on npm is **1.3.0**. All twelve public packages are the fixed family; the accepted
+> **Status.** ForgeCMS 1.0.0 was first published through the main release workflow; the latest version on npm is **1.5.0**. All twelve public packages are the fixed family; the accepted
 > `1.0.0-rc.2` remains in release history. Agent Kit and Cloudflare Analytics remain experimental. Release workflow and verification evidence:
 > [docs/1.0-RELEASE-DOSSIER.md](docs/1.0-RELEASE-DOSSIER.md). Support boundaries and known limitations:
 > [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
@@ -149,7 +149,7 @@ particular production deployment. A production build never silently falls back t
 
 Two separate numbering schemes:
 
-- **npm versions.** The twelve public packages always share one version; the latest published release is **`1.3.0`** (stable since `1.0.0`). They are not the roadmap numbers.
+- **npm versions.** The twelve public packages always share one version; the latest published release is **`1.5.0`** (stable since `1.0.0`). They are not the roadmap numbers.
 - **Roadmap checkpoints** ([docs/ROADMAP.md](docs/ROADMAP.md)) are product guarantees (0.5 → 0.12, then the 1.0 release). Roadmaps 0.5–0.12 are
   complete; roadmap 1.0 has shipped. See [docs/roadmap/v1/1.0-release.md](docs/roadmap/v1/1.0-release.md) for its closeout.
 

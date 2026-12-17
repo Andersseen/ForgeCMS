@@ -18,7 +18,7 @@
 // The Cloudflare evidence is local workerd/D1, not a remote deployment.
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertCleanConsumer } from '../certification/artifacts.mjs';
 import { DEFAULT_INSTALL, TSCONFIG, fail, freePort, run, sleep, write } from './shared.mjs';
@@ -110,6 +110,10 @@ function manifest(tarballs) {
 
 /** The consumer's `load` resolves the bindings from the source under test. */
 
+/** The maintained example the documentation embeds (docs/examples/analog-cloudflare) — tested verbatim. */
+const example = (file) =>
+  readFileSync(join(process.cwd(), 'docs', 'examples', 'analog-cloudflare', file), 'utf8');
+
 const APP = {
   'index.html': `<!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><title>Analog 3 consumer</title><base href="/" /></head>
@@ -117,104 +121,32 @@ const APP = {
 `,
   'tsconfig.json': `${JSON.stringify(TSCONFIG, null, 2)}\n`,
   'tsconfig.app.json': `${JSON.stringify({ extends: './tsconfig.json' }, null, 2)}\n`,
-  // Mirrors the real consumer: analog(), angular() and nitro() as three plugins; Nitro options on nitro().
-  'vite.config.ts': `import analog from '@analogjs/platform';
-import angular from '@analogjs/vite-plugin-angular';
-import nitro from '@analogjs/vite-plugin-nitro';
-import { defineConfig } from 'vite';
-import { angularLinker } from '@forge-cms/angular/vite';
+  'vite.config.ts': example('vite.config.ts'),
+  'wrangler.jsonc': example('wrangler.jsonc'),
+  'src/server/collections.ts': example('src/server/collections.ts'),
+  // The example verbatim, plus harness-only counters and a transient first-initialisation failure.
+  'src/server/runtime.ts': example('src/server/runtime.ts')
+    .replace('let built:', 'export let builds = 0;\nlet built:')
+    .replace(
+      'if (!env.DB) throw',
+      "builds++;\n  if (process.env['FORGE_A3_FAIL_ONCE'] === '1' && builds === 1) throw new Error('transient init failure');\n  if (!env.DB) throw"
+    ),
+  // The documented page load, verbatim, as its own route (`/pages/example`).
+  'src/app/pages/pages/example.server.ts': example('src/app/pages/pages/price.server.ts'),
+  'src/app/pages/pages/example.page.ts': `import { injectLoad } from '@analogjs/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Component } from '@angular/core';
+import { load } from './example.server';
 
-export default defineConfig({
-  build: { target: ['es2022'] },
-  resolve: { mainFields: ['module'] },
-  plugins: [
-    angularLinker(),
-    analog(),
-    angular({ liveReload: false }),
-    nitro({
-      ssr: true,
-      prerender: { routes: [] },
-      preset: 'cloudflare-module',
-      cloudflare: { deployConfig: false, nodeCompat: true }
-    })
-  ]
-});
-`,
-  'wrangler.jsonc': `{
-  "name": "forge-analog3-consumer",
-  "main": "./dist/analog/server/index.mjs",
-  "compatibility_date": "2026-05-15",
-  "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "./dist/analog/public", "binding": "ASSETS" },
-  "d1_databases": [{ "binding": "DB", "database_name": "forge-a3", "database_id": "00000000-0000-0000-0000-000000000000" }]
+@Component({
+  selector: 'app-example',
+  template: \`<main><p id="state">{{ data().failed ? 'FAILED' : 'OK' }}</p><ul>@for (row of data().rows; track row.nombre) { <li>{{ row.nombre }} — {{ row.precio }}</li> }</ul></main>\`
+})
+export default class ExamplePage {
+  protected readonly data = toSignal(injectLoad<typeof load>(), { requireSync: true });
 }
 `,
-  'src/server/collections.ts': `import { defineUsersCollection } from '@forge-cms/auth';
-import { defineCollection, defineField } from '@forge-cms/core';
-
-export const users = defineUsersCollection();
-// Public read; writes need an editor (the router's default writeRoles).
-export const prices = defineCollection({
-  slug: 'prices',
-  fields: {
-    nombre: defineField.text({ required: true }),
-    precio: defineField.text(),
-    position: defineField.number()
-  },
-  access: { read: () => true }
-});
-export const collections = [users, prices];
-`,
-  'src/server/runtime.ts': `import { UsersCollectionAuthAdapter } from '@forge-cms/auth';
-import { D1DatabaseAdapter, type D1Database } from '@forge-cms/cloudflare';
-import { ForgeCmsRuntime } from '@forge-cms/runtime';
-import { collections } from './collections';
-
-export interface ServerEnv {
-  DB?: D1Database;
-  AUTH_SECRET?: string;
-  SETUP_TOKEN?: string;
-}
-
-// One isolate, one binding set: the promise is cached, a rejected build is NOT (the next request retries).
-let built: Promise<ForgeCmsRuntime<ServerEnv>> | undefined;
-export let builds = 0;
-
-export function getRuntime(env: ServerEnv): Promise<ForgeCmsRuntime<ServerEnv>> {
-  built ??= build(env).catch((error: unknown) => {
-    built = undefined;
-    throw error;
-  });
-  return built;
-}
-
-async function build(env: ServerEnv): Promise<ForgeCmsRuntime<ServerEnv>> {
-  builds++;
-  // Harness-only: a transient first-initialisation failure, to prove it is retried, not cached.
-  if (process.env['FORGE_A3_FAIL_ONCE'] === '1' && builds === 1) throw new Error('transient init failure');
-  if (!env.DB) throw new Error('Missing D1 binding "DB"');
-  const database = new D1DatabaseAdapter();
-  const auth = new UsersCollectionAuthAdapter().init({ ...env, userDatabase: database });
-  // No \`storage\`: this CMS has no uploads (spec 113).
-  const runtime = new ForgeCmsRuntime<ServerEnv>({ collections, adapters: { database, auth }, env });
-  runtime.init();
-  await runtime.syncSchema();
-  return runtime;
-}
-`,
-  // The whole HTTP API in one file (replaces ~20 per-endpoint route files).
-  'src/server/routes/api/[...forge].ts': `import { createForgeHandler } from '@forge-cms/runtime/h3';
-import { getRuntime, type ServerEnv } from '../../runtime';
-
-export default createForgeHandler<ServerEnv>({
-  getRuntime: (env) => getRuntime(env),
-  cookieSecure: false,
-  routes: {
-    users: true,
-    bootstrap: { secret: ${JSON.stringify(SETUP_TOKEN)} }
-  }
-});
-`,
+  'src/server/routes/api/[...forge].ts': example('src/server/routes/api/[...forge].ts'),
   // Diagnostics for the cold-start investigation: which sources carry the bindings in THIS event.
   'src/server/diagnose.ts': `import type { H3Event } from 'h3';
 import { resolveCloudflareEnv } from '@forge-cms/runtime/h3';
@@ -583,6 +515,20 @@ export async function verifyAnalog3Consumer({ workDir, tarballs, install = DEFAU
     } finally {
       await result.worker.stop();
     }
+  }
+
+  // 2b. The documented example page, verbatim, as the first request of yet another new isolate.
+  const documented = await startWorker(dir, persist);
+  try {
+    const html = await (await fetch(`${documented.origin}/pages/example`)).text();
+    if (!html.includes('Mesoterapia') || !html.includes('OK')) {
+      fail(
+        `the documented page load did not read D1 on a cold isolate\n${documented.logs.join('')}`
+      );
+    }
+    console.log('  cold, documented example page (docs/examples/analog-cloudflare): OK');
+  } finally {
+    await documented.stop();
   }
 
   // 3. A failed first initialisation is not cached: the next request builds again and succeeds.

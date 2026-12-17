@@ -1,5 +1,21 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-17 (spec 114 — developer adoption and admin completion, branch `feat/forge-1-6-adoption-admin-completion`, 1.6 candidate, nothing published).**
+> **Published truth:** npm `latest` is **1.5.0** on all twelve packages (verified 2026-12-17), GitHub release `v1.5.0`; 1.4.0 was versioned but never published and is not backfilled. **What 1.5.0 did not contain** (and this
+> branch adds, all additive): the rest of the admin catalogue (list, editor, users, pickers, rich text, request errors, sign-up, status filter, and Spanish text for server validation codes via
+> `AdminMessages.fieldError`), `ForgeAdminConfig.editor.width: 'wide'`, a fix for server field errors that stayed on the old row index after Move up/down/Remove, denser compact rows (actions on the field line from
+> `sm`), `resolveCloudflareEnv` and an env-aware `routes.bootstrap.secret` in `@forge-cms/runtime/h3`, the `release:ssr:analog3` stage and `docs/ANALOG-CLOUDFLARE.md`.
+> **Certified (local, packed tarballs):** Angular 22.3.3 + Analog 3.2.0 (`vite-plugin-nitro` → Nitro 2/`nitropack`, H3 1.15.11) + Vite 8.4.4 + Wrangler 4.175.0 on local workerd + local D1: API routes, auth, CSRF,
+> revisions, size limit, disabled endpoints, first-admin bootstrap, cold-start SSR. **Cold-start finding:** an internal Analog page-server load has no `event.context.cloudflare` (context keys `_nitro, matchedRoute, nitro,
+params`) while `globalThis.__env__` is populated; `resolveCloudflareEnv` covers it. **Browser-verified** (Playwright, Chromium): wide editor at 390/768/1440/1920px (no horizontal overflow, Save/Cancel in viewport,
+> Escape, focus trap), eleven-row compact pricing array (edit, keyboard reorder, error follows the row, save, reload), Spanish journey with axe WCAG 2 A/AA on login, list, editor, users and a no-English-leak
+> check. **Real consumer (disposable clone of `estetica-pm` `43c4a34`, Node 24, pnpm 10.11):** strict typecheck, Analog production build with prerender and its 18 unit tests pass with published `1.5.0` and with the packed
+> candidate; its 14 `routes/api` files + `http.ts` (~300 lines) are replaceable by one route. **Not verified / not done:** the consumer's own e2e and D1 reads (no fake data set up), Nitro 3/H3 2, a remote Cloudflare
+> deployment, aborted request bodies inside workerd, onboarding time (V2-02 stays **Planned**, nothing timed), the analytics screen stays English, Angular 21 qualification of the new admin behaviour beyond the
+> existing unit/compat gates, and the Glossa `roadmap.status.Shipped` key (V2-01 stays **Next**; needs authorized Glossa access). Next: add the Glossa status keys, then measure onboarding time with an independent developer.
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-17 (spec 113 completion slice, branch `feat/forge-1-5-completion`, PR to `main` not yet opened).** **Correction to the entry below:** PR #141 was merged into `main` (`072d8f6`, hosted CI green) before this slice; Version Packages PR #142 (1.5.0) is open and must not be merged until the maintainer decides; npm still serves **1.3.0**, 1.4.0 is unpublished. This slice (additive; extends the existing `forge-1-5-admin-editorial` changeset): the admin catalogue (`en`/`es`) now also covers the collection list (columns, status, sorting, pagination, actions), the document editor and form (title, save/cancel, conflict, session and read-only messages, leave/discard dialogs), the users workspace (roles, hints, errors), the relation and upload pickers, the rich-text editor and request errors (`describeAdminError(error, catalogue?)`, English default). `ForgeAdminConfig.editor.width: 'default' | 'wide'` widens the create/edit dialog (route data; `ForgeCollectionFormComponent` `width`/`heading` inputs). Admin unit tests pass (277); not browser-verified at 390/768/1440px. **Still not done:** analytics dashboard stays English; Spanish/English E2E journeys; compact-array validation with the Estética PM pricing schema; Analog 3/Nitro 2/workerd H3 certification; SSR cold-start investigation; quickstart migration; Estética PM isolated run; V2-02 onboarding timing; the flaky `public-surface` `networkidle` test on `main`. V2-02/03/04 unchanged.
 
 > _Previous update:_

@@ -33,7 +33,7 @@ import {
 } from './users-handlers.js';
 
 /** Which optional, privileged route groups exist. Every one is OFF unless set here (spec 113). */
-export interface ForgeRouterRoutes {
+export interface ForgeRouterRoutes<TEnv = unknown> {
   /** `GET/POST {base}/auth/users`, `PUT/DELETE {base}/auth/users/:id` — admin only. */
   users?: boolean;
   /** `POST {base}/auth/signup`. Public signup; default off, as everywhere else. */
@@ -47,7 +47,7 @@ export interface ForgeRouterRoutes {
    * (or the explicit development-only relaxation); see {@link BootstrapAdminHandlerOptions}.
    */
   bootstrap?: Pick<
-    BootstrapAdminHandlerOptions,
+    BootstrapAdminHandlerOptions<TEnv>,
     'secret' | 'insecureAllowWithoutSecret' | 'startSession'
   >;
 }
@@ -70,7 +70,7 @@ export interface ForgeRouterOptions<TEnv = unknown> {
   throttle?: AuthAttemptThrottle;
   /** Largest accepted auth/users JSON body, in bytes. */
   maxBodyBytes?: number;
-  routes?: ForgeRouterRoutes;
+  routes?: ForgeRouterRoutes<TEnv>;
 }
 
 export interface ForgeRouterRequest<TEnv = unknown> {

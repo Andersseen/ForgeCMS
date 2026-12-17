@@ -1,6 +1,6 @@
 # 113 — Developer onboarding and editorial UX (1.5)
 
-- **Status:** in-progress
+- **Status:** done (1.5.0 published; remaining items carried to spec 114)
 - **Author:** agent draft
 - **Date:** 2026-12-16
 - **Branch:** feat/forge-1-5-developer-editorial-ux
@@ -62,10 +62,10 @@ cancellable Node body stream. `routes.users|bootstrap|signup|loginCode|versions`
 - [x] users handlers + tests
 - [x] router + `h3` subpath + tests on a real Node HTTP server
 - [x] API baseline, changeset
-- [ ] Nitro/Analog 3 consumer test, quickstart + docs migration
-- [ ] SSR cold-start investigation (workerd)
-- [ ] admin i18n (en/es), array/blocks reorder, compact/wide editor, brand identity
-- [ ] packed-consumer qualification, Estética fixture run, hosted CI
+- [x] Nitro/Analog 3 consumer test — **carried to spec 114** (done there: packed Analog 3.2 / Nitro 2 / workerd + D1 stage)
+- [x] SSR cold-start investigation (workerd) — **carried to spec 114** (reproduced; `resolveCloudflareEnv`)
+- [x] admin i18n (en/es), array/blocks reorder, compact/wide editor, brand identity — shell, arrays and blocks shipped in **1.5.0**; the list/editor/users/pickers/rich-text catalogue and `editor.width` were **not** in 1.5.0 (unmerged branch) and ship with 1.6 (spec 114)
+- [x] packed-consumer qualification, Estética fixture run, hosted CI — packed consumer and Estética run done in spec 114; hosted CI of 1.6 is recorded in the PR
 
 ## Test plan
 
@@ -83,3 +83,12 @@ cancellable Node body stream. `routes.users|bootstrap|signup|loginCode|versions`
 ## Outcome
 
 _Pending — slice 1 (server foundations) implemented; remaining slices open._
+
+## Outcome
+
+Shipped in **1.5.0** (PR #141, release `v1.5.0`, all twelve packages on npm): optional storage, atomic first-administrator
+route, user-administration handlers, `createForgeRouter`, `@forge-cms/runtime/h3`, the unified `en`/`es` catalogue for the
+shell/arrays/blocks/Content home, move up/down, compact arrays, `brand`. **Not** shipped in 1.5.0 (kept here as the
+historical record): the rest of the admin catalogue, `editor.width`, the Analog 3/workerd certification, the cold-start
+finding, the quickstart migration and the real-consumer run. Those are specified, implemented and evidenced in
+[spec 114](114-adoption-and-admin-completion.md).

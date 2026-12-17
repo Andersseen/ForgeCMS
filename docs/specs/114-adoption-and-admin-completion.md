@@ -49,12 +49,12 @@ All additive; the 1.5 public contract is the compatibility baseline.
 ## Implementation plan
 
 - [x] Carry over the unmerged i18n + wide-editor commits (`b74cbe4`, `b0cccfa`)
-- [ ] i18n source-scan test + Spanish journey e2e
-- [ ] browser verification: wide editor and compact arrays at four widths
-- [ ] Analog 3 / Nitro 2 / H3 consumer; workerd + D1 cold start
-- [ ] quickstarts + migration guide
-- [ ] docs/version truth, roadmap, changeset, API baselines
-- [ ] full gates, PR, hosted CI
+- [x] i18n source-scan test + Spanish journey e2e (`apps/www/e2e/admin-es.spec.ts`)
+- [x] browser verification: wide editor and compact arrays at four widths (`editor-wide-compact.spec.ts`)
+- [x] Analog 3 / Nitro 2 / H3 consumer; workerd + D1 cold start (`pnpm release:ssr:analog3`)
+- [x] quickstart + migration guide (`docs/ANALOG-CLOUDFLARE.md`, `docs/examples/analog-cloudflare`); the two Analog 2 quickstarts are unchanged and still supported
+- [x] docs/version truth, roadmap prose, changeset, API baseline
+- [ ] full gates, PR, hosted CI (see the PR)
 
 ## Test plan
 
@@ -78,4 +78,9 @@ None blocking.
 
 ## Outcome
 
-_Filled at close-out._
+In progress. Findings so far: (1) a defect fixed — server field errors stayed on the old row index after Move/Remove;
+(2) `max-w-lg` was already replaced by `editor.width` on the carried commit, and the compact rows were 122px tall
+(4–6 of 11 rows visible) until the actions moved onto the field line (82px, 6–8 of 11); (3) the Spanish admin still
+showed `Field "treatments.0.nombre" is required.` and an English status filter — both fixed; (4) cold start reproduced:
+an internal Analog page load has no `event.context.cloudflare`; (5) `@forge-cms/runtime/h3` was missing from the
+certification scanner's allow-list; (6) `bootstrap.secret` could not read a per-request Cloudflare binding.
