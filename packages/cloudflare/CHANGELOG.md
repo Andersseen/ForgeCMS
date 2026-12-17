@@ -1,5 +1,14 @@
 # @forge-cms/cloudflare
 
+## 1.5.0
+
+### Patch Changes
+
+- Updated dependencies [072d8f6]
+  - @forge-cms/core@1.5.0
+  - @forge-cms/db@1.5.0
+  - @forge-cms/storage@1.5.0
+
 ## 1.4.0
 
 ### Patch Changes
