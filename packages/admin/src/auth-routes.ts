@@ -18,7 +18,7 @@ export interface ForgeAdminAuthRoutesOptions {
    * Enable it only when the server has login codes on (`UsersCollectionAuthAdapter({ loginCode })`).
    */
   loginCode?: boolean;
-  /** Language of the sign-in page: `'en'` (default) or `'es'` (spec 112). */
+  /** Language of the sign-in (and sign-up) page: `'en'` (default) or `'es'` (spec 112). */
   locale?: string;
 }
 
@@ -68,7 +68,12 @@ export function forgeAdminAuthRoutes(options?: ForgeAdminAuthRoutesOptions): Rou
           {
             path: 'signup',
             component: ForgeSignUpComponent,
-            ...(basePath && { data: { basePath } })
+            ...((basePath || options?.locale !== undefined) && {
+              data: {
+                ...(basePath && { basePath }),
+                ...(options?.locale !== undefined && { locale: options.locale })
+              }
+            })
           }
         ]
       : [])

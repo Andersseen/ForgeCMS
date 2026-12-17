@@ -88,6 +88,7 @@ export interface AdminMessages extends AdminAuthMessages {
   actionsColumn: string;
   idColumn: string;
   titleColumn: string;
+  statusAll: string;
   statusPublished: string;
   statusDraft: string;
   publish: string;
@@ -123,6 +124,11 @@ export interface AdminMessages extends AdminAuthMessages {
   discardKeep: string;
   /** Request-level errors (see `describeAdminError`). */
   errValidation: string;
+  /**
+   * The text under an invalid field. `code` is the server's validation code, `message` its English text.
+   * English returns the server's message unchanged; other catalogues write their own from the code.
+   */
+  fieldError: (code: string, message: string) => string;
   errAuth: string;
   errNetwork: string;
   errAborted: string;
@@ -261,6 +267,7 @@ const en: AdminMessages = {
   actionsColumn: 'Actions',
   idColumn: 'ID',
   titleColumn: 'Title',
+  statusAll: 'All',
   statusPublished: 'Published',
   statusDraft: 'Draft',
   publish: 'Publish',
@@ -299,6 +306,7 @@ const en: AdminMessages = {
   discardConfirm: 'Discard and reload',
   discardKeep: 'Keep editing',
   errValidation: 'Fix the highlighted fields and try again.',
+  fieldError: (_code, message) => message,
   errAuth: "You're not signed in, or your session expired. Please sign in again.",
   errNetwork: "Couldn't reach the server. Check your connection and try again.",
   errAborted: 'The request was cancelled.',
@@ -436,6 +444,7 @@ const es: AdminMessages = {
   actionsColumn: 'Acciones',
   idColumn: 'ID',
   titleColumn: 'Título',
+  statusAll: 'Todos',
   statusPublished: 'Publicado',
   statusDraft: 'Borrador',
   publish: 'Publicar',
@@ -475,6 +484,41 @@ const es: AdminMessages = {
   discardConfirm: 'Descartar y recargar',
   discardKeep: 'Seguir editando',
   errValidation: 'Corrige los campos resaltados e inténtalo de nuevo.',
+  fieldError: (code, message) => {
+    // The numbers live after the quoted field name (which may itself contain a row index).
+    const rest = message.replace(/^(Field|Row) "[^"]*"( locale "[^"]*")?/, '');
+    const n = /(\d+(?:\.\d+)?)/.exec(rest)?.[1] ?? '';
+    switch (code) {
+      case 'required':
+        return 'Este campo es obligatorio.';
+      case 'minLength':
+        return `Escribe al menos ${n} caracteres.`;
+      case 'maxLength':
+        return `Escribe como máximo ${n} caracteres.`;
+      case 'min':
+        return `El valor debe ser como mínimo ${n}.`;
+      case 'max':
+        return `El valor debe ser como máximo ${n}.`;
+      case 'minRows':
+        return `Añade al menos ${n} filas.`;
+      case 'maxRows':
+        return `Puedes tener como máximo ${n} filas.`;
+      case 'type_number':
+        return 'Introduce un número.';
+      case 'email_format':
+        return 'Introduce un correo electrónico válido.';
+      case 'slug_format':
+        return 'Usa solo minúsculas, números y guiones.';
+      case 'select_option':
+        return 'Elige una de las opciones disponibles.';
+      case 'type_date':
+        return 'Introduce una fecha válida.';
+      case 'type_json':
+        return 'Introduce un JSON válido.';
+      default:
+        return 'Revisa este campo: el valor no es válido.';
+    }
+  },
   errAuth: 'No has iniciado sesión o tu sesión ha caducado. Vuelve a iniciar sesión.',
   errNetwork: 'No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.',
   errAborted: 'La solicitud se canceló.',

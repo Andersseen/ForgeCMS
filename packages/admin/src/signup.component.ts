@@ -5,6 +5,7 @@ import {
   Injector,
   DestroyRef,
   inject,
+  computed,
   input,
   signal
 } from '@angular/core';
@@ -14,6 +15,7 @@ import { ForgeAuthSession } from '@forge-cms/angular';
 import { VoltButton, VoltCard, VoltInput } from '@voltui/components';
 import { LmnEyeIcon, LmnEyeSlashIcon } from 'lumen-icons';
 import { describeSessionError } from './admin-error.js';
+import { ADMIN_AUTH_MESSAGES, localizeAuthError, resolveAuthLocale } from './auth-messages.js';
 import { ForgeMainLandmarkDirective } from './main-landmark.directive.js';
 import { normalizeAdminBasePath } from './mount-path.js';
 
@@ -41,16 +43,18 @@ import { normalizeAdminBasePath } from './mount-path.js';
     <div forgeMainLandmark class="flex min-h-screen items-center justify-center bg-background p-4">
       <volt-card class="w-full max-w-sm space-y-5 p-6">
         <div>
-          <h1 class="text-lg font-semibold">Create an account</h1>
+          <h1 class="text-lg font-semibold">{{ m().signUpTitle }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">
-            New accounts start with read/edit access only.
+            {{ m().signUpSubtitle }}
           </p>
         </div>
 
         <form class="space-y-4" novalidate (submit)="onSubmit($event)">
           <div class="space-y-1.5">
-            <label for="forge-signup-name" class="text-sm font-medium leading-none text-foreground"
-              >Name</label
+            <label
+              for="forge-signup-name"
+              class="text-sm font-medium leading-none text-foreground"
+              >{{ m().name }}</label
             >
             <volt-input
               [id]="'forge-signup-name'"
@@ -60,8 +64,10 @@ import { normalizeAdminBasePath } from './mount-path.js';
             />
           </div>
           <div class="space-y-1.5">
-            <label for="forge-signup-email" class="text-sm font-medium leading-none text-foreground"
-              >Email</label
+            <label
+              for="forge-signup-email"
+              class="text-sm font-medium leading-none text-foreground"
+              >{{ m().email }}</label
             >
             <volt-input
               [id]="'forge-signup-email'"
@@ -75,7 +81,7 @@ import { normalizeAdminBasePath } from './mount-path.js';
             <label
               for="forge-signup-password"
               class="text-sm font-medium leading-none text-foreground"
-              >Password</label
+              >{{ m().password }}</label
             >
             <div class="relative">
               <volt-input
@@ -88,7 +94,7 @@ import { normalizeAdminBasePath } from './mount-path.js';
               <button
                 type="button"
                 class="absolute right-2 top-1/2 -translate-y-1/2 rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                [attr.aria-label]="showPassword() ? m().hidePassword : m().showPassword"
                 (click)="showPassword.set(!showPassword())"
               >
                 @if (showPassword()) {
@@ -103,10 +109,10 @@ import { normalizeAdminBasePath } from './mount-path.js';
           @if (session.error(); as error) {
             <p class="text-sm font-medium text-error" role="alert">{{ describeError(error) }}</p>
           }
-          <p class="sr-only" role="status">{{ session.loading() ? 'Please wait…' : '' }}</p>
+          <p class="sr-only" role="status">{{ session.loading() ? m().pleaseWait : '' }}</p>
 
           <volt-button type="submit" class="w-full" [disabled]="session.loading()">
-            {{ session.loading() ? 'Creating account…' : 'Create account' }}
+            {{ session.loading() ? m().creatingAccount : m().createAccount }}
           </volt-button>
         </form>
       </volt-card>
@@ -122,7 +128,12 @@ export class ForgeSignUpComponent {
   readonly basePath = input<string>();
 
   protected readonly session = inject(ForgeAuthSession);
-  protected readonly describeError = describeSessionError;
+  /** `'en'` (default) or `'es'`; `'es-ES'` and similar resolve to `'es'`. Applied on read. */
+  readonly locale = input<string>();
+  protected readonly localeKey = computed(() => resolveAuthLocale(this.locale()));
+  protected readonly m = computed(() => ADMIN_AUTH_MESSAGES[this.localeKey()]);
+  protected readonly describeError = (error: unknown): string =>
+    localizeAuthError(describeSessionError(error), this.localeKey());
 
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);

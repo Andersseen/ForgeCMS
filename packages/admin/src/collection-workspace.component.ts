@@ -42,11 +42,6 @@ import { ForgeContentRefresh } from './content-refresh.js';
 type StatusFilter = 'all' | 'draft' | 'published';
 
 const STATUS_OPTIONS: StatusFilter[] = ['all', 'published', 'draft'];
-const STATUS_LABELS: Record<StatusFilter, string> = {
-  all: 'All',
-  published: 'Published',
-  draft: 'Draft'
-};
 
 /**
  * Orchestrates one collection: loads its metadata and documents, owns search/sort/filter/pagination
@@ -105,7 +100,7 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
                   [attr.aria-pressed]="status() === option ? 'true' : 'false'"
                   (click)="onStatusChange(option)"
                 >
-                  {{ statusLabels[option] }}
+                  {{ statusLabel(option) }}
                 </button>
               }
             </div>
@@ -210,7 +205,14 @@ export class ForgeCollectionWorkspaceComponent {
   }, 300);
 
   protected readonly statusOptions = STATUS_OPTIONS;
-  protected readonly statusLabels = STATUS_LABELS;
+  protected statusLabel(option: StatusFilter): string {
+    const m = this.m();
+    return option === 'all'
+      ? m.statusAll
+      : option === 'published'
+        ? m.statusPublished
+        : m.statusDraft;
+  }
 
   protected readonly searchField = computed(() => {
     const collectionMeta = this.meta();

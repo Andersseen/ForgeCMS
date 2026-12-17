@@ -61,6 +61,7 @@
     "@angular/compiler-cli": "21.2.27",
     "@babel/core": "7.29.0",
     "@etyma/tooling": "1.0.0",
+    "@axe-core/playwright": "4.13.0",
     "@playwright/test": "1.60.0",
     "@tailwindcss/vite": "4.3.0",
     "@types/babel__core": "7.20.5",

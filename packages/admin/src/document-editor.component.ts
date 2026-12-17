@@ -396,7 +396,8 @@ export class ForgeDocumentEditorComponent {
       }
       if (err instanceof ApiValidationError) {
         const fieldErrors: Record<string, string> = {};
-        for (const detail of err.details) fieldErrors[detail.field] = detail.message;
+        for (const detail of err.details)
+          fieldErrors[detail.field] = this.m().fieldError(detail.code, detail.message);
         this.fieldErrors.set(fieldErrors);
       }
       this.saveError.set(this.describeAdminError(err));
