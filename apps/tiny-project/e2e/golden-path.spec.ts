@@ -1284,7 +1284,7 @@ test('U03 (spec 087): role matrix — the UI hides what the server independently
   await viewerRow.getByRole('button', { name: /^Edit/ }).click();
   await page.locator('select#forge-user-role').selectOption('editor');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.locator('volt-table-row', { hasText: viewerEmail })).toContainText('editor');
+  await expect(page.locator('volt-table-row', { hasText: viewerEmail })).toContainText('Editor');
   await page
     .locator('volt-table-row', { hasText: viewerEmail })
     .getByRole('button', { name: /^Delete/ })
