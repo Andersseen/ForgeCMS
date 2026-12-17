@@ -1,5 +1,16 @@
 # @forge-cms/admin
 
+## 1.5.0
+
+### Minor Changes
+
+- 072d8f6: Editorial UX foundations (spec 113). All additive: unified typed admin messages (`en`/`es`, `ForgeAdminConfig.locale`/`messages`, `provideForgeAdminI18n`) covering the shell, navigation and array/blocks controls, with the English default unchanged; `ForgeAdminConfig.brand` for the sidebar mark; accessible Move up/Move down for array and blocks rows with stable row identity; opt-in `admin: { layout: 'compact' }` on array fields (described to clients as `FieldMeta.layout`).
+
+### Patch Changes
+
+- Updated dependencies [072d8f6]
+  - @forge-cms/angular@1.5.0
+
 ## 1.4.0
 
 ### Minor Changes
