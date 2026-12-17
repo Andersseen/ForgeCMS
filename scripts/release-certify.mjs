@@ -13,6 +13,7 @@
 //                release    packed manifests + runtime/S3/Cloudflare/upgrade/Angular consumers (verify-release.mjs)
 //                compat     strict Angular/admin peer matrix incl. the /studio mount (verify-angular-compat.mjs)
 //                ssr        technical SSR/hydration consumer (verify-ssr-consumer.mjs technical)
+//                analog3    Analog 3 / Nitro 2 / H3 on workerd + D1: API, auth, cold-start SSR (spec 114)
 //                admin-22   the packed admin journey (SSR, /studio mount, WCAG 2.2 A/AA) on Angular 22 + Analog 2.9 under
 //                           local workerd + D1 + R2 (spec 103; the Angular 21 journey runs in s3)
 //                s3         ONE Garage: adapter · lifecycle · packed consumer · S3 recovery · both durable
@@ -51,6 +52,8 @@ const STAGES = [
   { name: 'release', command: ['node', 'scripts/verify-release.mjs'] },
   { name: 'compat', command: ['node', 'scripts/verify-angular-compat.mjs'] },
   { name: 'ssr', command: ['node', 'scripts/verify-ssr-consumer.mjs', 'technical'] },
+  // Spec 114: Analog 3 / Nitro 2 / H3 on local workerd + D1 — API routes, auth, cold-start SSR. No external service.
+  { name: 'analog3', command: ['node', 'scripts/verify-ssr-consumer.mjs', 'analog3'] },
   {
     name: 'admin-22',
     command: ['node', 'scripts/verify-ssr-consumer.mjs', 'journey'],

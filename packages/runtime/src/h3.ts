@@ -85,6 +85,26 @@ export function toForgeRequest(event: H3Event): Request {
   } as RequestInit);
 }
 
+/**
+ * The Cloudflare bindings (`env`) for an H3 event, wherever Nitro left them (spec 114).
+ *
+ * - An API route (`/api/**`) carries them on `event.context.cloudflare.env`.
+ * - An *internal* Analog page-server load (`price.server.ts` `load({ event })`, run during SSR) executes on
+ *   a context with no `cloudflare` key at all — verified on a brand-new workerd isolate — but the
+ *   `cloudflare-module` entry leaves the same bindings on `globalThis.__env__` for the request.
+ *
+ * The global is consulted only when the context has none, and only if it is a non-null object. It is the one
+ * binding set of this Worker deployment (never request input, never another tenant's), so concurrent
+ * requests see the same value. There is deliberately no `process.env` fallback: a Worker without its
+ * binding must fail, not silently run on something else. Returns `undefined` on Node.
+ */
+export function resolveCloudflareEnv<TEnv = unknown>(event: H3Event): TEnv | undefined {
+  const fromContext = event.context.cloudflare?.env;
+  if (fromContext !== undefined) return fromContext as TEnv;
+  const shared = (globalThis as { __env__?: unknown }).__env__;
+  return typeof shared === 'object' && shared !== null ? (shared as TEnv) : undefined;
+}
+
 function platformWaitUntil(event: H3Event): ((promise: Promise<unknown>) => void) | undefined {
   const fromEvent = (event as { waitUntil?: (promise: Promise<unknown>) => void }).waitUntil;
   if (typeof fromEvent === 'function') return fromEvent.bind(event);

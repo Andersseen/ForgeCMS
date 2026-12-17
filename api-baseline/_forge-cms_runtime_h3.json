@@ -3,5 +3,6 @@
   "ForgeRouterOptions",
   "ForgeRouterRoutes",
   "createForgeHandler",
+  "resolveCloudflareEnv",
   "toForgeRequest"
 ]

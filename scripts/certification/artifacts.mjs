@@ -45,6 +45,7 @@ export const RETAINED_SUBPATHS = [
   '@forge-cms/angular/server',
   '@forge-cms/angular/vite',
   '@forge-cms/admin/vite',
+  '@forge-cms/runtime/h3',
   '@forge-cms/testing/contracts'
 ];
 
