@@ -347,23 +347,23 @@
       "id": "bundle.admin.total-js.bytes",
       "path": ["bundle", "consumers", "admin", "totalJs", "bytes"],
       "unit": "bytes",
-      "baseline": 800106,
-      "budget": 841000,
+      "baseline": 851339,
+      "budget": 894000,
       "gate": "hard",
-      "rationale": "All JavaScript of the packed tiny-project consumer (reusable admin) production browser build. Budget = baseline +5% rounded up to the next 1,000 B.",
+      "rationale": "All JavaScript of the packed tiny-project consumer (reusable admin) production browser build. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B.",
       "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
-      "ciObserved": 800106
+      "ciObserved": 851339
     },
     {
       "id": "bundle.admin.total-js.gzip",
       "path": ["bundle", "consumers", "admin", "totalJs", "gzip"],
       "unit": "bytes",
-      "baseline": 220554,
-      "budget": 232000,
+      "baseline": 235505,
+      "budget": 248000,
       "gate": "hard",
-      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B.",
+      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B.",
       "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
-      "ciObserved": 220554
+      "ciObserved": 235505
     },
     {
       "id": "bundle.admin.initial-js.bytes",
@@ -391,23 +391,23 @@
       "id": "bundle.admin.route-chunk.bytes",
       "path": ["bundle", "consumers", "admin", "markerChunks", "adminList", "bytes"],
       "unit": "bytes",
-      "baseline": 206546,
-      "budget": 217000,
+      "baseline": 221097,
+      "budget": 233000,
       "gate": "hard",
-      "rationale": "The lazily loaded chunk holding the admin content list (found by its 'Filter by status' label) \u2014 the admin's own route cost, not in the initial load. Budget = baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 181,154 B): the sign-in-with-a-code flow and its en/es messages live in this chunk. Re-frozen in spec 113 (was 196,807 B): the typed en/es admin message catalog, keyboard row reordering and compact rows ship in this chunk (CI run 50036943036 measured 206,546 B).",
+      "rationale": "The lazily loaded chunk holding the admin content list (found by its 'Filter by status' label) \u2014 the admin's own route cost, not in the initial load. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 181,154 B): the sign-in-with-a-code flow and its en/es messages live in this chunk. Re-frozen in spec 113 (was 196,807 B): the typed en/es admin message catalog, keyboard row reordering and compact rows ship in this chunk (CI run 50036943036 measured 206,546 B).",
       "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
-      "ciObserved": 206546
+      "ciObserved": 221097
     },
     {
       "id": "bundle.admin.route-chunk.gzip",
       "path": ["bundle", "consumers", "admin", "markerChunks", "adminList", "gzip"],
       "unit": "bytes",
-      "baseline": 46389,
-      "budget": 49000,
+      "baseline": 50230,
+      "budget": 53000,
       "gate": "hard",
-      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 39,431 B). Re-frozen in spec 113 (was 43,610 B; CI run 50036943036 measured 46,389 B, +6.4%: the en/es catalog and reorder controls).",
+      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 39,431 B). Re-frozen in spec 113 (was 43,610 B; CI run 50036943036 measured 46,389 B, +6.4%: the en/es catalog and reorder controls).",
       "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
-      "ciObserved": 46389
+      "ciObserved": 50230
     },
     {
       "id": "latency.query.first_page.p50",
