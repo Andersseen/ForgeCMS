@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { VoltButton, VoltCard } from '@voltui/components';
 import { ForgeModalFocusDirective } from './modal-focus.directive.js';
+import { ForgeAdminI18n } from './admin-i18n.js';
 
 /**
  * A generic "are you sure?" overlay — the workspace's delete flow needs one (spec 052 §16: a single
@@ -33,14 +34,14 @@ import { ForgeModalFocusDirective } from './modal-focus.directive.js';
         <volt-card class="w-full max-w-sm space-y-4 p-6" (click)="$event.stopPropagation()">
           <h2 id="forge-confirm-dialog-title" class="text-lg font-semibold">{{ title() }}</h2>
           <p id="forge-confirm-dialog-message" class="text-sm text-muted-foreground">
-            {{ message() }}
+            {{ messageText() }}
           </p>
 
           @if (error(); as message) {
             <p class="text-xs text-destructive" role="alert">{{ message }}</p>
           }
           <!-- Neutral progress, announced politely; always present so the change is observed. -->
-          <p class="sr-only" role="status">{{ pending() ? pendingLabel() : '' }}</p>
+          <p class="sr-only" role="status">{{ pending() ? pendingText() : '' }}</p>
 
           <div class="flex items-center justify-end gap-2 pt-2">
             <volt-button
@@ -51,7 +52,7 @@ import { ForgeModalFocusDirective } from './modal-focus.directive.js';
               [disabled]="pending()"
               (click)="onCancel()"
             >
-              {{ cancelLabel() }}
+              {{ cancelText() }}
             </volt-button>
             <volt-button
               type="button"
@@ -60,7 +61,7 @@ import { ForgeModalFocusDirective } from './modal-focus.directive.js';
               [disabled]="pending()"
               (click)="onConfirm()"
             >
-              {{ pending() ? pendingLabel() : confirmLabel() }}
+              {{ pending() ? pendingText() : confirmText() }}
             </volt-button>
           </div>
         </volt-card>
@@ -71,14 +72,21 @@ import { ForgeModalFocusDirective } from './modal-focus.directive.js';
 export class ForgeConfirmDialogComponent {
   open = input(false);
   title = input.required<string>();
-  message = input('This action cannot be undone.');
-  confirmLabel = input('Delete');
-  cancelLabel = input('Cancel');
+  /** Labels default to the active admin language; an explicit input always wins. */
+  message = input<string | undefined>(undefined);
+  confirmLabel = input<string | undefined>(undefined);
+  cancelLabel = input<string | undefined>(undefined);
   /** The confirmed action is in flight: confirm shows `pendingLabel` and neither button can fire. */
   pending = input(false);
-  pendingLabel = input('Deleting…');
+  pendingLabel = input<string | undefined>(undefined);
   /** The last attempt failed. The dialog stays open so confirming again is the retry. */
   error = input<string | null>(null);
+
+  private readonly m = inject(ForgeAdminI18n).m;
+  protected readonly messageText = computed(() => this.message() ?? this.m().confirmCannotUndo);
+  protected readonly confirmText = computed(() => this.confirmLabel() ?? this.m().confirmDelete);
+  protected readonly cancelText = computed(() => this.cancelLabel() ?? this.m().confirmCancel);
+  protected readonly pendingText = computed(() => this.pendingLabel() ?? this.m().confirmDeleting);
 
   confirm = output<void>();
   cancel = output<void>();

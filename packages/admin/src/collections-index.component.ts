@@ -9,6 +9,7 @@ import { ErrorStateComponent } from './error-state.component.js';
 import { EmptyStateComponent } from './empty-state.component.js';
 import { visibleCollections } from './content-query.js';
 import { describeAdminError } from './admin-error.js';
+import { ForgeAdminI18n } from './admin-i18n.js';
 import type { ForgeAdminConfig } from './config.js';
 
 interface CollectionCard {
@@ -28,19 +29,20 @@ interface CollectionCard {
   template: `
     <div class="space-y-6">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">Content</h1>
-        <p class="text-sm text-muted-foreground mt-1">Collections available to manage.</p>
+        <h1 class="text-2xl font-bold tracking-tight">{{ m().contentTitle }}</h1>
+        <p class="text-sm text-muted-foreground mt-1">{{ m().contentSubtitle }}</p>
       </div>
 
       @if (loading()) {
         <forge-loading-state variant="stat-grid" />
       } @else if (error(); as message) {
-        <forge-error-state title="Couldn't load collections" [message]="message" (retry)="load()" />
-      } @else if (cards().length === 0) {
-        <forge-empty-state
-          title="No collections"
-          message="No collections are configured for this admin."
+        <forge-error-state
+          [title]="m().couldntLoadCollections"
+          [message]="message"
+          (retry)="load()"
         />
+      } @else if (cards().length === 0) {
+        <forge-empty-state [title]="m().noCollections" [message]="m().noCollectionsMessage" />
       } @else {
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (card of cards(); track card.meta.slug) {
@@ -52,7 +54,7 @@ interface CollectionCard {
                 }
                 <p class="text-sm text-muted-foreground mt-3">
                   {{ card.count === null ? '—' : card.count }}
-                  {{ card.count === 1 ? 'document' : 'documents' }}
+                  {{ m().documentCount(card.count ?? 0) }}
                 </p>
               </volt-card>
             </a>
@@ -64,6 +66,7 @@ interface CollectionCard {
 })
 export class ForgeCollectionsIndexComponent implements OnInit {
   private readonly api = inject(CmsApiService);
+  protected readonly m = inject(ForgeAdminI18n).m;
 
   /**
    * Admin config. When unset, the nearest `data.config` on an ancestor route is used — the same

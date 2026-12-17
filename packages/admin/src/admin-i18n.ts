@@ -59,6 +59,24 @@ export interface AdminMessages extends AdminAuthMessages {
   maxReached: (max: number, block: boolean) => string;
   minRequired: (min: number, block: boolean) => string;
   unknownBlock: (type: string) => string;
+  /** Shared screens (collections home, workspace, states, confirm dialog). */
+  retry: string;
+  contentTitle: string;
+  contentSubtitle: string;
+  couldntLoadCollections: string;
+  noCollections: string;
+  noCollectionsMessage: string;
+  documentCount: (count: number) => string;
+  couldntLoadCollection: string;
+  couldntLoadDocuments: string;
+  searchPlaceholder: string;
+  searchNamed: (collection: string) => string;
+  filterByStatus: string;
+  deleteDocumentTitle: string;
+  confirmCannotUndo: string;
+  confirmDelete: string;
+  confirmCancel: string;
+  confirmDeleting: string;
   /** Polite live-region announcement after a move. */
   movedAnnouncement: (rowLabel: string, position: number, total: number) => string;
 }
@@ -107,6 +125,23 @@ const en: AdminMessages = {
     `At least ${min} ${block ? (min === 1 ? 'block' : 'blocks') : min === 1 ? 'row' : 'rows'} required.`,
   unknownBlock: (type) =>
     `Unknown block type “${type}”. It is not part of this collection's schema, so it can't be edited here — its stored content is kept as it is unless you remove it.`,
+  retry: 'Retry',
+  contentTitle: 'Content',
+  contentSubtitle: 'Collections available to manage.',
+  couldntLoadCollections: "Couldn't load collections",
+  noCollections: 'No collections',
+  noCollectionsMessage: 'No collections are configured for this admin.',
+  documentCount: (count) => (count === 1 ? 'document' : 'documents'),
+  couldntLoadCollection: "Couldn't load this collection",
+  couldntLoadDocuments: "Couldn't load documents",
+  searchPlaceholder: 'Search…',
+  searchNamed: (collection) => `Search ${collection}`,
+  filterByStatus: 'Filter by status',
+  deleteDocumentTitle: 'Delete this document?',
+  confirmCannotUndo: 'This action cannot be undone.',
+  confirmDelete: 'Delete',
+  confirmCancel: 'Cancel',
+  confirmDeleting: 'Deleting…',
   movedAnnouncement: (rowLabel, position, total) =>
     `${rowLabel} moved to position ${position} of ${total}.`
 };
@@ -155,6 +190,23 @@ const es: AdminMessages = {
     `Se requiere al menos ${min} ${block ? (min === 1 ? 'bloque' : 'bloques') : min === 1 ? 'fila' : 'filas'}.`,
   unknownBlock: (type) =>
     `Tipo de bloque desconocido «${type}». No forma parte del esquema de esta colección, así que no se puede editar aquí: su contenido guardado se conserva tal cual salvo que lo quites.`,
+  retry: 'Reintentar',
+  contentTitle: 'Contenido',
+  contentSubtitle: 'Colecciones disponibles para gestionar.',
+  couldntLoadCollections: 'No se pudieron cargar las colecciones',
+  noCollections: 'Sin colecciones',
+  noCollectionsMessage: 'No hay colecciones configuradas para este panel.',
+  documentCount: (count) => (count === 1 ? 'documento' : 'documentos'),
+  couldntLoadCollection: 'No se pudo cargar esta colección',
+  couldntLoadDocuments: 'No se pudieron cargar los documentos',
+  searchPlaceholder: 'Buscar…',
+  searchNamed: (collection) => `Buscar en ${collection}`,
+  filterByStatus: 'Filtrar por estado',
+  deleteDocumentTitle: '¿Eliminar este documento?',
+  confirmCannotUndo: 'Esta acción no se puede deshacer.',
+  confirmDelete: 'Eliminar',
+  confirmCancel: 'Cancelar',
+  confirmDeleting: 'Eliminando…',
   movedAnnouncement: (rowLabel, position, total) =>
     `${rowLabel} movido a la posición ${position} de ${total}.`
 };
