@@ -268,7 +268,8 @@ export class ForgeCollectionWorkspaceComponent {
     source: this.collectionSlug,
     computation: () => []
   });
-  protected readonly describeAdminError = describeAdminError;
+  protected readonly describeAdminError = (error: unknown): string =>
+    describeAdminError(error, this.m());
 
   private readonly session = inject(ForgeAuthSession);
   /** Hides create/edit/delete/publish affordances for a viewer who cannot write anyway. Reuses the
@@ -316,7 +317,7 @@ export class ForgeCollectionWorkspaceComponent {
       if (found === null) this.metaError.set(`Collection "${slug}" was not found.`);
     } catch (err) {
       if (token !== this.metaToken) return;
-      this.metaError.set(describeAdminError(err));
+      this.metaError.set(this.describeAdminError(err));
     } finally {
       if (token === this.metaToken) this.metaLoading.set(false);
     }
@@ -378,7 +379,7 @@ export class ForgeCollectionWorkspaceComponent {
       if (epoch !== this.epoch()) return;
       if (isForbiddenError(err)) void this.session.refresh();
       // The document was not deleted: the dialog stays, so confirming again is the retry.
-      this.deleteError.set(describeAdminError(err));
+      this.deleteError.set(this.describeAdminError(err));
       this.deleting.set(false);
       return;
     }
@@ -432,7 +433,7 @@ export class ForgeCollectionWorkspaceComponent {
         this.documentsResource.reload();
         return;
       }
-      this.actionError.set(describeAdminError(err));
+      this.actionError.set(this.describeAdminError(err));
     } finally {
       if (epoch === this.epoch()) this.statusPending.update((ids) => ids.filter((x) => x !== id));
     }

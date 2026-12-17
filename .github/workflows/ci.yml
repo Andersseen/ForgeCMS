@@ -135,7 +135,15 @@ jobs:
       # installs in parallel and they raced for the apt lock (E: Could not get lock
       # /var/lib/apt/lists/lock). If the pins ever diverge, add a second, sequential step.
       - name: Install Playwright (chromium)
-        run: pnpm --filter @forge-cms/www exec playwright install --with-deps chromium
+        # The runner image ships a Microsoft apt source Playwright never needs; when packages.microsoft.com
+        # answers 403 `apt-get update` fails and takes the whole job down. Drop it, and retry once on a blip.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          for attempt in 1 2 3; do
+            pnpm --filter @forge-cms/www exec playwright install --with-deps chromium && exit 0
+            echo "playwright install failed (attempt $attempt)"; sleep 10
+          done
+          exit 1
 
       - name: E2E tests — apps/www
         run: pnpm e2e:www
@@ -194,7 +202,15 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright (chromium)
-        run: pnpm --filter @forge-cms/www exec playwright install --with-deps chromium
+        # The runner image ships a Microsoft apt source Playwright never needs; when packages.microsoft.com
+        # answers 403 `apt-get update` fails and takes the whole job down. Drop it, and retry once on a blip.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          for attempt in 1 2 3; do
+            pnpm --filter @forge-cms/www exec playwright install --with-deps chromium && exit 0
+            echo "playwright install failed (attempt $attempt)"; sleep 10
+          done
+          exit 1
 
       - name: Certify the packed artifacts of this commit
         run: pnpm release:certify
@@ -328,7 +344,15 @@ jobs:
         run: pnpm build
 
       - name: Install Playwright (chromium)
-        run: pnpm --filter @forge-cms/www exec playwright install --with-deps chromium
+        # The runner image ships a Microsoft apt source Playwright never needs; when packages.microsoft.com
+        # answers 403 `apt-get update` fails and takes the whole job down. Drop it, and retry once on a blip.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          for attempt in 1 2 3; do
+            pnpm --filter @forge-cms/www exec playwright install --with-deps chromium && exit 0
+            echo "playwright install failed (attempt $attempt)"; sleep 10
+          done
+          exit 1
 
       # Critical journeys, repeated in fresh processes with retries OFF; every run's first-attempt result is recorded.
       - name: Stability of the critical journeys

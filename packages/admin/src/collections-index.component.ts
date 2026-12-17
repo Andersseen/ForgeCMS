@@ -133,7 +133,7 @@ export class ForgeCollectionsIndexComponent implements OnInit {
       this.cards.set(cards);
     } catch (err) {
       if (token !== this.loadToken) return;
-      this.error.set(describeAdminError(err));
+      this.error.set(describeAdminError(err, this.m()));
     } finally {
       if (token === this.loadToken) this.loading.set(false);
     }

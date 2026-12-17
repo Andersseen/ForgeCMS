@@ -26,6 +26,13 @@ export interface ForgeAdminNavGroup {
   items: ForgeAdminNavItem[];
 }
 
+/** How wide the create/edit dialog is: the existing narrow default, or a wide dialog for long forms. */
+export type ForgeAdminEditorWidth = 'default' | 'wide';
+
+export interface ForgeAdminEditorOptions {
+  width?: ForgeAdminEditorWidth;
+}
+
 export interface ForgeAdminConfig {
   /** Title shown in the sidebar header. Defaults to `ForgeCMS`. */
   title?: string;
@@ -48,6 +55,12 @@ export interface ForgeAdminConfig {
    * only — never HTML. Omitted, the initial of {@link title} is shown, then `F`.
    */
   brand?: { initial?: string; imageUrl?: string };
+  /**
+   * Editor presentation (spec 113). `width: 'wide'` widens the create/edit dialog for long arrays and
+   * structured content; `'default'` (or omitted) keeps the existing narrow dialog. The dialog stays
+   * within the viewport on small screens either way.
+   */
+  editor?: ForgeAdminEditorOptions;
   /** Admin language (spec 113): `'en'` (default) or `'es'`. Host collection labels are never translated. */
   locale?: string;
   /** Partial message overrides over the active language; see `AdminMessages`. */
