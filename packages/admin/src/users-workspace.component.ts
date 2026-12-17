@@ -37,6 +37,7 @@ import { LoadingStateComponent } from './loading-state.component.js';
 import { PageHeaderComponent } from './page-header.component.js';
 import { ForgeConfirmDialogComponent } from './confirm-dialog.component.js';
 import { describeAdminError, isForbiddenError } from './admin-error.js';
+import { ForgeAdminI18n } from './admin-i18n.js';
 
 interface UserFormValue {
   name: string;
@@ -85,12 +86,12 @@ function emptyForm(): UserFormValue {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
-      <forge-page-header title="Users" subtitle="Manage team members and their roles.">
+      <forge-page-header [title]="m().usersTitle" [subtitle]="m().usersSubtitle">
         <div actions>
           @if (!showForm()) {
             <volt-button data-forge-new size="sm" (click)="startCreate()">
               <lmn-plus [size]="14" class="mr-1.5" />
-              New User
+              {{ m().newUser }}
             </volt-button>
           }
         </div>
@@ -99,7 +100,7 @@ function emptyForm(): UserFormValue {
       @if (showForm()) {
         <volt-card class="p-6 space-y-4">
           <h2 class="text-lg font-semibold">
-            {{ editingUser() ? 'Edit user' : 'New user' }}
+            {{ editingUser() ? m().editUserTitle : m().newUserTitle }}
           </h2>
 
           <!-- A real form: Enter submits through the same guarded onSubmit as the button. -->
@@ -109,7 +110,7 @@ function emptyForm(): UserFormValue {
                 <label
                   for="forge-user-name"
                   class="text-sm font-medium leading-none text-foreground"
-                  >Name</label
+                  >{{ m().nameLabel }}</label
                 >
                 <volt-input
                   [id]="'forge-user-name'"
@@ -121,7 +122,7 @@ function emptyForm(): UserFormValue {
                 <label
                   for="forge-user-email"
                   class="text-sm font-medium leading-none text-foreground"
-                  >Email</label
+                  >{{ m().emailLabel }}</label
                 >
                 <volt-input
                   [id]="'forge-user-email'"
@@ -137,7 +138,7 @@ function emptyForm(): UserFormValue {
                 <label
                   for="forge-user-role"
                   class="text-sm font-medium leading-none text-foreground"
-                  >Role</label
+                  >{{ m().roleLabel }}</label
                 >
                 <select
                   id="forge-user-role"
@@ -147,13 +148,13 @@ function emptyForm(): UserFormValue {
                   [attr.aria-describedby]="isEditingSoleAdmin() ? 'forge-user-role-hint' : null"
                   (change)="onRoleChange($event)"
                 >
-                  <option value="admin">Admin</option>
-                  <option value="editor">Editor</option>
-                  <option value="viewer">Viewer</option>
+                  <option value="admin">{{ m().roleAdmin }}</option>
+                  <option value="editor">{{ m().roleEditor }}</option>
+                  <option value="viewer">{{ m().roleViewer }}</option>
                 </select>
                 @if (isEditingSoleAdmin()) {
                   <p id="forge-user-role-hint" class="text-xs text-muted-foreground">
-                    This is the only admin — their role can't be changed until another admin exists.
+                    {{ m().soleAdminRoleHint }}
                   </p>
                 }
               </div>
@@ -162,7 +163,7 @@ function emptyForm(): UserFormValue {
                   for="forge-user-password"
                   class="text-sm font-medium leading-none text-foreground"
                 >
-                  {{ editingUser() ? 'New password (leave blank to keep)' : 'Password' }}
+                  {{ editingUser() ? m().passwordKeepLabel : m().passwordLabel }}
                 </label>
                 <volt-input
                   [id]="'forge-user-password'"
@@ -177,7 +178,7 @@ function emptyForm(): UserFormValue {
             @if (formError(); as message) {
               <p class="text-sm font-medium text-error" role="alert">{{ message }}</p>
             }
-            <p class="sr-only" role="status">{{ saving() ? 'Saving…' : '' }}</p>
+            <p class="sr-only" role="status">{{ saving() ? m().saving : '' }}</p>
 
             <div class="flex items-center justify-end gap-2 pt-2">
               <volt-button
@@ -187,10 +188,10 @@ function emptyForm(): UserFormValue {
                 [disabled]="saving()"
                 (click)="onCancelClick()"
               >
-                Cancel
+                {{ m().confirmCancel }}
               </volt-button>
               <volt-button type="submit" size="sm" [disabled]="saving() || !isAdmin()">
-                {{ saving() ? 'Saving…' : editingUser() ? 'Save' : 'Create' }}
+                {{ saving() ? m().saving : editingUser() ? m().save : m().create }}
               </volt-button>
             </div>
           </form>
@@ -199,7 +200,7 @@ function emptyForm(): UserFormValue {
 
       @if (hasSoleAdmin()) {
         <p id="forge-sole-admin-hint" class="text-xs text-muted-foreground">
-          The only admin can't be deleted or demoted until another admin exists.
+          {{ m().soleAdminHint }}
         </p>
       }
 
@@ -208,31 +209,31 @@ function emptyForm(): UserFormValue {
       } @else if (!isAdmin()) {
         @if (session.expired()) {
           <forge-error-state
-            title="Session expired"
-            message="Your session expired. Sign in again to manage users."
+            [title]="m().sessionExpiredTitle"
+            [message]="m().sessionExpiredUsers"
             [showRetry]="false"
           />
         } @else {
           <forge-error-state
-            title="Access denied"
-            message="You don't have permission to manage users."
+            [title]="m().accessDeniedTitle"
+            [message]="m().accessDeniedUsers"
             [showRetry]="false"
           />
         }
       } @else if (loading()) {
         <forge-loading-state variant="table" />
       } @else if (error()) {
-        <forge-error-state title="Unable to load users" [message]="error()" (retry)="load()" />
+        <forge-error-state [title]="m().couldntLoadUsers" [message]="error()" (retry)="load()" />
       } @else {
         <volt-card class="overflow-hidden">
           <div class="relative w-full overflow-x-auto">
-            <volt-table aria-label="Users">
+            <volt-table [attr.aria-label]="m().usersTable">
               <volt-table-header>
                 <volt-table-row>
-                  <volt-table-head>Name</volt-table-head>
-                  <volt-table-head>Email</volt-table-head>
-                  <volt-table-head>Role</volt-table-head>
-                  <volt-table-head class="text-right">Actions</volt-table-head>
+                  <volt-table-head>{{ m().nameLabel }}</volt-table-head>
+                  <volt-table-head>{{ m().emailLabel }}</volt-table-head>
+                  <volt-table-head>{{ m().roleLabel }}</volt-table-head>
+                  <volt-table-head class="text-right">{{ m().actionsColumn }}</volt-table-head>
                 </volt-table-row>
               </volt-table-header>
               <volt-table-body>
@@ -242,9 +243,9 @@ function emptyForm(): UserFormValue {
                       <div class="flex items-center gap-3">
                         <lmn-users [size]="16" class="text-muted-foreground" />
                         <span class="font-medium">
-                          {{ user.name || 'Unknown' }}
+                          {{ user.name || m().unknownUser }}
                           @if (isSelf(user)) {
-                            <span class="text-xs text-muted-foreground">(you)</span>
+                            <span class="text-xs text-muted-foreground">{{ m().youBadge }}</span>
                           }
                         </span>
                       </div>
@@ -254,7 +255,7 @@ function emptyForm(): UserFormValue {
                       <span
                         class="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-medium"
                       >
-                        {{ user.role || 'viewer' }}
+                        {{ roleLabel(user.role) }}
                       </span>
                     </volt-table-cell>
                     <volt-table-cell class="text-right">
@@ -266,7 +267,7 @@ function emptyForm(): UserFormValue {
                           (click)="startEdit(user)"
                         >
                           <lmn-pencil [size]="14" />
-                          <span class="sr-only">Edit {{ user.name || user.email }}</span>
+                          <span class="sr-only">{{ m().editNamed(user.name || user.email) }}</span>
                         </volt-button>
                         <!-- Focusable on purpose: a disabled button can't be reached by keyboard, so the
                              reason (the last-admin rule) would only exist for a mouse hover. The server
@@ -281,7 +282,9 @@ function emptyForm(): UserFormValue {
                           (click)="requestDelete(user)"
                         >
                           <lmn-trash [size]="14" />
-                          <span class="sr-only">Delete {{ user.name || user.email }}</span>
+                          <span class="sr-only">{{
+                            m().deleteNamed(user.name || user.email)
+                          }}</span>
                         </button>
                       </div>
                     </volt-table-cell>
@@ -296,7 +299,7 @@ function emptyForm(): UserFormValue {
 
     <forge-confirm-dialog
       [open]="deleteTarget() !== null"
-      title="Delete this user?"
+      [title]="m().deleteUserTitle"
       [message]="deleteMessage()"
       [pending]="deleting()"
       [error]="deleteError()"
@@ -311,6 +314,12 @@ export class ForgeUsersWorkspaceComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
   protected readonly session = inject(ForgeAuthSession);
+  protected readonly m = inject(ForgeAdminI18n).m;
+
+  protected roleLabel(role: string | undefined): string {
+    const m = this.m();
+    return role === 'admin' ? m.roleAdmin : role === 'editor' ? m.roleEditor : m.roleViewer;
+  }
 
   readonly users = signal<AuthUser[]>([]);
   readonly loading = signal(true);
@@ -344,7 +353,7 @@ export class ForgeUsersWorkspaceComponent {
 
   readonly deleteMessage = computed(() => {
     const target = this.deleteTarget();
-    return target ? `Delete user ${target.email}? This cannot be undone.` : '';
+    return target ? this.m().deleteUserMessage(target.email ?? '') : '';
   });
 
   constructor() {
@@ -405,7 +414,7 @@ export class ForgeUsersWorkspaceComponent {
     } catch (err) {
       if (token !== this.loadToken) return;
       if (isForbiddenError(err)) void this.session.refresh();
-      this.error.set(describeAdminError(err));
+      this.error.set(describeAdminError(err, this.m()));
     } finally {
       if (token === this.loadToken) this.loading.set(false);
     }
@@ -476,7 +485,7 @@ export class ForgeUsersWorkspaceComponent {
     const editing = this.editingUser();
 
     if (!current.email || (!editing && !current.password)) {
-      this.formError.set('Email and password are required.');
+      this.formError.set(this.m().emailPasswordRequired);
       return;
     }
 
@@ -502,7 +511,7 @@ export class ForgeUsersWorkspaceComponent {
       if (epoch !== this.mutationEpoch) return;
       // Nothing was saved: the form stays exactly as typed so the editor can correct and retry.
       if (isForbiddenError(err)) void this.session.refresh();
-      this.formError.set(describeAdminError(err));
+      this.formError.set(describeAdminError(err, this.m()));
       this.saving.set(false);
       return;
     }
@@ -542,7 +551,7 @@ export class ForgeUsersWorkspaceComponent {
       // Not deleted: keep the dialog (and the row) so confirming again is the retry. A refused
       // last-admin delete (409) keeps the server's own message.
       if (isForbiddenError(err)) void this.session.refresh();
-      this.deleteError.set(describeAdminError(err));
+      this.deleteError.set(describeAdminError(err, this.m()));
       this.deleting.set(false);
       return;
     }

@@ -1,6 +1,8 @@
 export {
   DEFAULT_ADMIN_NAV,
   type ForgeAdminConfig,
+  type ForgeAdminEditorOptions,
+  type ForgeAdminEditorWidth,
   type ForgeAdminNavGroup,
   type ForgeAdminNavIcon,
   type ForgeAdminNavItem

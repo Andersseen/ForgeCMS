@@ -10,6 +10,8 @@
   "FORGE_ADMIN_I18N_OPTIONS",
   "ForgeAdminAuthRoutesOptions",
   "ForgeAdminConfig",
+  "ForgeAdminEditorOptions",
+  "ForgeAdminEditorWidth",
   "ForgeAdminI18n",
   "ForgeAdminI18nOptions",
   "ForgeAdminLayoutComponent",

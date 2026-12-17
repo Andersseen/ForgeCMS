@@ -4,6 +4,7 @@ import {
   ApiValidationError,
   ForgeApiError
 } from '@forge-cms/angular';
+import { ADMIN_MESSAGES, type AdminMessages } from './admin-i18n.js';
 
 /**
  * Turns whatever `CmsApiService` throws into a message an editor can read — never raw JSON or a
@@ -11,30 +12,37 @@ import {
  * `ForgeFieldControl`; this covers the whole-request failure. Reads the structured `ForgeApiError`
  * (spec 075) instead of parsing a status out of the message.
  */
-export function describeAdminError(error: unknown): string {
-  if (error instanceof ApiValidationError) {
-    return 'Fix the highlighted fields and try again.';
-  }
-  if (error instanceof ApiAuthError) {
-    return "You're not signed in, or your session expired. Please sign in again.";
-  }
+export function describeAdminError(
+  error: unknown,
+  messages: Pick<
+    AdminMessages,
+    | 'errValidation'
+    | 'errAuth'
+    | 'errNetwork'
+    | 'errAborted'
+    | 'errInvalidResponse'
+    | 'errForbidden'
+    | 'errNotFound'
+    | 'errTooLarge'
+    | 'errRateLimited'
+    | 'errServer'
+    | 'errGeneric'
+  > = ADMIN_MESSAGES.en
+): string {
+  if (error instanceof ApiValidationError) return messages.errValidation;
+  if (error instanceof ApiAuthError) return messages.errAuth;
   if (error instanceof ForgeApiError) {
-    if (error.kind === 'network')
-      return "Couldn't reach the server. Check your connection and try again.";
-    if (error.kind === 'aborted') return 'The request was cancelled.';
-    if (error.kind === 'invalid-response') {
-      return 'The server sent an unexpected response. Please try again.';
-    }
-    if (error.status === 403) return "You don't have permission to do this.";
-    if (error.status === 404) return 'This document no longer exists.';
+    if (error.kind === 'network') return messages.errNetwork;
+    if (error.kind === 'aborted') return messages.errAborted;
+    if (error.kind === 'invalid-response') return messages.errInvalidResponse;
+    if (error.status === 403) return messages.errForbidden;
+    if (error.status === 404) return messages.errNotFound;
     if (error.status === 409) return error.message;
-    if (error.status === 413) return 'That is too large to upload.';
-    if (error.status === 429) return 'Too many requests. Wait a moment and try again.';
-    if (error.status !== undefined && error.status >= 500) {
-      return 'Something went wrong on the server. Please try again.';
-    }
+    if (error.status === 413) return messages.errTooLarge;
+    if (error.status === 429) return messages.errRateLimited;
+    if (error.status !== undefined && error.status >= 500) return messages.errServer;
   }
-  return 'Something went wrong. Please try again.';
+  return messages.errGeneric;
 }
 
 /**

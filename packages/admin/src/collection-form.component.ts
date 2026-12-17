@@ -14,6 +14,8 @@ import {
 } from '@angular/core';
 import { VoltButton, VoltCard } from '@voltui/components';
 import type { FieldMeta } from '@forge-cms/angular';
+import { ForgeAdminI18n } from './admin-i18n.js';
+import type { ForgeAdminEditorWidth } from './config.js';
 import { ForgeFieldControlComponent } from './field-control.component.js';
 import { normaliseReferences } from './references.js';
 import { toSubmitPayload } from './form-payload.js';
@@ -51,13 +53,19 @@ const FOCUSABLE =
            and the action row stay put while only the fields scroll, so Save/Cancel are always
            reachable on a small screen (spec 086). -->
       <volt-card
-        class="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-hidden"
+        class="w-full max-h-[calc(100dvh-2rem)] overflow-hidden"
+        [class.max-w-lg]="width() !== 'wide'"
+        [class.max-w-5xl]="width() === 'wide'"
+        [attr.data-forge-editor-width]="width()"
         (click)="$event.stopPropagation()"
       >
         <form class="flex max-h-[inherit] min-h-0 flex-col" novalidate (submit)="onSubmit($event)">
           <div class="shrink-0 px-6 pt-6">
             <h2 id="forge-collection-form-title" class="text-lg font-semibold">
-              {{ submitLabel() === 'Create' ? 'New document' : 'Edit document' }}
+              {{
+                heading() ??
+                  (submitLabel() === 'Create' ? m().newDocumentTitle : m().editDocumentTitle)
+              }}
             </h2>
           </div>
 
@@ -87,10 +95,10 @@ const FOCUSABLE =
                 [disabled]="submitting()"
                 (click)="reload.emit()"
               >
-                Reload latest version
+                {{ m().reloadLatest }}
               </volt-button>
             }
-            <p class="sr-only" role="status">{{ submitting() ? 'Saving…' : '' }}</p>
+            <p class="sr-only" role="status">{{ submitting() ? m().saving : '' }}</p>
             <div class="flex items-center justify-end gap-2">
               <volt-button
                 type="button"
@@ -99,10 +107,10 @@ const FOCUSABLE =
                 [disabled]="submitting()"
                 (click)="onCancel()"
               >
-                Cancel
+                {{ m().confirmCancel }}
               </volt-button>
               <volt-button type="submit" size="sm" [disabled]="submitting() || submitDisabled()">
-                {{ submitting() ? 'Saving…' : submitLabel() }}
+                {{ submitting() ? m().saving : submitLabel() }}
               </volt-button>
             </div>
           </div>
@@ -112,6 +120,11 @@ const FOCUSABLE =
   `
 })
 export class ForgeCollectionFormComponent {
+  protected readonly m = inject(ForgeAdminI18n).m;
+  /** Dialog width (`ForgeAdminConfig.editor.width`). `'wide'` suits long arrays and structured content. */
+  width = input<ForgeAdminEditorWidth>('default');
+  /** Dialog title. Omitted, it follows {@link submitLabel}: "Create" is a new document, anything else an edit. */
+  heading = input<string | undefined>(undefined);
   fields = input.required<FieldMeta[]>();
   initialValue = input<Record<string, unknown>>({});
   fieldErrors = input<Record<string, string>>({});

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import type { CollectionMeta, FieldMeta, ListMeta } from '@forge-cms/angular';
 import {
   VoltBadge,
@@ -11,6 +11,7 @@ import {
   VoltTableRow
 } from '@voltui/components';
 import { LmnPencilIcon, LmnPlusIcon, LmnTrashIcon } from 'lumen-icons';
+import { ForgeAdminI18n } from './admin-i18n.js';
 import { PageHeaderComponent } from './page-header.component.js';
 import { EmptyStateComponent } from './empty-state.component.js';
 import { toCellView } from './cell-value.js';
@@ -62,7 +63,7 @@ export interface StatusChangeRequest {
         @if (!readOnly() && documents().length > 0) {
           <volt-button size="sm" (click)="create.emit()">
             <lmn-plus [size]="14" class="mr-1.5" />
-            New
+            {{ m().newDocument }}
           </volt-button>
         }
       </div>
@@ -70,18 +71,14 @@ export interface StatusChangeRequest {
 
     @if (documents().length === 0) {
       <forge-empty-state
-        [title]="'No ' + collection().name.toLowerCase() + ' yet'"
-        [message]="
-          readOnly()
-            ? 'Documents in this collection will show up here once they are published.'
-            : 'Create the first document in this collection to start managing content.'
-        "
+        [title]="m().noneYet(collection().name)"
+        [message]="readOnly() ? m().emptyReadOnly : m().emptyCreate"
       >
         @if (!readOnly()) {
           <div actions>
             <volt-button size="sm" (click)="create.emit()">
               <lmn-plus [size]="14" class="mr-1.5" />
-              New
+              {{ m().newDocument }}
             </volt-button>
           </div>
         }
@@ -95,7 +92,7 @@ export interface StatusChangeRequest {
             <volt-table-row>
               <volt-table-head>{{ titleLabel() }}</volt-table-head>
               @if (showStatus()) {
-                <volt-table-head>Status</volt-table-head>
+                <volt-table-head>{{ m().statusColumn }}</volt-table-head>
               }
               @for (field of columns(); track field.name) {
                 <volt-table-head>
@@ -118,7 +115,7 @@ export interface StatusChangeRequest {
                   }
                 </volt-table-head>
               }
-              <volt-table-head class="text-right">Actions</volt-table-head>
+              <volt-table-head class="text-right">{{ m().actionsColumn }}</volt-table-head>
             </volt-table-row>
           </volt-table-header>
           <volt-table-body>
@@ -140,9 +137,9 @@ export interface StatusChangeRequest {
                 @if (showStatus()) {
                   <volt-table-cell>
                     @if (isPublished(doc)) {
-                      <volt-badge variant="secondary">Published</volt-badge>
+                      <volt-badge variant="secondary">{{ m().statusPublished }}</volt-badge>
                     } @else {
-                      <volt-badge variant="outline">Draft</volt-badge>
+                      <volt-badge variant="outline">{{ m().statusDraft }}</volt-badge>
                     }
                   </volt-table-cell>
                 }
@@ -190,9 +187,9 @@ export interface StatusChangeRequest {
                           (click)="toggleStatus(doc)"
                         >
                           @if (isPending(doc)) {
-                            {{ isPublished(doc) ? 'Unpublishing…' : 'Publishing…' }}
+                            {{ isPublished(doc) ? m().unpublishing : m().publishing }}
                           } @else {
-                            {{ isPublished(doc) ? 'Unpublish' : 'Publish' }}
+                            {{ isPublished(doc) ? m().unpublish : m().publish }}
                           }
                           <span class="sr-only"> {{ labelFor(doc) }}</span>
                         </volt-button>
@@ -204,7 +201,7 @@ export interface StatusChangeRequest {
                         (click)="edit.emit(doc)"
                       >
                         <lmn-pencil [size]="14" />
-                        <span class="sr-only">Edit {{ labelFor(doc) }}</span>
+                        <span class="sr-only">{{ m().editNamed(labelFor(doc)) }}</span>
                       </volt-button>
                       <volt-button
                         variant="ghost"
@@ -213,7 +210,7 @@ export interface StatusChangeRequest {
                         (click)="delete.emit(doc)"
                       >
                         <lmn-trash [size]="14" />
-                        <span class="sr-only">Delete {{ labelFor(doc) }}</span>
+                        <span class="sr-only">{{ m().deleteNamed(labelFor(doc)) }}</span>
                       </volt-button>
                     </div>
                   }
@@ -228,8 +225,7 @@ export interface StatusChangeRequest {
         @if (pagination.totalPages > 1) {
           <div class="mt-4 flex items-center justify-between text-sm">
             <span class="text-muted-foreground">
-              Page {{ pagination.page }} of {{ pagination.totalPages }} ·
-              {{ pagination.totalDocs }} documents
+              {{ m().pageOf(pagination.page, pagination.totalPages, pagination.totalDocs) }}
             </span>
             <div class="flex items-center gap-2">
               <volt-button
@@ -238,7 +234,7 @@ export interface StatusChangeRequest {
                 [disabled]="!pagination.hasPrevPage"
                 (click)="pageChange.emit(pagination.page - 1)"
               >
-                Previous
+                {{ m().previous }}
               </volt-button>
               <volt-button
                 variant="outline"
@@ -246,7 +242,7 @@ export interface StatusChangeRequest {
                 [disabled]="!pagination.hasNextPage"
                 (click)="pageChange.emit(pagination.page + 1)"
               >
-                Next
+                {{ m().next }}
               </volt-button>
             </div>
           </div>
@@ -256,6 +252,7 @@ export interface StatusChangeRequest {
   `
 })
 export class ForgeCollectionListComponent {
+  protected readonly m = inject(ForgeAdminI18n).m;
   collection = input.required<CollectionMeta>();
   documents = input.required<Record<string, unknown>[]>();
   readOnly = input<boolean>(false);
@@ -284,7 +281,7 @@ export class ForgeCollectionListComponent {
   protected sortDescription(field: string): string {
     const sort = this.sort();
     if (!sort || sort.field !== field) return '';
-    return sort.order === 'asc' ? 'sorted ascending' : 'sorted descending';
+    return sort.order === 'asc' ? this.m().sortedAscending : this.m().sortedDescending;
   }
 
   protected readonly asString = (value: unknown): string =>
@@ -293,9 +290,9 @@ export class ForgeCollectionListComponent {
   /** The configured title field's label, or "ID" when the collection has none. */
   protected readonly titleLabel = computed<string>(() => {
     const useAsTitle = this.collection().useAsTitle;
-    if (useAsTitle === undefined) return 'ID';
+    if (useAsTitle === undefined) return this.m().idColumn;
     const field = this.collection().fieldDefinitions.find((f) => f.name === useAsTitle);
-    return field?.label ?? 'Title';
+    return field?.label ?? this.m().titleColumn;
   });
 
   /** Generic columns, minus the field already shown as the row title. */

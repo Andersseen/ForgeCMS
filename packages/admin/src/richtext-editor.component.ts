@@ -11,6 +11,7 @@ import {
   viewChildren
 } from '@angular/core';
 import { VoltButton, VoltTextarea } from '@voltui/components';
+import { ForgeAdminI18n } from './admin-i18n.js';
 
 /** A richtext node, loosely typed exactly as `@forge-cms/core` defines it. */
 interface RichNode {
@@ -72,7 +73,9 @@ function nodeText(node: RichNode): string {
             [attr.aria-label]="blockName($index)"
           >
             <div class="mb-1.5 flex items-center justify-between gap-2">
-              <label class="sr-only" [for]="typeId($index)">{{ blockName($index) }} type</label>
+              <label class="sr-only" [for]="typeId($index)">{{
+                m().richTypeOf(blockName($index))
+              }}</label>
               <select
                 [id]="typeId($index)"
                 class="h-7 rounded border border-input bg-transparent px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -80,7 +83,7 @@ function nodeText(node: RichNode): string {
                 (change)="changeType($index, $event)"
               >
                 @for (option of blockTypes; track option.type) {
-                  <option [value]="option.type">{{ option.label }}</option>
+                  <option [value]="option.type">{{ typeLabel(option.type) }}</option>
                 }
               </select>
               <div class="flex items-center gap-1">
@@ -94,7 +97,7 @@ function nodeText(node: RichNode): string {
                   (click)="move($index, -1)"
                 >
                   <span aria-hidden="true">↑</span>
-                  <span class="sr-only">Move {{ blockName($index) }} up</span>
+                  <span class="sr-only">{{ m().moveUpNamed(blockName($index)) }}</span>
                 </volt-button>
                 <volt-button
                   data-action="down"
@@ -106,7 +109,7 @@ function nodeText(node: RichNode): string {
                   (click)="move($index, 1)"
                 >
                   <span aria-hidden="true">↓</span>
-                  <span class="sr-only">Move {{ blockName($index) }} down</span>
+                  <span class="sr-only">{{ m().moveDownNamed(blockName($index)) }}</span>
                 </volt-button>
                 <volt-button
                   type="button"
@@ -115,11 +118,13 @@ function nodeText(node: RichNode): string {
                   class="h-6 px-1.5 text-xs"
                   (click)="remove($index)"
                 >
-                  Remove<span class="sr-only"> {{ blockName($index) }}</span>
+                  {{ m().remove }}<span class="sr-only"> {{ blockName($index) }}</span>
                 </volt-button>
               </div>
             </div>
-            <label class="sr-only" [for]="textId($index)">{{ blockName($index) }} text</label>
+            <label class="sr-only" [for]="textId($index)">{{
+              m().richTextOf(blockName($index))
+            }}</label>
             <volt-textarea
               [id]="textId($index)"
               [value]="text(block)"
@@ -128,18 +133,17 @@ function nodeText(node: RichNode): string {
             />
           </div>
         } @empty {
-          <p class="text-sm text-muted-foreground">No content yet.</p>
+          <p class="text-sm text-muted-foreground">{{ m().richNoContent }}</p>
         }
 
         <volt-button data-forge-add type="button" variant="outline" size="sm" (click)="add()">
-          Add block<span class="sr-only"> to {{ label() }}</span>
+          {{ m().addBlock }}<span class="sr-only"> {{ m().addToSuffix(label()) }}</span>
         </volt-button>
       </div>
     } @else {
       <div class="space-y-1.5">
         <label class="text-xs text-muted-foreground" [for]="jsonId()">
-          <span class="sr-only">{{ label() }}: </span>This document uses nodes the block editor
-          cannot represent, so it is shown as JSON.
+          <span class="sr-only">{{ label() }}: </span>{{ m().richJsonNote }}
         </label>
         <volt-textarea
           [id]="jsonId()"
@@ -155,6 +159,12 @@ export class ForgeRichTextEditorComponent {
   value = input<unknown>();
   /** The owning field's label; the blocks and their controls are named after it. */
   label = input('Rich text');
+  protected readonly m = inject(ForgeAdminI18n).m;
+
+  protected typeLabel(type: string): string {
+    const m = this.m();
+    return type === 'heading' ? m.richHeading : type === 'quote' ? m.richQuote : m.richParagraph;
+  }
   /** Prefix for the ids of this editor's controls; unique per editor when omitted. */
   idPrefix = input('');
 
@@ -173,7 +183,7 @@ export class ForgeRichTextEditorComponent {
   }
   /** "Body block 2 of 3" — what every control of that block is named after. */
   protected blockName(index: number): string {
-    return `${this.label()} block ${index + 1} of ${this.blocks().length}`;
+    return this.m().richBlockName(this.label(), index + 1, this.blocks().length);
   }
 
   valueChange = output<unknown>();

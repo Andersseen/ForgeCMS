@@ -16,6 +16,7 @@ import { CmsApiService } from '@forge-cms/angular';
 import { VoltButton, buttonVariants } from '@voltui/components';
 import { documentImageUrl, documentLabel } from './document-label.js';
 import { describeAdminError } from './admin-error.js';
+import { ForgeAdminI18n } from './admin-i18n.js';
 
 const LIBRARY_LIMIT = 24;
 
@@ -47,7 +48,7 @@ let nextPickerId = 0;
               class="flex h-14 w-14 items-center justify-center rounded bg-muted text-xs text-muted-foreground"
               aria-hidden="true"
             >
-              file
+              {{ m().fileBadge }}
             </span>
           }
           <div class="min-w-0 flex-1">
@@ -55,7 +56,7 @@ let nextPickerId = 0;
             <p class="truncate font-mono text-xs text-muted-foreground">{{ doc }}</p>
           </div>
           <volt-button data-forge-remove type="button" variant="ghost" size="sm" (click)="clear()">
-            Remove<span class="sr-only"> {{ fileLabel() }}</span>
+            {{ m().remove }}<span class="sr-only"> {{ fileLabel() }}</span>
           </volt-button>
         </div>
       }
@@ -76,7 +77,7 @@ let nextPickerId = 0;
           [attr.aria-controls]="libraryId"
           (click)="toggleLibrary()"
         >
-          {{ showLibrary() ? 'Hide library' : 'Choose existing' }}
+          {{ showLibrary() ? m().hideLibrary : m().chooseExisting }}
         </button>
       </div>
 
@@ -91,7 +92,7 @@ let nextPickerId = 0;
         <div
           [id]="libraryId"
           role="group"
-          aria-label="Media library"
+          [attr.aria-label]="m().mediaLibrary"
           [attr.aria-busy]="libraryLoading() ? 'true' : null"
           class="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto rounded-md border border-border p-2"
         >
@@ -101,7 +102,7 @@ let nextPickerId = 0;
               class="group overflow-hidden rounded border border-transparent hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               (click)="select(item.id)"
               [title]="item.label"
-              [attr.aria-label]="'Select ' + item.label"
+              [attr.aria-label]="m().selectItem(item.label)"
             >
               @if (item.url) {
                 <img [src]="item.url" alt="" class="aspect-square w-full object-cover" />
@@ -113,7 +114,7 @@ let nextPickerId = 0;
             </button>
           } @empty {
             @if (!libraryLoading()) {
-              <p class="col-span-4 p-2 text-xs text-muted-foreground">The library is empty.</p>
+              <p class="col-span-4 p-2 text-xs text-muted-foreground">{{ m().libraryEmpty }}</p>
             }
           }
         </div>
@@ -123,6 +124,7 @@ let nextPickerId = 0;
 })
 export class ForgeUploadPickerComponent implements OnInit {
   private readonly api = inject(CmsApiService);
+  protected readonly m = inject(ForgeAdminI18n).m;
 
   /** The upload-enabled collection this field points at (`media`, usually). */
   collection = input.required<string>();
@@ -141,8 +143,8 @@ export class ForgeUploadPickerComponent implements OnInit {
   protected readonly uploading = signal(false);
   protected readonly libraryLoading = signal(false);
   protected readonly status = computed(() => {
-    if (this.uploading()) return 'Uploading…';
-    if (this.libraryLoading()) return 'Loading library…';
+    if (this.uploading()) return this.m().uploading;
+    if (this.libraryLoading()) return this.m().loadingLibrary;
     return '';
   });
   private readonly injector = inject(Injector);
@@ -201,7 +203,7 @@ export class ForgeUploadPickerComponent implements OnInit {
         }))
       );
     } catch (err) {
-      this.error.set(describeAdminError(err));
+      this.error.set(describeAdminError(err, this.m()));
     } finally {
       this.libraryLoading.set(false);
     }
@@ -230,7 +232,7 @@ export class ForgeUploadPickerComponent implements OnInit {
       this.valueChange.emit(String(record.id));
       input.value = '';
     } catch (err) {
-      this.error.set(describeAdminError(err));
+      this.error.set(describeAdminError(err, this.m()));
     } finally {
       this.uploading.set(false);
       // The input is disabled while uploading, which drops focus: hand it back.
