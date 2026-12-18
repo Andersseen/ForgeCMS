@@ -1,5 +1,11 @@
 # @forge-cms/testing
 
+## 1.7.0
+
+### Patch Changes
+
+- @forge-cms/core@1.7.0
+
 ## 1.6.0
 
 ### Patch Changes
