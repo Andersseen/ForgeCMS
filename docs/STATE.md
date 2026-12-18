@@ -1,5 +1,9 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-18 (spec 116 — media library, API-key administration and settings, branch `feat/forge-1-8-admin-platform`, 1.8 candidate, nothing published, PR #145 / 1.7 not yet merged).** Based on `main` `477a439`; npm `latest` is **1.6.0**. Added (all additive, opt-in): runtime `routes.apiKeys` (`/auth/api-keys` list/create/get/revoke, optional delete; admin-only, CSRF, bounded, host-approved scopes, whitelisted projections, secret only in the create response) and `GET /v1/globals`; angular client methods; admin lazy `forgeAdminMediaRoutes`, `forgeAdminApiKeyRoutes`, `forgeAdminSettingsRoutes`, `forgeAdminPlatformNav`, en/es. Tested: runtime handler suite (9), admin component suites (24), existing suites green. **Not done / not verified:** packed-consumer qualification (Node+libSQL+S3, Cloudflare D1/R2, Analog 3, minimal consumer, Estética PM checkout), browser E2E and screenshots, axe, performance/bundle measurement, coverage/stability gates beyond lint/typecheck/test/build, hosted CI; auto-navigation integration with spec 115 is deferred until #145 merges; globals have no optimistic concurrency. V2-03 stays **not shipped**. See [ADMIN-PLATFORM.md](ADMIN-PLATFORM.md).
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-17 (spec 114 — developer adoption and admin completion, branch `feat/forge-1-6-adoption-admin-completion`, 1.6 candidate, nothing published).**
 > **Published truth:** npm `latest` is **1.5.0** on all twelve packages (verified 2026-12-17), GitHub release `v1.5.0`; 1.4.0 was versioned but never published and is not backfilled. **What 1.5.0 did not contain** (and this
 > branch adds, all additive): the rest of the admin catalogue (list, editor, users, pickers, rich text, request errors, sign-up, status filter, and Spanish text for server validation codes via

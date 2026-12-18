@@ -22,6 +22,7 @@
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | [CONTEXT.md](CONTEXT.md)                         | Why does this project exist? What is its intent?                                                                                  | Rarely (vision changes)    |
 | [STATE.md](STATE.md)                             | What is implemented _right now_? What's broken/missing? What's next?                                                              | **Every work session**     |
+| [ADMIN-PLATFORM.md](ADMIN-PLATFORM.md)           | How do I mount the media library, API-key and settings pages?                                                                     | When those pages change    |
 | [ARCHITECTURE.md](ARCHITECTURE.md)               | How do the packages fit together? What are the stable contracts?                                                                  | When structure changes     |
 | [CONVENTIONS.md](CONVENTIONS.md)                 | How must code be written here?                                                                                                    | When rules change          |
 | [SDD.md](SDD.md)                                 | How do we go from idea → spec → code?                                                                                             | Rarely                     |
