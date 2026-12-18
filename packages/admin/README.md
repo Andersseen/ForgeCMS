@@ -159,3 +159,24 @@ defineField.array({
 ```
 
 Rows that contain nested composites or rich text fall back to the default layout.
+
+## Dashboard and capability-aware navigation (spec 115)
+
+```ts
+children: [...forgeAdminDashboardRoutes(), ...forgeAdminContentRoutes()];
+```
+
+`forgeAdminDashboardRoutes()` mounts `{admin}/dashboard`: totals, published/draft counts (only if a
+collection has drafts) and a card per collection, from the list endpoint's `meta.totalDocs` with
+`limit: 1` — each collection's own read access applies, nothing is downloaded to be counted, and a
+count that fails shows **Unavailable**, never 0. It shows no health, storage-usage or activity
+figures, because nothing measures them. English and Spanish via `AdminMessages`.
+
+The default navigation adds **Dashboard** (and **Analytics**) only when that route is mounted under
+the layout, at your `basePath`. An explicit `ForgeAdminConfig.nav` always wins and is never edited;
+with neither route mounted the navigation is unchanged. A route behind an unloaded `loadChildren` is
+not visible to this check — list it in `nav`. Hiding a link is presentation: the server still
+authorizes every request.
+
+Volt UI: the peer range stays `^1.0.1`; the first-party apps build on 1.6.0 and `release:compat`
+covers 1.0.1, 1.3.2 and 1.6.0 tuples.
