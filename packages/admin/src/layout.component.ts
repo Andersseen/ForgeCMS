@@ -456,6 +456,7 @@ export class ForgeAdminLayoutComponent {
       ['media', this.m().breadcrumbMedia],
       ['users', this.m().navUsers],
       ['api', this.m().breadcrumbApiKeys],
+      ['api-keys', this.m().breadcrumbApiKeys],
       ['settings', this.m().breadcrumbSettings]
     ];
     for (const [segment, label] of sections) {
