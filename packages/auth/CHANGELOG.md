@@ -1,5 +1,12 @@
 # @forge-cms/auth
 
+## 1.6.0
+
+### Patch Changes
+
+- @forge-cms/core@1.6.0
+- @forge-cms/db@1.6.0
+
 ## 1.5.0
 
 ### Minor Changes

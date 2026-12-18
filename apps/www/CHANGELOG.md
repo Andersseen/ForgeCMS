@@ -1,5 +1,21 @@
 # @forge-cms/www
 
+## 0.0.38
+
+### Patch Changes
+
+- Updated dependencies [cab4787]
+- Updated dependencies [cab4787]
+  - @forge-cms/admin@1.6.0
+  - @forge-cms/runtime@1.6.0
+  - @forge-cms/cloudflare@1.6.0
+  - @forge-cms/core@1.6.0
+  - @forge-cms/db@1.6.0
+  - @forge-cms/auth@1.6.0
+  - @forge-cms/storage@1.6.0
+  - @forge-cms/api@1.6.0
+  - @forge-cms/angular@1.6.0
+
 ## 0.0.37
 
 ### Patch Changes
