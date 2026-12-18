@@ -107,6 +107,7 @@ test('scanConsumerFile refuses workspace links, repo reach-ins, aliases and deep
     scanConsumerFile('src/a.ts', "import x from '@forge-cms/angular/server';").length,
     0
   );
+  assert.equal(scanConsumerFile('src/a.ts', "import x from '@forge-cms/runtime/h3';").length, 0);
   assert.equal(
     scanConsumerFile('src/a.ts', "import x from '@forge-cms/testing/contracts';").length,
     0

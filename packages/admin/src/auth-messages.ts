@@ -31,9 +31,19 @@ export interface AdminAuthMessages {
   resendIn: (seconds: number) => string;
   resendReady: string;
   differentEmail: string;
+  signUpTitle: string;
+  signUpSubtitle: string;
+  name: string;
+  createAccount: string;
+  creatingAccount: string;
 }
 
 const en: AdminAuthMessages = {
+  signUpTitle: 'Create an account',
+  signUpSubtitle: 'New accounts start with read/edit access only.',
+  name: 'Name',
+  createAccount: 'Create account',
+  creatingAccount: 'Creating account…',
   title: 'Sign in',
   subtitle: 'Enter your email and password to continue.',
   sessionExpired: 'Your session has expired — please sign in again.',
@@ -62,6 +72,11 @@ const en: AdminAuthMessages = {
 };
 
 const es: AdminAuthMessages = {
+  signUpTitle: 'Crear una cuenta',
+  signUpSubtitle: 'Las cuentas nuevas empiezan solo con permiso de lectura y edición.',
+  name: 'Nombre',
+  createAccount: 'Crear cuenta',
+  creatingAccount: 'Creando cuenta…',
   title: 'Iniciar sesión',
   subtitle: 'Introduce tu correo y contraseña para continuar.',
   sessionExpired: 'Tu sesión ha caducado: inicia sesión de nuevo.',

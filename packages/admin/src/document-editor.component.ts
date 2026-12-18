@@ -29,10 +29,8 @@ import { LoadingStateComponent } from './loading-state.component.js';
 import { ErrorStateComponent } from './error-state.component.js';
 import { describeAdminError, isForbiddenError } from './admin-error.js';
 import { ForgeContentRefresh } from './content-refresh.js';
-
-const CONFLICT_MESSAGE =
-  'Someone else saved this document after you opened it, so your changes were not saved. ' +
-  'They are still here: copy anything you need, then reload the latest version.';
+import { ForgeAdminI18n } from './admin-i18n.js';
+import type { ForgeAdminConfig, ForgeAdminEditorWidth } from './config.js';
 
 /** The server's `updated_at` of a loaded document, exactly as sent; `undefined` when it carries none. */
 function revisionOf(document: Record<string, unknown> | undefined): string | undefined {
@@ -70,7 +68,7 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
       <forge-loading-state variant="blocks" />
     } @else if (metaError(); as message) {
       <forge-error-state
-        title="Couldn't load this collection"
+        [title]="m().couldntLoadCollection"
         [message]="message"
         (retry)="loadMeta()"
       />
@@ -82,7 +80,7 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
         <forge-loading-state variant="blocks" />
       } @else if (loadedDocument() === undefined && !isCreate() && documentRef.error(); as error) {
         <forge-error-state
-          title="Couldn't load this document"
+          [title]="m().couldntLoadDocument"
           [message]="describeAdminError(error)"
           (retry)="documentRef.reload()"
         />
@@ -95,7 +93,9 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
             [fields]="collectionMeta.fieldDefinitions"
             [initialValue]="initialValue()"
             [fieldErrors]="fieldErrors()"
-            [submitLabel]="isCreate() ? 'Create' : 'Save'"
+            [submitLabel]="isCreate() ? m().create : m().save"
+            [heading]="isCreate() ? m().newDocumentTitle : m().editDocumentTitle"
+            [width]="editorWidth()"
             [locales]="collectionMeta.locales ?? []"
             [submitting]="saving()"
             [submitDisabled]="blockedMessage() !== null"
@@ -113,10 +113,10 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
     <!-- The unsaved-changes prompt (spec 086): the same accessible dialog as delete, not window.confirm. -->
     <forge-confirm-dialog
       [open]="leavePrompt()"
-      title="Leave without saving?"
-      message="You have unsaved changes. If you leave now, they will be lost."
-      confirmLabel="Leave without saving"
-      cancelLabel="Stay"
+      [title]="m().leaveTitle"
+      [message]="m().leaveMessage"
+      [confirmLabel]="m().leaveConfirm"
+      [cancelLabel]="m().leaveStay"
       (confirm)="answerLeave(true)"
       (cancel)="answerLeave(false)"
     />
@@ -124,10 +124,10 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
     <!-- Loading the newer version replaces what was typed: asked for, never done silently (spec 111). -->
     <forge-confirm-dialog
       [open]="discardPrompt()"
-      title="Discard your changes?"
-      message="Reloading replaces what you typed with the latest saved version. Your changes will be lost."
-      confirmLabel="Discard and reload"
-      cancelLabel="Keep editing"
+      [title]="m().discardTitle"
+      [message]="m().discardMessage"
+      [confirmLabel]="m().discardConfirm"
+      [cancelLabel]="m().discardKeep"
       (confirm)="answerDiscard(true)"
       (cancel)="answerDiscard(false)"
     />
@@ -139,6 +139,20 @@ export class ForgeDocumentEditorComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly refresh = inject(ForgeContentRefresh, { optional: true });
   private readonly session = inject(ForgeAuthSession);
+  protected readonly m = inject(ForgeAdminI18n).m;
+
+  /** Dialog width. When unset, `editor.width` of the nearest ancestor route's `data.config` applies. */
+  width = input<ForgeAdminEditorWidth | undefined>(undefined);
+  protected readonly editorWidth = computed<ForgeAdminEditorWidth>(() => {
+    const own = this.width();
+    if (own !== undefined) return own;
+    const chain = this.route.snapshot?.pathFromRoot ?? [];
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const inherited = chain[i]?.data?.['config'] as ForgeAdminConfig | undefined;
+      if (inherited) return inherited.editor?.width === 'wide' ? 'wide' : 'default';
+    }
+    return 'default';
+  });
 
   /** Both fall back to route params, for standalone embedding outside the route helper. */
   collection = input<string | undefined>(undefined);
@@ -260,15 +274,16 @@ export class ForgeDocumentEditorComponent {
    *  writes are the server's call). */
   protected readonly blockedMessage = computed<string | null>(() => {
     if (this.session.expired()) {
-      return "Your session expired. Your changes are still here, but they can't be saved until you sign in again.";
+      return this.m().sessionExpiredBlocked;
     }
     const user = this.session.user();
     if (user !== null && !canWriteContent(user)) {
-      return "Your account can't edit content. Your changes are still here but can't be saved.";
+      return this.m().readOnlyBlocked;
     }
     return null;
   });
-  protected readonly describeAdminError = describeAdminError;
+  protected readonly describeAdminError = (error: unknown): string =>
+    describeAdminError(error, this.m());
 
   constructor() {
     // A navigation that outlives the editor must not hang on an unanswered prompt.
@@ -309,7 +324,7 @@ export class ForgeDocumentEditorComponent {
         this.reloadingFrom.set(null);
         if (error !== null) {
           // The typed values were already given up; say why the latest version is not on screen.
-          this.saveError.set(describeAdminError(error));
+          this.saveError.set(this.describeAdminError(error));
           return;
         }
         this.formGeneration.update((generation) => generation + 1);
@@ -330,10 +345,10 @@ export class ForgeDocumentEditorComponent {
       if (token !== this.metaToken) return;
       const found = all.find((entry) => entry.slug === slug) ?? null;
       this.meta.set(found);
-      if (found === null) this.metaError.set(`Collection "${slug}" was not found.`);
+      if (found === null) this.metaError.set(this.m().collectionNotFound(slug));
     } catch (err) {
       if (token !== this.metaToken) return;
-      this.metaError.set(describeAdminError(err));
+      this.metaError.set(this.describeAdminError(err));
     } finally {
       if (token === this.metaToken) this.metaLoading.set(false);
     }
@@ -376,15 +391,16 @@ export class ForgeDocumentEditorComponent {
       if (isRevisionConflict(err)) {
         // Nothing was written and nothing is retried: the form keeps every value (spec 111).
         this.conflict.set(true);
-        this.saveError.set(CONFLICT_MESSAGE);
+        this.saveError.set(this.m().conflictMessage);
         return;
       }
       if (err instanceof ApiValidationError) {
         const fieldErrors: Record<string, string> = {};
-        for (const detail of err.details) fieldErrors[detail.field] = detail.message;
+        for (const detail of err.details)
+          fieldErrors[detail.field] = this.m().fieldError(detail.code, detail.message);
         this.fieldErrors.set(fieldErrors);
       }
-      this.saveError.set(describeAdminError(err));
+      this.saveError.set(this.describeAdminError(err));
     } finally {
       if (visit === this.visit()) this.saving.set(false);
     }

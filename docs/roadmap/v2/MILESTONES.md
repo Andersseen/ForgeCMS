@@ -12,7 +12,7 @@ The inventory below is ordered by dependency and product value, not by release n
 - **Dependencies:** None; first V2 checkpoint.
 - **Acceptance:** Stable artifacts are verified against recorded source; release actions have enforced authorization and protected-branch checks; no unmitigated critical/high security findings remain; documented auth policies are tested; known admin accessibility issues are closed or explicitly accepted with rationale.
 - **Evidence:** Registry/artifact comparison, branch/ruleset and release workflow evidence, security review and tests, auth migration/revocation tests, accessibility scans and keyboard journey.
-- **Status:** **Next.** All acceptance work merged in #127 and `1.1.0` is published. The one remaining step is editorial: the site renders statuses from Glossa, which has no `roadmap.status.Shipped` key yet, so the canonical status cannot change without breaking the deploy. Then V2-01 becomes Shipped and V2-02 Next. Open follow-up outside the acceptance text: `NPM_TOKEN` is still a repository secret ([audit F-07](../../AUDIT-1.2.md)). Evidence by acceptance item:
+- **Status:** **Next.** All acceptance work merged in #127 and `1.1.0` is published. The one remaining step is editorial: the site renders statuses from Glossa, which has no `roadmap.status.Shipped` key yet, so the canonical status cannot change without breaking the deploy. _Re-verified 2026-12-17 (spec 114): the committed contract `apps/www/src/app/i18n/contract.generated.ts` still lists only `roadmap.status.Next` and `roadmap.status.Planned`; adding `Shipped` (en/es/uk) needs authorized Glossa access, which this work did not have, so nothing was changed or faked. A maintainer adds the key in Glossa, regenerates the contract, runs the translation drift gate, and only then flips V2-01 to Shipped._ Then V2-01 becomes Shipped and V2-02 Next. Open follow-up outside the acceptance text: `NPM_TOKEN` is still a repository secret ([audit F-07](../../AUDIT-1.2.md)). Evidence by acceptance item:
   - **Artifacts verified against source:** [dossier — L03 closeout completed](../../1.0-RELEASE-DOSSIER.md#l03-closeout-completed-2026-11-17-spec-108).
   - **Enforced authorization and protected branch:** [spec 108 § applied settings](../../specs/108-release-governance.md#applied-2026-11-17).
   - **Security review:** [dossier — 1.1.0 security review](../../1.0-RELEASE-DOSSIER.md#110-security-review-2026-11-17-spec-108), no critical/high/medium finding.
@@ -29,7 +29,7 @@ The inventory below is ordered by dependency and product value, not by release n
 - **Dependencies:** V2-01 release and support baseline.
 - **Acceptance:** An independent developer can create, configure, persist, and edit a first collection through a short documented path. Measure and report onboarding time, targeting under ten minutes; do not claim that target until measured.
 - **Evidence:** Clean-project consumer runs for each profile and timed independent onboarding reports.
-- **Status:** **Planned.** Existing quickstarts are a foundation; no V2 bootstrap implementation is recorded.
+- **Status:** **Planned.** Implemented so far (not complete): 1.5.0 — optional storage, atomic first-administrator route, `createForgeHandler` (one catch-all route). 1.6 candidate (spec 114) — an Analog 3 + Cloudflare/D1 path whose files are executed from packed tarballs on local workerd + D1 (`pnpm release:ssr:analog3`), a verified cold-start SSR pattern, a migration guide ([ANALOG-CLOUDFLARE.md](../../ANALOG-CLOUDFLARE.md)). **Still missing for Shipped:** the timed independent onboarding report (no onboarding time has been measured, so no time is claimed), a maintained portable Node/libSQL/S3 template on the new router, and configuration diagnostics. The `In Progress` status also has no Glossa key yet (see V2-01).
 
 ## V2-03 — Forge Admin Platform
 
@@ -41,7 +41,7 @@ The inventory below is ordered by dependency and product value, not by release n
 - **Dependencies:** V2-01 security/accessibility baseline; V2-02 consumer setup path.
 - **Acceptance:** A clean consumer gets a coherent usable default admin without rebuilding pages in its own app.
 - **Evidence:** Packed consumer application exercising default and customized admin routes with real backing APIs.
-- **Status:** **Planned.** Current admin reuse is proven; several dashboard and utility pages remain app-local.
+- **Status:** **Planned.** Current admin reuse is proven; several dashboard and utility pages remain app-local. Partial foundation only (not this milestone's acceptance): the reusable admin is localised in English/Spanish, has a configurable wide editor and compact array rows (1.5 shell/arrays, 1.6 completion, spec 114). The dashboard, Media Library, settings and API-key entry points are unchanged; the experimental analytics screen stays English.
 
 ## V2-04 — Professional Content Management UX
 

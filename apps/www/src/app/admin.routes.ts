@@ -12,7 +12,13 @@ import { forgeAuthGuard } from '@forge-cms/angular';
  * Dashboard, media, API and settings are this app's own pages, so the nav lists them explicitly —
  * the package's default nav only offers destinations the package itself mounts (spec 087).
  */
+const ADMIN_LOCALE = import.meta.env['VITE_FORGE_ADMIN_LOCALE'] as string | undefined;
+
 const ADMIN_CONFIG: ForgeAdminConfig = {
+  // Spec 114: the demo opts into the wide editor (long structured arrays); `VITE_FORGE_ADMIN_LOCALE=es`
+  // starts the same admin in Spanish for the localisation journey.
+  editor: { width: 'wide' },
+  ...(ADMIN_LOCALE !== undefined && { locale: ADMIN_LOCALE }),
   nav: [
     {
       label: 'Content',
@@ -46,6 +52,7 @@ export const ADMIN_ROUTES: Routes = [
   // Spec 112: "Sign in with a code" is on only for the e2e build (`VITE_FORGE_LOGIN_CODE=1`).
   ...forgeAdminAuthRoutes({
     signup: false,
+    ...(ADMIN_LOCALE !== undefined && { locale: ADMIN_LOCALE }),
     loginCode: import.meta.env['VITE_FORGE_LOGIN_CODE'] === '1'
   }),
   {

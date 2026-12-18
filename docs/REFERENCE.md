@@ -193,7 +193,9 @@ initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDel
 
 `createForgeHandler({ getRuntime, basePath = '/api', writeRoles = ['admin','editor'], cookieSecure = true, throttle, maxBodyBytes, resolveEnv, routes })` — one H3 1.15 catch-all handler over the
 framework-neutral router of the main entry. `routes.users`, `routes.bootstrap`, `routes.signup`, `routes.loginCode` and `routes.versions` are **off unless set**. `h3` is an optional peer
-dependency. Server only. Additive in 1.5.
+dependency. Server only. Additive in 1.5. `routes.bootstrap.secret` may be `(env) => string` (1.6) to read a Cloudflare binding per request.
+`resolveCloudflareEnv(event)` (1.6) returns the bindings for an H3 event — `event.context.cloudflare.env`, else the object Nitro's `cloudflare-module` leaves on `globalThis.__env__` (what an internal Analog
+page-server `load` sees); never `process.env`. See [ANALOG-CLOUDFLARE.md](ANALOG-CLOUDFLARE.md).
 
 ## `@forge-cms/cloudflare`
 

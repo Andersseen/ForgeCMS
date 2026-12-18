@@ -17,6 +17,7 @@ import type { CollectionMeta } from '@forge-cms/angular';
 import { VoltButton, VoltInput } from '@voltui/components';
 import { documentLabel, shortId } from './document-label.js';
 import { describeAdminError } from './admin-error.js';
+import { ForgeAdminI18n } from './admin-i18n.js';
 
 const SEARCHABLE_KINDS = new Set(['text', 'slug', 'email']);
 const RESULT_LIMIT = 12;
@@ -48,7 +49,7 @@ function isEmptySelection(value: unknown): boolean {
       @if (selected().length > 0) {
         <ul
           class="flex flex-wrap gap-1.5"
-          [attr.aria-label]="(label() || collection()) + ' selected'"
+          [attr.aria-label]="m().selectedSuffix(label() || collection())"
         >
           @for (option of selected(); track option.id) {
             <li
@@ -60,7 +61,7 @@ function isEmptySelection(value: unknown): boolean {
                 type="button"
                 class="rounded text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 (click)="remove(option.id)"
-                [attr.aria-label]="'Remove ' + option.label + (label() ? ' from ' + label() : '')"
+                [attr.aria-label]="m().removeOption(option.label, label())"
               >
                 <span aria-hidden="true">×</span>
               </button>
@@ -75,10 +76,10 @@ function isEmptySelection(value: unknown): boolean {
           [id]="inputId()"
           type="text"
           [value]="term()"
-          [ariaLabel]="label() === '' ? 'Search ' + collection() : ''"
+          [ariaLabel]="label() === '' ? m().searchNamedPicker(collection()) : ''"
           (valueChange)="search($event)"
           (keydown.enter)="onSearchEnter($event)"
-          [placeholder]="'Search ' + collection() + '…'"
+          [placeholder]="m().searchPlaceholderFor(collection())"
         />
 
         <p class="text-xs text-muted-foreground" role="status">{{ status() }}</p>
@@ -91,7 +92,7 @@ function isEmptySelection(value: unknown): boolean {
           <ul
             data-forge-results
             class="max-h-48 divide-y divide-border overflow-y-auto rounded-md border border-border"
-            [attr.aria-label]="'Search results for ' + (label() || collection())"
+            [attr.aria-label]="m().searchResultsFor(label() || collection())"
           >
             @for (option of results(); track option.id) {
               <li>
@@ -111,7 +112,7 @@ function isEmptySelection(value: unknown): boolean {
         }
       } @else {
         <volt-button data-forge-clear type="button" variant="outline" size="sm" (click)="clear()">
-          Choose another<span class="sr-only"> {{ label() || collection() }}</span>
+          {{ m().chooseAnother }}<span class="sr-only"> {{ label() || collection() }}</span>
         </volt-button>
       }
     </div>
@@ -119,6 +120,7 @@ function isEmptySelection(value: unknown): boolean {
 })
 export class ForgeRelationPickerComponent implements OnInit {
   private readonly api = inject(CmsApiService);
+  protected readonly m = inject(ForgeAdminI18n).m;
 
   collection = input.required<string>();
   many = input(false);
@@ -137,10 +139,10 @@ export class ForgeRelationPickerComponent implements OnInit {
   protected readonly error = signal<string | null>(null);
   /** Polite status for the search: progress, then how it ended. */
   protected readonly status = computed(() => {
-    if (this.loading()) return 'Searching…';
+    if (this.loading()) return this.m().searching;
     if (this.error() !== null || this.term().trim() === '') return '';
     const count = this.results().length;
-    return count === 0 ? 'No matches.' : `${count} ${count === 1 ? 'result' : 'results'}.`;
+    return count === 0 ? this.m().noMatches : this.m().resultCount(count);
   });
 
   private readonly injector = inject(Injector);
@@ -239,7 +241,7 @@ export class ForgeRelationPickerComponent implements OnInit {
       }
     } catch (err) {
       if (token !== this.searchToken) return;
-      this.error.set(describeAdminError(err));
+      this.error.set(describeAdminError(err, this.m()));
     } finally {
       if (token === this.searchToken) this.loading.set(false);
     }

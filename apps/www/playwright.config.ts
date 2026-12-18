@@ -17,7 +17,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /login-code\.spec\.ts/,
+      testIgnore: /(login-code|admin-es)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] }
     },
     {
@@ -27,6 +27,12 @@ export default defineConfig({
       name: 'login-code',
       testMatch: /login-code\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5174' }
+    },
+    {
+      // Spec 114: the same admin started in Spanish (`VITE_FORGE_ADMIN_LOCALE=es`).
+      name: 'admin-es',
+      testMatch: /admin-es\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5175' }
     }
   ],
   webServer: [
@@ -43,6 +49,13 @@ export default defineConfig({
       command:
         'FORGE_E2E_LOGIN_CODE=1 VITE_FORGE_LOGIN_CODE=1 pnpm --filter @forge-cms/www dev --port 5174 --strictPort',
       url: 'http://127.0.0.1:5174',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000
+    },
+    {
+      command:
+        'VITE_FORGE_ADMIN_LOCALE=es pnpm --filter @forge-cms/www dev --port 5175 --strictPort',
+      url: 'http://127.0.0.1:5175',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000
     }

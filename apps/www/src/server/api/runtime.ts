@@ -198,6 +198,27 @@ const landingPages = defineCollection({
   }
 });
 
+/**
+ * The real-consumer shape behind the compact + wide editor (spec 114): a price list whose eleven rows are
+ * `nombre` / `precio` / `variante`. `precio` is deliberately free text — "Consultar", "Desde 45 €", "17/14 €".
+ */
+const priceList = defineCollection({
+  slug: 'price_list',
+  admin: { useAsTitle: 'title' },
+  fields: {
+    title: defineField.text({ required: true }),
+    treatments: defineField.array({
+      label: 'Treatments',
+      admin: { layout: 'compact' },
+      fields: {
+        nombre: defineField.text({ required: true, label: 'Nombre' }),
+        precio: defineField.text({ label: 'Precio' }),
+        variante: defineField.boolean({ label: 'Variante' })
+      }
+    })
+  }
+});
+
 export const collections = [
   pages,
   posts,
@@ -209,7 +230,8 @@ export const collections = [
   forms,
   navigation,
   siteConfig,
-  landingPages
+  landingPages,
+  priceList
 ];
 
 const siteSettingsGlobal = defineGlobal({
@@ -392,6 +414,30 @@ async function seedIfEmpty(runtime: ForgeCmsRuntime): Promise<void> {
           body: 'The Local API is the point: no HTTP hop between your CMS and your app.',
           attribution: 'docs/ROADMAP.md'
         }
+      ]
+    }
+  });
+
+  await runtime.create({
+    collection: 'price_list',
+    data: {
+      title: 'Tarifas',
+      treatments: [
+        { nombre: 'Limpieza facial', precio: '55 €', variante: false },
+        {
+          nombre: 'Peeling químico con una denominación deliberadamente larga',
+          precio: 'Desde 45 €',
+          variante: true
+        },
+        { nombre: 'Mesoterapia', precio: 'Consultar', variante: false },
+        { nombre: 'Bonos de 5 sesiones', precio: 'Bonos', variante: false },
+        { nombre: 'Depilación láser (axilas)', precio: '17/14 €', variante: true },
+        { nombre: 'Depilación láser (piernas)', precio: '60 €', variante: false },
+        { nombre: 'Radiofrecuencia', precio: 'Desde 70 €', variante: false },
+        { nombre: 'Masaje relajante', precio: '40 €', variante: false },
+        { nombre: 'Hidratación profunda', precio: '', variante: false },
+        { nombre: 'Tratamiento antimanchas', precio: 'Consultar', variante: true },
+        { nombre: 'Revisión', precio: '0 €', variante: false }
       ]
     }
   });

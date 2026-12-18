@@ -24,6 +24,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { verifyAnalog3Consumer } from './ssr-consumer/analog3.mjs';
 import { verifyJourneyConsumer } from './ssr-consumer/journey.mjs';
 import { isolateProcess, registryInstallOptions } from './registry/registry-consumers.mjs';
 import { assertExactVersion, registrySpecs } from './registry/lib.mjs';
@@ -69,6 +70,8 @@ try {
       `Real-registry mode: @forge-cms/* ${registryVersion} from npm (no packed tarballs)`
     );
   }
+  // Spec 114: Analog 3 / Nitro 2 / H3 / workerd + D1 (needs no external service). `pnpm release:ssr analog3`.
+  if (selected('analog3')) await verifyAnalog3Consumer({ workDir, tarballs, install });
   if (selected('technical')) await verifyTechnicalConsumer({ workDir, tarballs, install });
   if (selected('journey')) {
     await verifyJourneyConsumer({

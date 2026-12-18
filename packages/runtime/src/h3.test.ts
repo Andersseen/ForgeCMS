@@ -7,7 +7,8 @@ import { defineCollection, defineField } from '@forge-cms/core';
 import { InMemoryDatabaseAdapter } from '@forge-cms/db';
 import { UsersCollectionAuthAdapter, defineUsersCollection } from '@forge-cms/auth';
 import { ForgeCmsRuntime } from './runtime.js';
-import { createForgeHandler } from './h3.js';
+import { createForgeHandler, resolveCloudflareEnv } from './h3.js';
+import type { H3Event } from 'h3';
 
 const SECRET = 'h3-test-installation-secret-xx';
 let server: Server | undefined;
@@ -97,5 +98,46 @@ describe('createForgeHandler over h3 on Node (spec 113)', () => {
     });
     expect(big.status).toBe(413);
     expect((await fetch(`${base}/api/v1/notes`)).status).toBe(200);
+  });
+});
+
+describe('resolveCloudflareEnv (spec 114)', () => {
+  const event = (context: Record<string, unknown>) => ({ context }) as unknown as H3Event;
+  const withGlobal = (value: unknown, run: () => void) => {
+    const g = globalThis as { __env__?: unknown };
+    const before = g.__env__;
+    g.__env__ = value;
+    try {
+      run();
+    } finally {
+      if (before === undefined) delete g.__env__;
+      else g.__env__ = before;
+    }
+  };
+
+  it('prefers the event context (API routes)', () => {
+    const env = { DB: 'context' };
+    withGlobal({ DB: 'global' }, () => {
+      expect(resolveCloudflareEnv(event({ cloudflare: { env } }))).toBe(env);
+    });
+  });
+
+  it('falls back to the Nitro global for an internal load without a cloudflare context', () => {
+    const env = { DB: 'global' };
+    withGlobal(env, () => expect(resolveCloudflareEnv(event({ params: {} }))).toBe(env));
+  });
+
+  it('is undefined on Node and never reads process.env', () => {
+    process.env['DB'] = 'not-a-binding';
+    try {
+      expect(resolveCloudflareEnv(event({}))).toBeUndefined();
+    } finally {
+      delete process.env['DB'];
+    }
+  });
+
+  it('ignores a global that is not an object', () => {
+    withGlobal('nope', () => expect(resolveCloudflareEnv(event({}))).toBeUndefined());
+    withGlobal(null, () => expect(resolveCloudflareEnv(event({}))).toBeUndefined());
   });
 });

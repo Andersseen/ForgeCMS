@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,8 +9,10 @@ import {
   forwardRef,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
   viewChildren
 } from '@angular/core';
@@ -73,6 +76,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
   selector: 'forge-field-control',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     VoltInput,
     VoltTextarea,
     VoltSwitch,
@@ -142,52 +146,24 @@ const NATIVE_REQUIRED_KINDS = new Set([
               role="group"
               [class]="
                 compact()
-                  ? 'space-y-2 rounded-md border border-border/60 p-2'
+                  ? 'space-y-2 rounded-md border border-border/60 p-2 sm:flex sm:items-end sm:gap-3 sm:space-y-0'
                   : 'space-y-3 rounded-md border border-border/60 p-3'
               "
               [attr.aria-label]="rowLabel($index)"
               [attr.data-forge-layout]="compact() ? 'compact' : null"
             >
-              <div class="flex items-center justify-between gap-2" data-forge-row-action>
-                <span class="text-xs text-muted-foreground" aria-hidden="true">{{
-                  m().rowNumber($index + 1)
-                }}</span>
-                <div class="flex items-center gap-1">
-                  <volt-button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-forge-move="up"
-                    [disabled]="$first"
-                    (click)="moveRow($index, -1)"
-                  >
-                    {{ m().moveUp }}<span class="sr-only"> {{ rowLabel($index) }}</span>
-                  </volt-button>
-                  <volt-button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-forge-move="down"
-                    [disabled]="$last"
-                    (click)="moveRow($index, 1)"
-                  >
-                    {{ m().moveDown }}<span class="sr-only"> {{ rowLabel($index) }}</span>
-                  </volt-button>
-                  <volt-button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    [disabled]="!canRemoveRow()"
-                    (click)="removeRow($index)"
-                  >
-                    {{ m().remove }}<span class="sr-only"> {{ rowLabel($index) }}</span>
-                  </volt-button>
-                </div>
-              </div>
+              @if (!compact()) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    rowActions;
+                    context: { $implicit: { index: rowIndex, first: $first, last: $last } }
+                  "
+                />
+              }
               <div
                 [class]="
                   compact()
-                    ? 'grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]'
+                    ? 'grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 sm:flex-1 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]'
                     : 'space-y-3'
                 "
               >
@@ -195,7 +171,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
                   <forge-field-control
                     [field]="child"
                     [value]="row[child.name]"
-                    [errors]="errors()"
+                    [errors]="rowErrors()"
                     [path]="rowPath(rowIndex, child.name)"
                     [locales]="locales()"
                     [activeLocale]="effectiveLocale()"
@@ -203,10 +179,57 @@ const NATIVE_REQUIRED_KINDS = new Set([
                   />
                 }
               </div>
+              @if (compact()) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    rowActions;
+                    context: { $implicit: { index: rowIndex, first: $first, last: $last } }
+                  "
+                />
+              }
             </div>
           } @empty {
             <p class="text-sm text-muted-foreground">{{ m().noRows }}</p>
           }
+
+          <ng-template #rowActions let-ctx>
+            <div class="flex items-center justify-between gap-2 sm:shrink-0" data-forge-row-action>
+              <span class="text-xs text-muted-foreground" aria-hidden="true">{{
+                m().rowNumber(ctx.index + 1)
+              }}</span>
+              <div class="flex items-center gap-1">
+                <volt-button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-forge-move="up"
+                  [disabled]="ctx.first"
+                  (click)="moveRow(ctx.index, -1)"
+                >
+                  {{ m().moveUp }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
+                </volt-button>
+                <volt-button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-forge-move="down"
+                  [disabled]="ctx.last"
+                  (click)="moveRow(ctx.index, 1)"
+                >
+                  {{ m().moveDown }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
+                </volt-button>
+                <volt-button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  [disabled]="!canRemoveRow()"
+                  (click)="removeRow(ctx.index)"
+                >
+                  {{ m().remove }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
+                </volt-button>
+              </div>
+            </div>
+          </ng-template>
 
           <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
           @if (limitHint(); as hint) {
@@ -293,7 +316,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
                 <forge-field-control
                   [field]="child"
                   [value]="row[child.name]"
-                  [errors]="errors()"
+                  [errors]="rowErrors()"
                   [path]="rowPath(rowIndex, child.name)"
                   [locales]="locales()"
                   [activeLocale]="effectiveLocale()"
@@ -675,6 +698,37 @@ export class ForgeFieldControlComponent {
   // same objects and therefore the same keys, and the DOM row (focus, validation) goes with the content.
   private readonly rowIdentity = new WeakMap<object, number>();
   private nextRowKey = 0;
+
+  /**
+   * Row identity at the moment the current server errors arrived. Server errors are keyed by position
+   * (`steps.1.title`); a move or removal afterwards must not leave an error pointing at a different row.
+   */
+  private readonly errorRowKeys = linkedSignal<Record<string, string>, number[]>({
+    source: this.errors,
+    computation: () => untracked(() => this.rowValues().map((row) => this.rowKey(row)))
+  });
+
+  /** `errors()` with the indexed keys of this array's rows re-pointed at where each row is now; a removed row's error is dropped. */
+  protected readonly rowErrors = computed<Record<string, string>>(() => {
+    const errors = this.errors();
+    const kind = this.field().kind;
+    if (kind !== 'array' && kind !== 'blocks') return errors;
+    const prefix = `${this.childPath('')}`;
+    const snapshot = this.errorRowKeys();
+    const current = this.rowValues().map((row) => this.rowKey(row));
+    const out: Record<string, string> = {};
+    for (const [key, message] of Object.entries(errors)) {
+      const match = key.startsWith(prefix) ? /^(\d+)(\..*)?$/.exec(key.slice(prefix.length)) : null;
+      if (!match) {
+        out[key] = message;
+        continue;
+      }
+      const original = snapshot[Number(match[1])];
+      const now = original === undefined ? -1 : current.indexOf(original);
+      if (now >= 0) out[`${prefix}${now}${match[2] ?? ''}`] = message;
+    }
+    return out;
+  });
 
   protected rowKey(row: object): number {
     let key = this.rowIdentity.get(row);

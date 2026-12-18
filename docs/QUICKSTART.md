@@ -10,6 +10,9 @@ runs it.
 | An Angular/Analog developer who wants the admin | [Angular/Analog quickstart](../apps/www/src/content/docs/angular-quickstart.md) | the above + `angular` · `admin` + the documented Angular peers |
 
 Prerequisites for both: **Node >= 22**, **pnpm 10**, TypeScript 5.9 with strict ESM output. The same pages are published at
+A third path, for **Analog 3 on Cloudflare Workers + D1** (one catch-all API route, binding-based first-administrator setup, cold-start SSR, Spanish admin), is in
+[ANALOG-CLOUDFLARE.md](ANALOG-CLOUDFLARE.md); it is exercised by `pnpm release:ssr:analog3` rather than `docs:verify:consumers`.
+
 <https://forge-cms.pages.dev/docs/server-quickstart> and <https://forge-cms.pages.dev/docs/angular-quickstart>.
 
 After a quickstart:
