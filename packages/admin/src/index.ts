@@ -69,3 +69,10 @@ export { forgeAdminAuthRoutes, type ForgeAdminAuthRoutesOptions } from './auth-r
 // Forge Analytics (spec 057) — experimental, opt-in
 export { ForgeAnalyticsDashboardComponent } from './analytics-dashboard.component.js';
 export { forgeAdminAnalyticsRoutes } from './analytics-routes.js';
+
+// Reusable dashboard and capability-aware navigation (spec 115)
+export { ForgeAdminDashboardComponent } from './dashboard.component.js';
+export { forgeAdminDashboardRoutes } from './dashboard-routes.js';
+export { loadDashboardSummary } from './dashboard-summary.js';
+export type { DashboardSummary, CollectionSummary } from './dashboard-summary.js';
+export { mountedAdminDestinations, type MountedAdminDestinations } from './mounted-routes.js';

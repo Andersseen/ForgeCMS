@@ -11,7 +11,7 @@ import {
   input,
   viewChild
 } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, skip, startWith } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -50,6 +50,7 @@ import {
 import { adminNavFor } from './config.js';
 import type { ForgeAdminConfig, ForgeAdminNavGroup, ForgeAdminNavItem } from './config.js';
 import { isUnderPath, normalizeAdminBasePath } from './mount-path.js';
+import { mountedAdminDestinations } from './mounted-routes.js';
 import { ForgeMainLandmarkDirective } from './main-landmark.directive.js';
 import { ThemeService } from './theme.service.js';
 
@@ -312,13 +313,22 @@ export class ForgeAdminLayoutComponent {
   protected readonly navGroups = computed<ForgeAdminNavGroup[]>(
     () =>
       this.config()?.nav ??
-      adminNavFor(this.basePath(), {
-        content: this.m().navContent,
-        collections: this.m().navCollections,
-        usersAccess: this.m().navUsersAccess,
-        users: this.m().navUsers
-      })
+      adminNavFor(
+        this.basePath(),
+        {
+          content: this.m().navContent,
+          collections: this.m().navCollections,
+          usersAccess: this.m().navUsersAccess,
+          users: this.m().navUsers,
+          dashboard: this.m().navDashboard,
+          analytics: this.m().navAnalytics
+        },
+        this.mounted
+      )
   );
+
+  /** Optional routes the host mounted under this layout, read once from the real router config. */
+  private readonly mounted = mountedAdminDestinations(inject(ActivatedRoute).routeConfig);
 
   private readonly i18n = inject(ForgeAdminI18n);
   /** The active admin messages (spec 113). */
@@ -452,6 +462,7 @@ export class ForgeAdminLayoutComponent {
     }
 
     const sections: Array<[string, string]> = [
+      ['dashboard', this.m().navDashboard],
       ['collections', this.m().navCollections],
       ['media', this.m().breadcrumbMedia],
       ['users', this.m().navUsers],

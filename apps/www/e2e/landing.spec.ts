@@ -201,7 +201,7 @@ test('swap, localization and analytics respond to the user, never on their own',
   const l10n = page.locator('#localization');
   const editor = l10n.getByRole('group', { name: /Notices/ });
   await expect(editor).toContainText('Tratamientos faciales');
-  const locales = l10n.getByRole('group', { name: 'Editing locale' });
+  const locales = l10n.getByRole('radiogroup', { name: 'Editing locale' });
   await expect(locales.getByRole('radio', { checked: true })).toHaveCount(1);
   await locales.getByRole('radio', { name: 'EN', exact: true }).click();
   await expect(locales.getByRole('radio', { name: 'EN', exact: true })).toBeChecked();
@@ -213,7 +213,7 @@ test('swap, localization and analytics respond to the user, never on their own',
   const analytics = page.locator('#analytics');
   await expect(analytics).toContainText('Illustrative preview · not live data');
   await expect(analytics).toContainText('1,284');
-  const ranges = analytics.getByRole('group', { name: 'Date range' });
+  const ranges = analytics.getByRole('radiogroup', { name: 'Date range' });
   await ranges.getByRole('radio', { name: '30d', exact: true }).focus();
   await page.keyboard.press('Space');
   await expect(ranges.getByRole('radio', { name: '30d', exact: true })).toBeChecked();

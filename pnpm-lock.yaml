@@ -118,8 +118,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/storage
       '@voltui/components':
-        specifier: 1.1.0
-        version: 1.1.0(88a40c7383cb20b8dad908fc2fb403bf)
+        specifier: 1.6.0
+        version: 1.6.0(0bc55358ef5a050a9974009d35caea13)
       h3:
         specifier: 1.15.11
         version: 1.15.11
@@ -214,7 +214,7 @@ importers:
     devDependencies:
       '@analogjs/vite-plugin-angular':
         specifier: 2.4.8
-        version: 2.4.8(@angular/build@21.2.31(514e8afe4773fc94070a10ca66311af6))
+        version: 2.4.8(@angular/build@21.2.31(0eb62093107a5929ea03756b2e20e787))
       '@angular/cdk':
         specifier: 21.2.11
         version: 21.2.11(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
@@ -246,8 +246,8 @@ importers:
         specifier: 22.15.3
         version: 22.15.3
       '@voltui/components':
-        specifier: 1.0.1
-        version: 1.0.1(88a40c7383cb20b8dad908fc2fb403bf)
+        specifier: 1.6.0
+        version: 1.6.0(0bc55358ef5a050a9974009d35caea13)
       jsdom:
         specifier: 27.4.0
         version: 27.4.0
@@ -394,8 +394,8 @@ importers:
         specifier: 0.1.0
         version: 0.1.0
       '@voltui/components':
-        specifier: 1.0.1
-        version: 1.0.1(88a40c7383cb20b8dad908fc2fb403bf)
+        specifier: 1.6.0
+        version: 1.6.0(0bc55358ef5a050a9974009d35caea13)
       h3:
         specifier: 1.15.11
         version: 1.15.11
@@ -564,8 +564,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/storage
       '@voltui/components':
-        specifier: 1.1.0
-        version: 1.1.0(88a40c7383cb20b8dad908fc2fb403bf)
+        specifier: 1.6.0
+        version: 1.6.0(0bc55358ef5a050a9974009d35caea13)
       angular-movement:
         specifier: 1.2.0
         version: 1.2.0(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))
@@ -666,7 +666,7 @@ importers:
     devDependencies:
       '@analogjs/vite-plugin-angular':
         specifier: 2.4.8
-        version: 2.4.8(@angular/build@21.2.31(514e8afe4773fc94070a10ca66311af6))
+        version: 2.4.8(@angular/build@21.2.31(0eb62093107a5929ea03756b2e20e787))
       '@angular/cdk':
         specifier: 21.2.11
         version: 21.2.11(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
@@ -692,8 +692,8 @@ importers:
         specifier: 7.20.5
         version: 7.20.5
       '@voltui/components':
-        specifier: 1.0.1
-        version: 1.0.1(88a40c7383cb20b8dad908fc2fb403bf)
+        specifier: 1.6.0
+        version: 1.6.0(0bc55358ef5a050a9974009d35caea13)
       jsdom:
         specifier: 27.4.0
         version: 27.4.0
@@ -3402,10 +3402,10 @@ packages:
     resolution: {integrity: sha512-tmmZ3lQxAe/k/+rNnXQRawJ4NjxO2hqiOLTHvWchtGZULp4RyFeh6aU4XdOYBFe2KE1oShQTv4AblOs2iOrNnQ==}
     engines: {node: '>= 10.0.0'}
 
-  '@phenomnomnominal/tsquery@6.1.3':
-    resolution: {integrity: sha512-CEqpJ872StsxRmwv9ePCZ4BCisrJSlREUC5XxIRYxhvODt4aQoJFFmjTgaP6meyKiiXxxN/VWPZ58j4yHXRkmw==}
+  '@phenomnomnominal/tsquery@6.2.0':
+    resolution: {integrity: sha512-Vo9nkhfZxDB/sBiqIY3pjDC4mOSyure+AFlEW5hcy/tRE82MqCXjRN4InnVNMldinRt0dLYqg4HAU2XPq5e1LA==}
     peerDependencies:
-      typescript: ^3 || ^4 || ^5
+      typescript: '>3.0.0'
 
   '@pkgjs/parseargs@0.11.0':
     resolution: {integrity: sha512-+1VkjdD0QBLPodGrJUeqarH8VAIvQODIbwh9XpP5Syisf7YoQgsJKPNFoqqLQlu+VQ/tVSshMR6loPMn8U+dPg==}
@@ -4286,19 +4286,21 @@ packages:
   '@vitest/utils@4.1.6':
     resolution: {integrity: sha512-FxIY+U81R3LGKCxaHHFRQ5+g6/iRgGLmeHWdp2Amj4ljQRrEIWHmZyDfDYBRZlpyqA7qKxtS9DD1dhk8RnRIVQ==}
 
-  '@voltui/components@1.0.1':
-    resolution: {integrity: sha512-/yTCyqLF+C9Wtj93Nae3p4f6glayaJs0BBvNDKtso06NoyyvowYP5owkRfcCT+j3TaJAesHTqxEcaPp5XRx9hw==}
+  '@voltui/components@1.6.0':
+    resolution: {integrity: sha512-gPdqJo42ovtQn4Yc07bem/SEWDIoRe/rbsCWT7jG2CCL1BZWQKnV82faFqplVpk9GDSA0dyZWqT0n0lKreeXvQ==}
     peerDependencies:
-      '@angular/common': ^21.2.0
-      '@angular/core': ^21.2.0
-      '@angular/forms': ^21.2.0
-
-  '@voltui/components@1.1.0':
-    resolution: {integrity: sha512-OuwBBGRo/Anr3AQ9BoXR2WtAobE9C9dUEgBz8JMWvupT/9UE4mrGkmdJut918yYe1Ur4vmYBvszjtEhCzdgKZw==}
-    peerDependencies:
-      '@angular/common': ^21.2.0
-      '@angular/core': ^21.2.0
-      '@angular/forms': ^21.2.0
+      '@angular/cdk': ^21.2.0 || ^22.0.0
+      '@angular/common': ^21.2.0 || ^22.0.0
+      '@angular/core': ^21.2.0 || ^22.0.0
+      '@angular/forms': ^21.2.0 || ^22.0.0
+      '@angular/router': ^21.2.0 || ^22.0.0
+      '@quartz-headless/core': ^0.17.0
+      '@quartz-headless/primitives': ^0.17.0
+    peerDependenciesMeta:
+      '@quartz-headless/core':
+        optional: true
+      '@quartz-headless/primitives':
+        optional: true
 
   abbrev@3.0.1:
     resolution: {integrity: sha512-AO2ac6pjRB3SJmGJo+v5/aK6Omggp6fsLrs6wN9bd35ulu4cCwaAU9+7ZhXjeqHVkaHThLuzH0nZr0YpCDhygg==}
@@ -5270,6 +5272,10 @@ packages:
 
   esquery@1.6.0:
     resolution: {integrity: sha512-ca9pw9fomFcKPvFLXhBKUK90ZvGibiGOvRJNbjljY7s7uq/5YO4BOzcYtJqExdx99rF6aAcnRxHmcUHcz6sQsg==}
+    engines: {node: '>=0.10'}
+
+  esquery@1.7.0:
+    resolution: {integrity: sha512-Ap6G0WQwcU/LHsvLwON1fAQX9Zp0A2Y6Y/cJBl9r/JbW90Zyg4/zbG6zzKa2OTALELarYHmKu0GhpM5EO+7T0g==}
     engines: {node: '>=0.10'}
 
   esrecurse@4.3.0:
@@ -6269,17 +6275,20 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  ng-primitives@0.110.2:
-    resolution: {integrity: sha512-p/xm9n5Y0ZThf+7tBH0WKZv0kf+1IZU3Kjf7fASFAhgR/3nld5+Vsex37xTWB5zy6jSK6rbUhRJT3WqU9izlEg==}
+  ng-primitives@0.132.0:
+    resolution: {integrity: sha512-ruPg4hqToBuu4bTgXOcuEsoAA2+ZrYPZIpgljPgD8geZaTrJVseBY6tPiWRPsCM1EoAgU7fJ4Dj+3KQXkvLv9w==}
     peerDependencies:
-      '@angular/cdk': '>=19.0.0'
-      '@angular/common': '>=19.0.0'
-      '@angular/core': '>=19.0.0'
-      '@angular/forms': '>=19.0.0'
+      '@angular/cdk': ^21.0.0 || ^22.0.0
+      '@angular/common': ^21.0.0 || ^22.0.0
+      '@angular/core': ^21.0.0 || ^22.0.0
+      '@angular/forms': ^21.0.0 || ^22.0.0
       '@floating-ui/dom': '>=1.6.0'
+      date-fns: '*'
       luxon: '*'
       rxjs: '>=6.6.0'
     peerDependenciesMeta:
+      date-fns:
+        optional: true
       luxon:
         optional: true
 
@@ -7158,6 +7167,9 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
   tsx@4.22.3:
     resolution: {integrity: sha512-mdoNxBC/cSQObGGVQ5Bpn5i+yv7j68gk3Nfm3wFjcJg3Z0Mix9jzAFfP12prmm5eVGmDKtp0yyArrs0Q+8gZHg==}
     engines: {node: '>=18.0.0'}
@@ -7831,6 +7843,13 @@ snapshots:
       - uploadthing
       - xml2js
 
+  '@analogjs/vite-plugin-angular@2.4.8(@angular/build@21.2.31(0eb62093107a5929ea03756b2e20e787))':
+    dependencies:
+      tinyglobby: 0.2.16
+      ts-morph: 21.0.1
+    optionalDependencies:
+      '@angular/build': 21.2.31(0eb62093107a5929ea03756b2e20e787)
+
   '@analogjs/vite-plugin-angular@2.4.8(@angular/build@21.2.31(514e8afe4773fc94070a10ca66311af6))':
     dependencies:
       tinyglobby: 0.2.16
@@ -7909,6 +7928,63 @@ snapshots:
       source-map: 0.7.6
     optionalDependencies:
       chokidar: 5.0.0
+
+  '@angular/build@21.2.31(0eb62093107a5929ea03756b2e20e787)':
+    dependencies:
+      '@ampproject/remapping': 2.3.0
+      '@angular-devkit/architect': 0.2102.31(chokidar@5.0.0)
+      '@angular/compiler': 21.2.27
+      '@angular/compiler-cli': 21.2.27(@angular/compiler@21.2.27)(typescript@5.9.2)
+      '@babel/core': 7.29.7
+      '@babel/helper-annotate-as-pure': 7.27.3
+      '@babel/helper-split-export-declaration': 7.24.7
+      '@inquirer/confirm': 5.1.21(@types/node@22.15.3)
+      '@vitejs/plugin-basic-ssl': 2.1.4(vite@7.1.4(@types/node@22.15.3)(jiti@2.7.0)(lightningcss@1.32.0)(sass@1.97.3)(terser@5.48.0)(tsx@4.22.3))
+      beasties: 0.4.1
+      browserslist: 4.29.6
+      esbuild: 0.28.1
+      https-proxy-agent: 7.0.6
+      istanbul-lib-instrument: 6.0.3
+      jsonc-parser: 3.3.1
+      listr2: 9.0.5
+      magic-string: 0.30.21
+      mrmime: 2.0.1
+      parse5-html-rewriting-stream: 8.0.0
+      picomatch: 4.0.4
+      piscina: 5.3.2
+      rolldown: 1.0.0-rc.4(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)
+      sass: 1.97.3
+      semver: 7.7.4
+      source-map-support: 0.5.21
+      tinyglobby: 0.2.15
+      tslib: 2.9.1
+      typescript: 5.9.2
+      undici: 7.30.1
+      vite: 7.1.4(@types/node@22.15.3)(jiti@2.7.0)(lightningcss@1.32.0)(sass@1.97.3)(terser@5.48.0)(tsx@4.22.3)
+      watchpack: 2.5.1
+    optionalDependencies:
+      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)
+      '@angular/platform-browser': 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))
+      '@angular/platform-server': 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/compiler@21.2.27)(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
+      lmdb: 3.5.1
+      postcss: 8.5.34
+      tailwindcss: 4.3.0
+      vitest: 4.1.6(@types/node@22.15.3)(@vitest/coverage-v8@4.1.6)(jsdom@27.4.0)(vite@7.1.4(@types/node@22.15.3)(jiti@2.7.0)(lightningcss@1.32.0)(sass@1.97.3)(terser@5.48.0)(tsx@4.22.3))
+    transitivePeerDependencies:
+      - '@emnapi/core'
+      - '@emnapi/runtime'
+      - '@types/node'
+      - chokidar
+      - jiti
+      - lightningcss
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
+    optional: true
 
   '@angular/build@21.2.31(514e8afe4773fc94070a10ca66311af6)':
     dependencies:
@@ -9884,10 +9960,10 @@ snapshots:
       '@parcel/watcher-win32-ia32': 2.5.6
       '@parcel/watcher-win32-x64': 2.5.6
 
-  '@phenomnomnominal/tsquery@6.1.3(typescript@5.9.2)':
+  '@phenomnomnominal/tsquery@6.2.0(typescript@5.9.2)':
     dependencies:
       '@types/esquery': 1.5.4
-      esquery: 1.6.0
+      esquery: 1.7.0
       typescript: 5.9.2
 
   '@pkgjs/parseargs@0.11.0':
@@ -10018,7 +10094,7 @@ snapshots:
 
   '@rollup/pluginutils@5.4.0(rollup@4.60.4)':
     dependencies:
-      '@types/estree': 1.0.8
+      '@types/estree': 1.0.11
       estree-walker: 2.0.2
       picomatch: 4.0.7
     optionalDependencies:
@@ -10354,7 +10430,7 @@ snapshots:
 
   '@types/esquery@1.5.4':
     dependencies:
-      '@types/estree': 1.0.8
+      '@types/estree': 1.0.11
 
   '@types/estree@1.0.11': {}
 
@@ -10630,36 +10706,21 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.0
 
-  '@voltui/components@1.0.1(88a40c7383cb20b8dad908fc2fb403bf)':
+  '@voltui/components@1.6.0(0bc55358ef5a050a9974009d35caea13)':
     dependencies:
+      '@angular/cdk': 21.2.11(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@angular/common': 21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2)
       '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)
       '@angular/forms': 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
+      '@angular/router': 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@floating-ui/dom': 1.7.6
       class-variance-authority: 0.7.1
       clsx: 2.1.1
-      ng-primitives: 0.110.2(93fb8b06afa49c072692ea417e2b4b93)
+      ng-primitives: 0.132.0(93fb8b06afa49c072692ea417e2b4b93)
       tailwind-merge: 3.6.0
-      tslib: 2.8.1
+      tslib: 2.9.1
     transitivePeerDependencies:
-      - '@angular/cdk'
-      - luxon
-      - rxjs
-      - typescript
-
-  '@voltui/components@1.1.0(88a40c7383cb20b8dad908fc2fb403bf)':
-    dependencies:
-      '@angular/common': 21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2)
-      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)
-      '@angular/forms': 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
-      '@floating-ui/dom': 1.7.6
-      class-variance-authority: 0.7.1
-      clsx: 2.1.1
-      ng-primitives: 0.110.2(93fb8b06afa49c072692ea417e2b4b93)
-      tailwind-merge: 3.6.0
-      tslib: 2.8.1
-    transitivePeerDependencies:
-      - '@angular/cdk'
+      - date-fns
       - luxon
       - rxjs
       - typescript
@@ -11721,6 +11782,10 @@ snapshots:
     dependencies:
       estraverse: 5.3.0
 
+  esquery@1.7.0:
+    dependencies:
+      estraverse: 5.3.0
+
   esrecurse@4.3.0:
     dependencies:
       estraverse: 5.3.0
@@ -11731,7 +11796,7 @@ snapshots:
 
   estree-walker@3.0.3:
     dependencies:
-      '@types/estree': 1.0.8
+      '@types/estree': 1.0.11
 
   esutils@2.0.3: {}
 
@@ -12279,7 +12344,7 @@ snapshots:
 
   is-reference@1.2.1:
     dependencies:
-      '@types/estree': 1.0.8
+      '@types/estree': 1.0.11
 
   is-regex@1.2.1:
     dependencies:
@@ -12788,14 +12853,14 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  ng-primitives@0.110.2(93fb8b06afa49c072692ea417e2b4b93):
+  ng-primitives@0.132.0(93fb8b06afa49c072692ea417e2b4b93):
     dependencies:
       '@angular/cdk': 21.2.11(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@angular/common': 21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2)
       '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)
       '@angular/forms': 21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.27(@angular/common@21.2.27(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@floating-ui/dom': 1.7.6
-      '@phenomnomnominal/tsquery': 6.1.3(typescript@5.9.2)
+      '@phenomnomnominal/tsquery': 6.2.0(typescript@5.9.2)
       rxjs: 7.8.2
       tslib: 2.8.1
     transitivePeerDependencies:
@@ -13941,6 +14006,8 @@ snapshots:
       strip-bom: 3.0.0
 
   tslib@2.8.1: {}
+
+  tslib@2.9.1: {}
 
   tsx@4.22.3:
     dependencies:

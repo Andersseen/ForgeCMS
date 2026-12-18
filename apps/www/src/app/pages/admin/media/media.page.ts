@@ -1,14 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
-import { VoltButton, VoltCard, VoltInput, VoltProgress } from '@voltui/components';
-import {
-  IconAlertCircle,
-  IconEye,
-  IconHardDrive,
-  IconImage,
-  IconPlus,
-  IconTrash
-} from '../../../components/icons';
+import { VoltCard } from '@voltui/components';
+import { IconImage } from '../../../components/icons';
 import { CmsApiService } from '@forge-cms/angular';
 import {
   PageHeaderComponent,
@@ -16,42 +9,18 @@ import {
   EmptyStateComponent,
   describeAdminError
 } from '@forge-cms/admin';
-import { SearchToolbarComponent } from '../components';
 
 @Component({
   selector: 'forge-cms-media',
   standalone: true,
-  imports: [
-    VoltCard,
-    VoltButton,
-    VoltInput,
-    VoltProgress,
-    IconPlus,
-    IconEye,
-    IconTrash,
-    IconImage,
-    IconHardDrive,
-    IconAlertCircle,
-    PageHeaderComponent,
-    ErrorStateComponent,
-    EmptyStateComponent,
-    SearchToolbarComponent
-  ],
+  imports: [VoltCard, IconImage, PageHeaderComponent, ErrorStateComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6">
-      <forge-page-header title="Media Library" subtitle="Manage images, videos, and documents.">
-        <div actions class="flex items-center gap-2">
-          <volt-button variant="outline" size="sm">
-            <icon-hard-drive class="h-3.5 w-3.5 mr-1.5" />
-            Storage
-          </volt-button>
-          <volt-button size="sm">
-            <icon-plus class="h-3.5 w-3.5 mr-1.5" />
-            Upload
-          </volt-button>
-        </div>
-      </forge-page-header>
+      <forge-page-header
+        title="Media Library"
+        subtitle="Files stored through the StorageAdapter."
+      />
 
       @if (loading()) {
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -70,33 +39,18 @@ import { SearchToolbarComponent } from '../components';
       } @else if (mediaItems().length === 0) {
         <forge-empty-state
           title="No media yet"
-          message="Upload files to see them here. Media storage uses the StorageAdapter (R2 in production)."
+          message="Files uploaded to an upload-enabled collection appear here."
         >
           <icon-image icon class="h-6 w-6" />
         </forge-empty-state>
       } @else {
-        <volt-card class="p-4">
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <h3 class="text-sm font-medium">Storage Usage</h3>
-              <p class="text-xs text-muted-foreground mt-0.5">Connected via StorageAdapter</p>
-            </div>
-            <span class="text-sm font-medium">{{ mediaItems().length }} files</span>
-          </div>
-          <volt-progress [value]="mediaItems().length > 0 ? 10 : 0" />
-        </volt-card>
-
-        <forge-search-toolbar placeholder="Search media...">
-          <div filters>
-            <volt-button variant="outline" size="sm">All Types</volt-button>
-            <volt-button variant="outline" size="sm">Images</volt-button>
-            <volt-button variant="outline" size="sm">Videos</volt-button>
-          </div>
-        </forge-search-toolbar>
+        <p class="text-sm text-muted-foreground" role="status">
+          {{ mediaItems().length }} {{ mediaItems().length === 1 ? 'file' : 'files' }}
+        </p>
 
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           @for (item of mediaItems(); track item.id) {
-            <volt-card class="overflow-hidden group cursor-pointer">
+            <volt-card class="overflow-hidden">
               <div
                 class="aspect-square bg-muted flex items-center justify-center relative overflow-hidden"
               >
@@ -108,16 +62,6 @@ import { SearchToolbarComponent } from '../components';
                     <span class="text-xs">{{ item.mimeType || 'file' }}</span>
                   </div>
                 }
-                <div
-                  class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
-                >
-                  <volt-button variant="outline" size="icon" class="h-8 w-8">
-                    <icon-eye class="h-4 w-4" />
-                  </volt-button>
-                  <volt-button variant="destructive" size="icon" class="h-8 w-8">
-                    <icon-trash class="h-4 w-4" />
-                  </volt-button>
-                </div>
               </div>
               <div class="p-3">
                 <div class="flex items-start justify-between">

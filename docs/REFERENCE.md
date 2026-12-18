@@ -255,7 +255,7 @@ linker; copying a private plugin is unsupported. Stable.
 
 **Main exports.** `forgeAdminContentRoutes()`, `forgeAdminAuthRoutes(options?)`, `ForgeAdminLayoutComponent`, `ForgeSignInComponent`, `ForgeSignUpComponent`, `ForgeUsersWorkspaceComponent`,
 `ForgeCollectionsIndexComponent`, `ForgeCollectionWorkspaceComponent`, `ForgeDocumentEditorComponent`, `canDeactivateForgeDocumentEditor`, `ForgeFieldControlComponent`, the pickers and state
-components, `DEFAULT_ADMIN_NAV`, `ForgeAdminConfig`; experimental: `forgeAdminAnalyticsRoutes`, `ForgeAnalyticsDashboardComponent`.
+components, `DEFAULT_ADMIN_NAV`, `ForgeAdminConfig`; 1.7 (candidate, spec 115): `forgeAdminDashboardRoutes()`, `ForgeAdminDashboardComponent`, `loadDashboardSummary`, `mountedAdminDestinations`; experimental: `forgeAdminAnalyticsRoutes`, `ForgeAnalyticsDashboardComponent`.
 
 **Important options and defaults.** Mount root `basePath` `/admin`; `forgeAdminAuthRoutes({ signup = false, basePath = '/admin', loginCode = false, locale = 'en' })` (1.4: `loginCode` shows "Sign in with a code"; `locale` is `'en'` or `'es'`); `ForgeAdminConfig`: `title` (`ForgeCMS`), `basePath`, `nav`
 (default: Collections + admin-only Users), `collections` (all), `signInPath` (`{basePath}/login`); `logo` and `features` are **deprecated** no-ops. The host must use

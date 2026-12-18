@@ -41,7 +41,7 @@ The inventory below is ordered by dependency and product value, not by release n
 - **Dependencies:** V2-01 security/accessibility baseline; V2-02 consumer setup path.
 - **Acceptance:** A clean consumer gets a coherent usable default admin without rebuilding pages in its own app.
 - **Evidence:** Packed consumer application exercising default and customized admin routes with real backing APIs.
-- **Status:** **Planned.** Current admin reuse is proven; several dashboard and utility pages remain app-local. Partial foundation only (not this milestone's acceptance): the reusable admin is localised in English/Spanish, has a configurable wide editor and compact array rows (1.5 shell/arrays, 1.6 completion, spec 114). The dashboard, Media Library, settings and API-key entry points are unchanged; the experimental analytics screen stays English.
+- **Status:** **Planned.** (1.7 candidate, spec 115, unmerged: reusable dashboard from real counts and mount-aware navigation; media, API keys, settings still app-local.) Current admin reuse is proven; several dashboard and utility pages remain app-local. Partial foundation only (not this milestone's acceptance): the reusable admin is localised in English/Spanish, has a configurable wide editor and compact array rows (1.5 shell/arrays, 1.6 completion, spec 114). The dashboard, Media Library, settings and API-key entry points are unchanged; the experimental analytics screen stays English.
 
 ## V2-04 — Professional Content Management UX
 
