@@ -24,7 +24,15 @@ import {
   handleRestoreVersion,
   handleUpdate
 } from './handlers.js';
-import { describeCollections } from './describe.js';
+import { describeCollections, describeGlobals } from './describe.js';
+import {
+  handleCreateApiKey,
+  handleDeleteApiKey,
+  handleGetApiKey,
+  handleListApiKeys,
+  handleRevokeApiKey,
+  type ApiKeyManagementConfig
+} from './api-key-handlers.js';
 import {
   handleCreateUser,
   handleDeleteUser,
@@ -36,6 +44,11 @@ import {
 export interface ForgeRouterRoutes<TEnv = unknown> {
   /** `GET/POST {base}/auth/users`, `PUT/DELETE {base}/auth/users/:id` — admin only. */
   users?: boolean;
+  /**
+   * `GET/POST {base}/auth/api-keys`, `GET {base}/auth/api-keys/:id`, `POST {base}/auth/api-keys/:id/revoke`
+   * (and `DELETE` with `allowDelete`) — human administrators only (spec 116). Off unless configured.
+   */
+  apiKeys?: ApiKeyManagementConfig;
   /** `POST {base}/auth/signup`. Public signup; default off, as everywhere else. */
   signup?: boolean;
   /** `POST {base}/auth/login-code/request|verify` (spec 112). The auth adapter must also enable codes. */
@@ -169,6 +182,33 @@ export function createForgeRouter<TEnv = unknown>(
         if (c === 'request') return m({ POST: (x) => handleLoginCodeRequest(x.context, wait(x)) });
         if (c === 'verify') return m({ POST: (x) => handleLoginCodeVerify(x.context, wait(x)) });
       }
+      if (b === 'api-keys' && routes.apiKeys !== undefined) {
+        const apiKeys = routes.apiKeys;
+        const keyOptions = {
+          config: apiKeys,
+          ...(options.maxBodyBytes !== undefined && { maxBodyBytes: options.maxBodyBytes })
+        };
+        if (segments.length === 2) {
+          return m({
+            GET: (x) => handleListApiKeys(x.context, keyOptions),
+            POST: (x) => handleCreateApiKey(x.context, keyOptions)
+          });
+        }
+        if (segments.length === 3 && c !== undefined) {
+          return m(
+            {
+              GET: (x) => handleGetApiKey(x.context, keyOptions),
+              ...(apiKeys.allowDelete === true && {
+                DELETE: (x: Ctx<TEnv>) => handleDeleteApiKey(x.context, keyOptions)
+              })
+            },
+            { id: c }
+          );
+        }
+        if (segments.length === 4 && c !== undefined && d === 'revoke') {
+          return m({ POST: (x) => handleRevokeApiKey(x.context, keyOptions) }, { id: c });
+        }
+      }
       if (b === 'users' && routes.users === true) {
         const users = (x: Ctx<TEnv>) => ({
           runtime: x.runtime,
@@ -197,6 +237,11 @@ export function createForgeRouter<TEnv = unknown>(
       return m({
         GET: (x) =>
           Promise.resolve(json({ data: describeCollections(x.runtime.getCollections()) }, 200))
+      });
+    }
+    if (b === 'globals' && segments.length === 2) {
+      return m({
+        GET: (x) => Promise.resolve(json({ data: describeGlobals(x.runtime.getGlobals()) }, 200))
       });
     }
     if (b === 'globals' && segments.length === 3 && c !== undefined) {

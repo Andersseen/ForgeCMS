@@ -70,6 +70,15 @@ export { forgeAdminAuthRoutes, type ForgeAdminAuthRoutesOptions } from './auth-r
 export { ForgeAnalyticsDashboardComponent } from './analytics-dashboard.component.js';
 export { forgeAdminAnalyticsRoutes } from './analytics-routes.js';
 
+// Media, API keys and settings (spec 116) — optional, lazy, host-mounted
+export { forgeAdminMediaRoutes, type ForgeMediaRouteOptions } from './media-routes.js';
+export { forgeAdminApiKeyRoutes, type ForgeApiKeyRouteOptions } from './api-keys-routes.js';
+export { forgeAdminSettingsRoutes, type ForgeSettingsRouteOptions } from './settings-routes.js';
+export { forgeAdminPlatformNav, type ForgeAdminPlatformNavOptions } from './platform-nav.js';
+export { ForgeMediaLibraryComponent, formatFileSize } from './media-library.component.js';
+export { ForgeApiKeysComponent, apiKeyState, type ApiKeyState } from './api-keys.component.js';
+export { ForgeSettingsComponent, canDeactivateForgeSettings } from './settings.component.js';
+
 // Reusable dashboard and capability-aware navigation (spec 115)
 export { ForgeAdminDashboardComponent } from './dashboard.component.js';
 export { forgeAdminDashboardRoutes } from './dashboard-routes.js';

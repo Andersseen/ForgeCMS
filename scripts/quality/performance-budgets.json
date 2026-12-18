@@ -402,12 +402,12 @@
       "id": "bundle.admin.route-chunk.gzip",
       "path": ["bundle", "consumers", "admin", "markerChunks", "adminList", "gzip"],
       "unit": "bytes",
-      "baseline": 50230,
-      "budget": 53000,
+      "baseline": 53622,
+      "budget": 57000,
       "gate": "hard",
-      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 39,431 B). Re-frozen in spec 113 (was 43,610 B; CI run 50036943036 measured 46,389 B, +6.4%: the en/es catalog and reorder controls).",
+      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-18 (spec 116, was 50,230 B; CI run 50351621801 measured 53,622 B, +6.7%): the admin platform screens (media library, API keys, settings) and platform navigation share code with this chunk; budget = new baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 39,431 B). Re-frozen in spec 113 (was 43,610 B; CI run 50036943036 measured 46,389 B, +6.4%: the en/es catalog and reorder controls).",
       "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
-      "ciObserved": 50230
+      "ciObserved": 53622
     },
     {
       "id": "latency.query.first_page.p50",

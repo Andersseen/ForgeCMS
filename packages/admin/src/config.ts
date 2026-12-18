@@ -112,9 +112,18 @@ export function adminNavFor(
     users: string;
     dashboard?: string;
     analytics?: string;
+    media?: string;
+    apiKeys?: string;
+    settings?: string;
   },
-  /** Optional destinations whose routes are mounted (spec 115); omitted means none, as before. */
-  mounted?: { dashboard?: boolean; analytics?: boolean }
+  /** Optional destinations whose routes are mounted (spec 115/116); omitted means none, as before. */
+  mounted?: {
+    dashboard?: boolean;
+    analytics?: boolean;
+    media?: boolean;
+    apiKeys?: boolean;
+    settings?: boolean;
+  }
 ): ForgeAdminNavGroup[] {
   const contentItems: ForgeAdminNavItem[] = [
     {
@@ -155,6 +164,28 @@ export function adminNavFor(
       ]
     });
   }
+  if (mounted?.media === true) {
+    groups.push({
+      items: [{ label: labels?.media ?? 'Media', routerLink: `${basePath}/media`, icon: 'media' }]
+    });
+  }
+  const system: ForgeAdminNavItem[] = [];
+  if (mounted?.apiKeys === true) {
+    system.push({
+      label: labels?.apiKeys ?? 'API keys',
+      routerLink: `${basePath}/api-keys`,
+      icon: 'api',
+      adminOnly: true
+    });
+  }
+  if (mounted?.settings === true) {
+    system.push({
+      label: labels?.settings ?? 'Settings',
+      routerLink: `${basePath}/settings`,
+      icon: 'settings'
+    });
+  }
+  if (system.length > 0) groups.push({ items: system });
   return groups;
 }
 

@@ -321,7 +321,10 @@ export class ForgeAdminLayoutComponent {
           usersAccess: this.m().navUsersAccess,
           users: this.m().navUsers,
           dashboard: this.m().navDashboard,
-          analytics: this.m().navAnalytics
+          analytics: this.m().navAnalytics,
+          media: this.m().navMedia,
+          apiKeys: this.m().navApiKeys,
+          settings: this.m().navSettings
         },
         this.mounted
       )
@@ -467,6 +470,7 @@ export class ForgeAdminLayoutComponent {
       ['media', this.m().breadcrumbMedia],
       ['users', this.m().navUsers],
       ['api', this.m().breadcrumbApiKeys],
+      ['api-keys', this.m().breadcrumbApiKeys],
       ['settings', this.m().breadcrumbSettings]
     ];
     for (const [segment, label] of sections) {

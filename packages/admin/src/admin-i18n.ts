@@ -177,6 +177,100 @@ export interface AdminMessages extends AdminAuthMessages {
   uploading: string;
   loadingLibrary: string;
   selectItem: (label: string) => string;
+  // Media library, API keys and settings (spec 116)
+  navMedia: string;
+  navApiKeys: string;
+  navSettings: string;
+  mediaPageTitle: string;
+  mediaPageSubtitle: string;
+  mediaUnavailableTitle: string;
+  mediaUnavailableBody: string;
+  mediaCollectionLabel: string;
+  mediaSearchLabel: string;
+  mediaSearchPlaceholder: string;
+  mediaTypeLabel: string;
+  mediaTypeAll: string;
+  mediaTypeImages: string;
+  mediaViewLabel: string;
+  mediaPagination: string;
+  mediaViewGrid: string;
+  mediaViewList: string;
+  mediaUploadFile: string;
+  mediaUploadingFile: (name: string) => string;
+  mediaUploaded: (name: string) => string;
+  mediaUploadFailed: (name: string, reason: string) => string;
+  mediaCount: (total: number) => string;
+  mediaEmpty: string;
+  mediaEmptySearch: string;
+  mediaCouldntLoad: string;
+  mediaOpenFile: (name: string) => string;
+  mediaDetailsTitle: string;
+  mediaFilename: string;
+  mediaFileType: string;
+  mediaFileSize: string;
+  mediaFileAdded: string;
+  mediaUnknown: string;
+  mediaPreviewOf: (name: string) => string;
+  mediaNoPreview: string;
+  mediaOpenFileLink: string;
+  mediaClose: string;
+  mediaDelete: string;
+  mediaDeleteTitle: string;
+  mediaDeleteMessage: (name: string) => string;
+  mediaDeleted: (name: string) => string;
+  apiKeysTitle: string;
+  apiKeysSubtitle: string;
+  apiKeysUnavailableTitle: string;
+  apiKeysUnavailableBody: string;
+  apiKeysAdminOnly: string;
+  apiKeysCouldntLoad: string;
+  apiKeysEmpty: string;
+  apiKeysTable: string;
+  apiKeyCreate: string;
+  apiKeyCreateTitle: string;
+  apiKeyCreating: string;
+  apiKeyName: string;
+  apiKeyNameHint: string;
+  apiKeyScopes: string;
+  apiKeyScopesNone: string;
+  apiKeyScopesNote: string;
+  apiKeyExpires: string;
+  apiKeyExpiryPast: string;
+  apiKeyNameRequired: string;
+  apiKeySecretTitle: string;
+  apiKeySecretWarning: string;
+  apiKeySecretLabel: string;
+  apiKeyCopy: string;
+  apiKeyCopied: string;
+  apiKeyCopyFailed: string;
+  apiKeyDone: string;
+  apiKeyPrefix: string;
+  apiKeyCreated: string;
+  apiKeyLastUsed: string;
+  apiKeyNeverUsed: string;
+  apiKeyNoScopes: string;
+  apiKeyNoExpiry: string;
+  apiKeyStatus: string;
+  apiKeyActive: string;
+  apiKeyExpired: string;
+  apiKeyRevokedState: string;
+  apiKeyRevoke: (name: string) => string;
+  apiKeyRevokeTitle: string;
+  apiKeyRevokeMessage: (name: string) => string;
+  apiKeyRevokeConfirm: string;
+  apiKeyRevokedAnnounce: (name: string) => string;
+  apiKeyDelete: (name: string) => string;
+  apiKeyDeleteTitle: string;
+  apiKeyDeleteMessage: (name: string) => string;
+  settingsTitle: string;
+  settingsSubtitle: string;
+  settingsUnavailableTitle: string;
+  settingsUnavailableBody: string;
+  settingsCouldntLoad: string;
+  settingsSave: string;
+  settingsSaved: string;
+  settingsSaveFailed: string;
+  settingsNotConfigured: string;
   /** Rich-text editor. */
   richTextDefault: string;
   richParagraph: string;
@@ -380,6 +474,102 @@ const en: AdminMessages = {
   uploading: 'Uploading…',
   loadingLibrary: 'Loading library…',
   selectItem: (label) => `Select ${label}`,
+  navMedia: 'Media',
+  navApiKeys: 'API keys',
+  navSettings: 'Settings',
+  mediaPageTitle: 'Media',
+  mediaPageSubtitle: 'Files stored in your upload collections.',
+  mediaUnavailableTitle: 'Media library unavailable',
+  mediaUnavailableBody: 'This site has no upload collection, so there are no files to manage.',
+  mediaCollectionLabel: 'Collection',
+  mediaSearchLabel: 'Search files by name',
+  mediaSearchPlaceholder: 'Search by file name…',
+  mediaTypeLabel: 'File type',
+  mediaTypeAll: 'All types',
+  mediaTypeImages: 'Images',
+  mediaViewLabel: 'View',
+  mediaPagination: 'Media pages',
+  mediaViewGrid: 'Grid',
+  mediaViewList: 'List',
+  mediaUploadFile: 'Upload file',
+  mediaUploadingFile: (name) => `Uploading ${name}…`,
+  mediaUploaded: (name) => `${name} uploaded.`,
+  mediaUploadFailed: (name, reason) => `Couldn't upload ${name}. ${reason}`,
+  mediaCount: (total) => `${total} ${total === 1 ? 'file' : 'files'}`,
+  mediaEmpty: 'No files yet.',
+  mediaEmptySearch: 'No files match your search.',
+  mediaCouldntLoad: "Couldn't load the files.",
+  mediaOpenFile: (name) => `Details for ${name}`,
+  mediaDetailsTitle: 'File details',
+  mediaFilename: 'File name',
+  mediaFileType: 'Type',
+  mediaFileSize: 'Size',
+  mediaFileAdded: 'Added',
+  mediaUnknown: 'Unknown',
+  mediaPreviewOf: (name) => `Preview of ${name}`,
+  mediaNoPreview: 'No preview is available for this file type.',
+  mediaOpenFileLink: 'Open file',
+  mediaClose: 'Close',
+  mediaDelete: 'Delete file',
+  mediaDeleteTitle: 'Delete this file?',
+  mediaDeleteMessage: (name) =>
+    `“${name}” will be permanently deleted. If other content still uses it, the deletion may be refused.`,
+  mediaDeleted: (name) => `${name} deleted.`,
+  apiKeysTitle: 'API keys',
+  apiKeysSubtitle: 'Credentials for machines and integrations.',
+  apiKeysUnavailableTitle: 'API keys unavailable',
+  apiKeysUnavailableBody: 'API-key management is not enabled on this server.',
+  apiKeysAdminOnly: 'Only administrators can manage API keys.',
+  apiKeysCouldntLoad: "Couldn't load the API keys.",
+  apiKeysEmpty: 'No API keys yet.',
+  apiKeysTable: 'API keys',
+  apiKeyCreate: 'Create key',
+  apiKeyCreateTitle: 'Create API key',
+  apiKeyCreating: 'Creating…',
+  apiKeyName: 'Name',
+  apiKeyNameHint: 'A label that tells you what the key is for.',
+  apiKeyScopes: 'Scopes',
+  apiKeyScopesNone: 'This site defines no scopes, so the key will have none.',
+  apiKeyScopesNote: 'A scope only limits access where your site’s access rules check for it.',
+  apiKeyExpires: 'Expires (optional)',
+  apiKeyExpiryPast: 'Choose a date in the future.',
+  apiKeyNameRequired: 'Enter a name.',
+  apiKeySecretTitle: 'Copy your new key',
+  apiKeySecretWarning:
+    'This is the only time the key is shown. It cannot be recovered once you leave this screen — store it somewhere safe.',
+  apiKeySecretLabel: 'New API key',
+  apiKeyCopy: 'Copy key',
+  apiKeyCopied: 'Key copied to the clipboard.',
+  apiKeyCopyFailed: 'Couldn’t copy automatically. Select the key and copy it yourself.',
+  apiKeyDone: 'I have stored the key',
+  apiKeyPrefix: 'Identifier',
+  apiKeyCreated: 'Created',
+  apiKeyLastUsed: 'Last used',
+  apiKeyNeverUsed: 'Not used yet',
+  apiKeyNoScopes: 'No scopes',
+  apiKeyNoExpiry: 'No expiry',
+  apiKeyStatus: 'Status',
+  apiKeyActive: 'Active',
+  apiKeyExpired: 'Expired',
+  apiKeyRevokedState: 'Revoked',
+  apiKeyRevoke: (name) => `Revoke ${name}`,
+  apiKeyRevokeTitle: 'Revoke this key?',
+  apiKeyRevokeMessage: (name) =>
+    `Anything using “${name}” will stop working immediately. This cannot be undone.`,
+  apiKeyRevokeConfirm: 'Revoke key',
+  apiKeyRevokedAnnounce: (name) => `${name} revoked.`,
+  apiKeyDelete: (name) => `Delete ${name}`,
+  apiKeyDeleteTitle: 'Delete this key record?',
+  apiKeyDeleteMessage: (name) => `The record for “${name}” will be removed permanently.`,
+  settingsTitle: 'Settings',
+  settingsSubtitle: 'Site-wide values your pages read.',
+  settingsUnavailableTitle: 'Settings unavailable',
+  settingsUnavailableBody: 'No settings group is configured for this admin.',
+  settingsCouldntLoad: "Couldn't load the settings.",
+  settingsSave: 'Save settings',
+  settingsSaved: 'Settings saved.',
+  settingsSaveFailed: "Couldn't save the settings. Your changes are still here.",
+  settingsNotConfigured: 'Nothing has been saved yet. Saving creates the settings.',
   richTextDefault: 'Rich text',
   richParagraph: 'Paragraph',
   richHeading: 'Heading',
@@ -617,6 +807,104 @@ const es: AdminMessages = {
   uploading: 'Subiendo…',
   loadingLibrary: 'Cargando biblioteca…',
   selectItem: (label) => `Seleccionar ${label}`,
+  navMedia: 'Medios',
+  navApiKeys: 'Claves de API',
+  navSettings: 'Ajustes',
+  mediaPageTitle: 'Medios',
+  mediaPageSubtitle: 'Archivos guardados en tus colecciones de subida.',
+  mediaUnavailableTitle: 'Biblioteca de medios no disponible',
+  mediaUnavailableBody:
+    'Este sitio no tiene ninguna colección de subida, así que no hay archivos que gestionar.',
+  mediaCollectionLabel: 'Colección',
+  mediaSearchLabel: 'Buscar archivos por nombre',
+  mediaSearchPlaceholder: 'Buscar por nombre de archivo…',
+  mediaTypeLabel: 'Tipo de archivo',
+  mediaTypeAll: 'Todos los tipos',
+  mediaTypeImages: 'Imágenes',
+  mediaViewLabel: 'Vista',
+  mediaPagination: 'Páginas de medios',
+  mediaViewGrid: 'Cuadrícula',
+  mediaViewList: 'Lista',
+  mediaUploadFile: 'Subir archivo',
+  mediaUploadingFile: (name) => `Subiendo ${name}…`,
+  mediaUploaded: (name) => `${name} se ha subido.`,
+  mediaUploadFailed: (name, reason) => `No se pudo subir ${name}. ${reason}`,
+  mediaCount: (total) => `${total} ${total === 1 ? 'archivo' : 'archivos'}`,
+  mediaEmpty: 'Aún no hay archivos.',
+  mediaEmptySearch: 'Ningún archivo coincide con la búsqueda.',
+  mediaCouldntLoad: 'No se pudieron cargar los archivos.',
+  mediaOpenFile: (name) => `Detalles de ${name}`,
+  mediaDetailsTitle: 'Detalles del archivo',
+  mediaFilename: 'Nombre del archivo',
+  mediaFileType: 'Tipo',
+  mediaFileSize: 'Tamaño',
+  mediaFileAdded: 'Añadido',
+  mediaUnknown: 'Desconocido',
+  mediaPreviewOf: (name) => `Vista previa de ${name}`,
+  mediaNoPreview: 'No hay vista previa para este tipo de archivo.',
+  mediaOpenFileLink: 'Abrir archivo',
+  mediaClose: 'Cerrar',
+  mediaDelete: 'Eliminar archivo',
+  mediaDeleteTitle: '¿Eliminar este archivo?',
+  mediaDeleteMessage: (name) =>
+    `«${name}» se eliminará de forma permanente. Si otro contenido aún lo usa, puede que se rechace.`,
+  mediaDeleted: (name) => `${name} eliminado.`,
+  apiKeysTitle: 'Claves de API',
+  apiKeysSubtitle: 'Credenciales para máquinas e integraciones.',
+  apiKeysUnavailableTitle: 'Claves de API no disponibles',
+  apiKeysUnavailableBody: 'La gestión de claves de API no está activada en este servidor.',
+  apiKeysAdminOnly: 'Solo los administradores pueden gestionar las claves de API.',
+  apiKeysCouldntLoad: 'No se pudieron cargar las claves de API.',
+  apiKeysEmpty: 'Aún no hay claves de API.',
+  apiKeysTable: 'Claves de API',
+  apiKeyCreate: 'Crear clave',
+  apiKeyCreateTitle: 'Crear clave de API',
+  apiKeyCreating: 'Creando…',
+  apiKeyName: 'Nombre',
+  apiKeyNameHint: 'Una etiqueta que indique para qué sirve la clave.',
+  apiKeyScopes: 'Ámbitos',
+  apiKeyScopesNone: 'Este sitio no define ámbitos, así que la clave no tendrá ninguno.',
+  apiKeyScopesNote:
+    'Un ámbito solo limita el acceso donde las reglas de acceso de tu sitio lo comprueban.',
+  apiKeyExpires: 'Caduca (opcional)',
+  apiKeyExpiryPast: 'Elige una fecha futura.',
+  apiKeyNameRequired: 'Introduce un nombre.',
+  apiKeySecretTitle: 'Copia tu nueva clave',
+  apiKeySecretWarning:
+    'Esta es la única vez que se muestra la clave. No se puede recuperar al salir de esta pantalla: guárdala en un lugar seguro.',
+  apiKeySecretLabel: 'Nueva clave de API',
+  apiKeyCopy: 'Copiar clave',
+  apiKeyCopied: 'Clave copiada al portapapeles.',
+  apiKeyCopyFailed: 'No se pudo copiar automáticamente. Selecciona la clave y cópiala tú.',
+  apiKeyDone: 'He guardado la clave',
+  apiKeyPrefix: 'Identificador',
+  apiKeyCreated: 'Creada',
+  apiKeyLastUsed: 'Último uso',
+  apiKeyNeverUsed: 'Sin usar',
+  apiKeyNoScopes: 'Sin ámbitos',
+  apiKeyNoExpiry: 'Sin caducidad',
+  apiKeyStatus: 'Estado',
+  apiKeyActive: 'Activa',
+  apiKeyExpired: 'Caducada',
+  apiKeyRevokedState: 'Revocada',
+  apiKeyRevoke: (name) => `Revocar ${name}`,
+  apiKeyRevokeTitle: '¿Revocar esta clave?',
+  apiKeyRevokeMessage: (name) =>
+    `Todo lo que use «${name}» dejará de funcionar de inmediato. No se puede deshacer.`,
+  apiKeyRevokeConfirm: 'Revocar clave',
+  apiKeyRevokedAnnounce: (name) => `${name} revocada.`,
+  apiKeyDelete: (name) => `Eliminar ${name}`,
+  apiKeyDeleteTitle: '¿Eliminar el registro de esta clave?',
+  apiKeyDeleteMessage: (name) => `El registro de «${name}» se eliminará de forma permanente.`,
+  settingsTitle: 'Ajustes',
+  settingsSubtitle: 'Valores del sitio que leen tus páginas.',
+  settingsUnavailableTitle: 'Ajustes no disponibles',
+  settingsUnavailableBody: 'No hay ningún grupo de ajustes configurado en este panel.',
+  settingsCouldntLoad: 'No se pudieron cargar los ajustes.',
+  settingsSave: 'Guardar ajustes',
+  settingsSaved: 'Ajustes guardados.',
+  settingsSaveFailed: 'No se pudieron guardar los ajustes. Tus cambios siguen aquí.',
+  settingsNotConfigured: 'Aún no se ha guardado nada. Al guardar se crean los ajustes.',
   richTextDefault: 'Texto enriquecido',
   richParagraph: 'Párrafo',
   richHeading: 'Encabezado',

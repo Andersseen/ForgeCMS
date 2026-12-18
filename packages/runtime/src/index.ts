@@ -216,3 +216,16 @@ export {
 } from './hooks.js';
 
 export { filterReadableFields, assertWritableFields, FieldAccessError } from './field-access.js';
+
+export {
+  API_KEY_NAME_MAX_LENGTH,
+  handleCreateApiKey,
+  handleDeleteApiKey,
+  handleGetApiKey,
+  handleListApiKeys,
+  handleRevokeApiKey,
+  type ApiKeyAdminGate,
+  type ApiKeyHandlerOptions,
+  type ApiKeyManagementConfig,
+  type ApiKeyManager
+} from './api-key-handlers.js';

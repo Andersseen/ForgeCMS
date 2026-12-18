@@ -4,6 +4,10 @@ import type { Route } from '@angular/router';
 export interface MountedAdminDestinations {
   dashboard: boolean;
   analytics: boolean;
+  /** Spec 116: present (`true`) only when the default-path route is mounted. */
+  media?: boolean;
+  apiKeys?: boolean;
+  settings?: boolean;
 }
 
 /**
@@ -30,5 +34,12 @@ export function mountedAdminDestinations(
     }
   };
   walk(route?.children);
-  return { dashboard: paths.has('dashboard'), analytics: paths.has('analytics') };
+  return {
+    dashboard: paths.has('dashboard'),
+    analytics: paths.has('analytics'),
+    // Only default paths are detected; a host with custom paths uses `forgeAdminPlatformNav`.
+    ...(paths.has('media') && { media: true }),
+    ...(paths.has('api-keys') && { apiKeys: true }),
+    ...(paths.has('settings') && { settings: true })
+  };
 }
