@@ -1,5 +1,15 @@
 # @forge-cms/runtime
 
+## 1.7.0
+
+### Patch Changes
+
+- @forge-cms/core@1.7.0
+- @forge-cms/db@1.7.0
+- @forge-cms/auth@1.7.0
+- @forge-cms/storage@1.7.0
+- @forge-cms/api@1.7.0
+
 ## 1.6.0
 
 ### Minor Changes
