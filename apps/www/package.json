@@ -41,7 +41,7 @@
     "@forge-cms/db": "workspace:*",
     "@forge-cms/runtime": "workspace:*",
     "@forge-cms/storage": "workspace:*",
-    "@voltui/components": "1.1.0",
+    "@voltui/components": "1.6.0",
     "angular-movement": "1.2.0",
     "h3": "1.15.11",
     "lumen-icons": "0.2.0",

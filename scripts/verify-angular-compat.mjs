@@ -76,7 +76,7 @@ export const COMBINATIONS = [
     vitePluginAngular: '2.4.8',
     babel: '7.29.0',
     cdk: '21.2.10',
-    voltui: '1.1.0',
+    voltui: '1.6.0',
     lumenIcons: '0.2.0'
   },
   {
@@ -120,6 +120,20 @@ export const COMBINATIONS = [
     babel: '^8.0.0',
     cdk: '^22.0.0',
     voltui: '^1.0.1',
+    lumenIcons: '^0.3.0'
+  },
+  {
+    id: 'admin-22-volt-1.6',
+    description: 'Angular 22 with the admin and Volt UI 1.6.0 pinned exactly (spec 115)',
+    admin: true,
+    angular: '^22.0.0',
+    typescript: '~6.0.0',
+    rxjs: '^7.8.0',
+    vite: '^8.0.0',
+    vitePluginAngular: '^2.8.0',
+    babel: '^8.0.0',
+    cdk: '^22.0.0',
+    voltui: '1.6.0',
     lumenIcons: '^0.3.0'
   },
   {
