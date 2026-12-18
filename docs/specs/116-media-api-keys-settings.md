@@ -87,8 +87,8 @@ kind of schema description `/v1/collections` already publishes — so the settin
   precondition), localized-field locale discovery (the host passes `locales`).
 - `forgeAdminPlatformNav({ basePath?, media?, apiKeys?, settings?, messages? })` returns the default
   navigation plus entries only for what the host says it mounted; assign it to `ForgeAdminConfig.nav`
-  (an explicit hand-written `nav` simply does not use it). API keys are `adminOnly`. Integration with the
-  automatic mounted-destination navigation of spec 115 is deliberately deferred until #145 is merged.
+  (an explicit hand-written `nav` simply does not use it). API keys are `adminOnly`. The layout's automatic
+  navigation (`mountedAdminDestinations` / `adminNavFor`, spec 115) also recognises the default paths.
 
 ### Messages
 
@@ -102,7 +102,8 @@ kind of schema description `/v1/collections` already publishes — so the settin
 - [x] API baseline, changeset, docs, STATE
 - [ ] Packed-tarball consumer qualification (Node+libSQL+S3, Cloudflare D1/R2, Analog 3, minimal consumer, Estética PM checkout) — **not done in this change**
 - [ ] Browser E2E and screenshots at 390/768/1440/1920, both themes — **not done in this change**
-- [ ] Reconcile with main after PR #145 / 1.7.0 publication; adopt `mountedAdminDestinations` for auto-nav
+- [x] Merged `main` after PR #145; adopted `mountedAdminDestinations` for auto-nav
+- [ ] Re-reconcile after 1.7.0 is published
 
 ## Test plan
 

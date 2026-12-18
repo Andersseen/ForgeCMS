@@ -89,8 +89,11 @@ optimistic-concurrency check on globals (last write wins); for localized fields 
 
 ## Navigation
 
-`forgeAdminPlatformNav({ basePath, media, apiKeys, settings, messages })` returns the default navigation
-plus an entry for each flag you set, in the admin language when you pass the active messages. Set the flags
+With the default navigation, the layout shows Media, API keys and Settings automatically when their routes
+(default paths `media`, `api-keys`, `settings`) are mounted directly under it (the same mechanism as the
+dashboard). For routes behind `loadChildren` or with custom paths, use
+`forgeAdminPlatformNav({ basePath, media, apiKeys, settings, messages })`, which returns the default
+navigation plus an entry for each flag you set, in the admin language when you pass the active messages. Set the flags
 to exactly what you mounted — nothing is discovered, so a link can never point at a missing route. A
 hand-written `ForgeAdminConfig.nav` still wins. API keys are shown to administrators only.
 

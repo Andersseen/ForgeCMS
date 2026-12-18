@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ADMIN_MESSAGES } from './admin-i18n.js';
+import { adminNavFor } from './config.js';
+import { mountedAdminDestinations } from './mounted-routes.js';
 import { forgeAdminPlatformNav } from './platform-nav.js';
 
 const links = (groups: ReturnType<typeof forgeAdminPlatformNav>) =>
@@ -41,5 +43,35 @@ describe('forgeAdminPlatformNav (spec 116)', () => {
     });
     const labels = groups.flatMap((g) => g.items.map((i) => i.label));
     expect(labels).toEqual(expect.arrayContaining(['Medios', 'Claves de API', 'Ajustes']));
+  });
+});
+
+describe('automatic navigation (specs 115 + 116)', () => {
+  it('shows media, API keys and settings only when their default routes are mounted', () => {
+    const none = mountedAdminDestinations({ children: [{ path: 'collections' }] });
+    expect(links(adminNavFor('/admin', undefined, none))).toEqual([
+      '/admin/collections',
+      '/admin/users'
+    ]);
+    const all = mountedAdminDestinations({
+      children: [
+        { path: 'media' },
+        { path: 'api-keys' },
+        { path: '', children: [{ path: 'settings' }] }
+      ]
+    });
+    expect(links(adminNavFor('/admin', undefined, all))).toEqual([
+      '/admin/collections',
+      '/admin/users',
+      '/admin/media',
+      '/admin/api-keys',
+      '/admin/settings'
+    ]);
+  });
+
+  it('platform nav and automatic nav agree for default paths', () => {
+    expect(forgeAdminPlatformNav({ media: true, apiKeys: true, settings: true })).toEqual(
+      adminNavFor('/admin', undefined, { media: true, apiKeys: true, settings: true })
+    );
   });
 });

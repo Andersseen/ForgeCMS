@@ -100,23 +100,47 @@ export interface ForgeAdminConfig {
 /**
  * The built-in navigation for an admin mounted at `basePath`: only destinations the package itself
  * ships routes for (`forgeAdminContentRoutes()` and `ForgeUsersWorkspaceComponent`). Dashboards,
- * media, API and settings pages are the host's own — add them through `nav` (spec 087).
+ * media, API and settings pages are the host's own — add them through `nav` (spec 087). The
+ * dashboard and analytics links appear only when `mounted` says their route is (spec 115).
  */
 export function adminNavFor(
   basePath: string,
-  labels?: { content: string; collections: string; usersAccess: string; users: string }
+  labels?: {
+    content: string;
+    collections: string;
+    usersAccess: string;
+    users: string;
+    dashboard?: string;
+    analytics?: string;
+    media?: string;
+    apiKeys?: string;
+    settings?: string;
+  },
+  /** Optional destinations whose routes are mounted (spec 115/116); omitted means none, as before. */
+  mounted?: {
+    dashboard?: boolean;
+    analytics?: boolean;
+    media?: boolean;
+    apiKeys?: boolean;
+    settings?: boolean;
+  }
 ): ForgeAdminNavGroup[] {
-  return [
+  const contentItems: ForgeAdminNavItem[] = [
     {
-      label: labels?.content ?? 'Content',
-      items: [
-        {
-          label: labels?.collections ?? 'Collections',
-          routerLink: `${basePath}/collections`,
-          icon: 'collections'
-        }
-      ]
-    },
+      label: labels?.collections ?? 'Collections',
+      routerLink: `${basePath}/collections`,
+      icon: 'collections'
+    }
+  ];
+  if (mounted?.analytics === true) {
+    contentItems.push({
+      label: labels?.analytics ?? 'Analytics',
+      routerLink: `${basePath}/analytics`,
+      icon: 'analytics'
+    });
+  }
+  const groups: ForgeAdminNavGroup[] = [
+    { label: labels?.content ?? 'Content', items: contentItems },
     {
       label: labels?.usersAccess ?? 'Users & Access',
       items: [
@@ -129,6 +153,40 @@ export function adminNavFor(
       ]
     }
   ];
+  if (mounted?.dashboard === true) {
+    groups.unshift({
+      items: [
+        {
+          label: labels?.dashboard ?? 'Dashboard',
+          routerLink: `${basePath}/dashboard`,
+          icon: 'dashboard'
+        }
+      ]
+    });
+  }
+  if (mounted?.media === true) {
+    groups.push({
+      items: [{ label: labels?.media ?? 'Media', routerLink: `${basePath}/media`, icon: 'media' }]
+    });
+  }
+  const system: ForgeAdminNavItem[] = [];
+  if (mounted?.apiKeys === true) {
+    system.push({
+      label: labels?.apiKeys ?? 'API keys',
+      routerLink: `${basePath}/api-keys`,
+      icon: 'api',
+      adminOnly: true
+    });
+  }
+  if (mounted?.settings === true) {
+    system.push({
+      label: labels?.settings ?? 'Settings',
+      routerLink: `${basePath}/settings`,
+      icon: 'settings'
+    });
+  }
+  if (system.length > 0) groups.push({ items: system });
+  return groups;
 }
 
 /** What the sidebar renders at the default `/admin` mount when a host app does not configure `nav`. */

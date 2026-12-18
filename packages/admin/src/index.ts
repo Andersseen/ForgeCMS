@@ -78,3 +78,10 @@ export { forgeAdminPlatformNav, type ForgeAdminPlatformNavOptions } from './plat
 export { ForgeMediaLibraryComponent, formatFileSize } from './media-library.component.js';
 export { ForgeApiKeysComponent, apiKeyState, type ApiKeyState } from './api-keys.component.js';
 export { ForgeSettingsComponent, canDeactivateForgeSettings } from './settings.component.js';
+
+// Reusable dashboard and capability-aware navigation (spec 115)
+export { ForgeAdminDashboardComponent } from './dashboard.component.js';
+export { forgeAdminDashboardRoutes } from './dashboard-routes.js';
+export { loadDashboardSummary } from './dashboard-summary.js';
+export type { DashboardSummary, CollectionSummary } from './dashboard-summary.js';
+export { mountedAdminDestinations, type MountedAdminDestinations } from './mounted-routes.js';

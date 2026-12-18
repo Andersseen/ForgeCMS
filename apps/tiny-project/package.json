@@ -38,7 +38,7 @@
     "@libsql/client": "0.17.3",
     "@strata-sc/analog": "0.1.0",
     "@strata-sc/core": "0.1.0",
-    "@voltui/components": "1.0.1",
+    "@voltui/components": "1.6.0",
     "h3": "1.15.11",
     "lumen-icons": "0.2.0",
     "rxjs": "7.8.2",

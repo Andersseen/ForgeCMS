@@ -21,6 +21,26 @@ export interface AdminMessages extends AdminAuthMessages {
   navCollections: string;
   navUsersAccess: string;
   navUsers: string;
+  navDashboard: string;
+  navAnalytics: string;
+  /** Dashboard (spec 115): every string the reusable dashboard shows. */
+  dashboardTitle: string;
+  dashboardSubtitle: string;
+  dashboardCouldntLoad: string;
+  dashboardLoading: string;
+  dashboardStatsLabel: string;
+  dashboardTotalDocuments: string;
+  dashboardPublishedDocuments: string;
+  dashboardDraftDocuments: string;
+  dashboardCollectionCount: string;
+  dashboardAcrossCollections: (count: number) => string;
+  dashboardUnavailable: string;
+  dashboardPartial: string;
+  dashboardNoDrafts: string;
+  dashboardCollectionsHeading: string;
+  dashboardOpenCollection: (name: string) => string;
+  dashboardOpenAll: string;
+  dashboardCollectionStats: (published: number | null, drafts: number | null) => string;
   toggleSidebar: string;
   breadcrumbLabel: string;
   breadcrumbAdmin: string;
@@ -299,6 +319,32 @@ const en: AdminMessages = {
   navCollections: 'Collections',
   navUsersAccess: 'Users & Access',
   navUsers: 'Users',
+  navDashboard: 'Dashboard',
+  navAnalytics: 'Analytics',
+  dashboardTitle: 'Dashboard',
+  dashboardSubtitle: 'An overview of the content you can access.',
+  dashboardCouldntLoad: "Couldn't load the dashboard",
+  dashboardLoading: 'Loading dashboard…',
+  dashboardStatsLabel: 'Content summary',
+  dashboardTotalDocuments: 'Documents',
+  dashboardPublishedDocuments: 'Published',
+  dashboardDraftDocuments: 'Drafts',
+  dashboardCollectionCount: 'Collections',
+  dashboardAcrossCollections: (count) =>
+    `across ${count} ${count === 1 ? 'collection' : 'collections'}`,
+  dashboardUnavailable: 'Unavailable',
+  dashboardPartial: 'Some counts could not be loaded and are shown as unavailable.',
+  dashboardNoDrafts: 'No collection has draft status.',
+  dashboardCollectionsHeading: 'Collections',
+  dashboardOpenCollection: (name) => `Open ${name}`,
+  dashboardOpenAll: 'All collections',
+  dashboardCollectionStats: (published, drafts) =>
+    [
+      published === null ? null : `${published} published`,
+      drafts === null ? null : `${drafts} ${drafts === 1 ? 'draft' : 'drafts'}`
+    ]
+      .filter((part) => part !== null)
+      .join(' · '),
   toggleSidebar: 'Toggle sidebar',
   breadcrumbLabel: 'Breadcrumb',
   breadcrumbAdmin: 'Admin',
@@ -572,6 +618,31 @@ const es: AdminMessages = {
   navCollections: 'Colecciones',
   navUsersAccess: 'Usuarios y acceso',
   navUsers: 'Usuarios',
+  navDashboard: 'Panel',
+  navAnalytics: 'Analítica',
+  dashboardTitle: 'Panel',
+  dashboardSubtitle: 'Resumen del contenido al que tienes acceso.',
+  dashboardCouldntLoad: 'No se pudo cargar el panel',
+  dashboardLoading: 'Cargando el panel…',
+  dashboardStatsLabel: 'Resumen del contenido',
+  dashboardTotalDocuments: 'Documentos',
+  dashboardPublishedDocuments: 'Publicados',
+  dashboardDraftDocuments: 'Borradores',
+  dashboardCollectionCount: 'Colecciones',
+  dashboardAcrossCollections: (count) => `en ${count} ${count === 1 ? 'colección' : 'colecciones'}`,
+  dashboardUnavailable: 'No disponible',
+  dashboardPartial: 'Algunos recuentos no se pudieron cargar y se muestran como no disponibles.',
+  dashboardNoDrafts: 'Ninguna colección tiene estado de borrador.',
+  dashboardCollectionsHeading: 'Colecciones',
+  dashboardOpenCollection: (name) => `Abrir ${name}`,
+  dashboardOpenAll: 'Todas las colecciones',
+  dashboardCollectionStats: (published, drafts) =>
+    [
+      published === null ? null : `${published} ${published === 1 ? 'publicado' : 'publicados'}`,
+      drafts === null ? null : `${drafts} ${drafts === 1 ? 'borrador' : 'borradores'}`
+    ]
+      .filter((part) => part !== null)
+      .join(' · '),
   toggleSidebar: 'Mostrar u ocultar la barra lateral',
   breadcrumbLabel: 'Ruta de navegación',
   breadcrumbAdmin: 'Administración',

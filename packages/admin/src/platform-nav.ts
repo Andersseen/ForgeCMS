@@ -6,8 +6,8 @@ export interface ForgeAdminPlatformNavOptions {
   /** Where the admin is mounted; same value as `ForgeAdminConfig.basePath`. Default `/admin`. */
   basePath?: string;
   /**
-   * Set each flag to exactly what the host mounted. There is no discovery: a destination appears only
-   * when it is listed here, so no link can point at a route that does not exist.
+   * Set each flag to exactly what the host mounted. A destination appears only when it is listed here, so
+   * no link can point at a route that does not exist. Pass `{ path }` when the route uses a custom path.
    */
   media?: boolean | { path?: string };
   apiKeys?: boolean | { path?: string };
@@ -31,9 +31,10 @@ function pathOf(option: boolean | { path?: string } | undefined, fallback: strin
 }
 
 /**
- * The built-in navigation plus an entry for each optional platform page the host mounted (spec 116).
- * Pass the result as `ForgeAdminConfig.nav`; an explicit `nav` the host writes by hand still wins because
- * this is only ever an input to it. API keys are shown to administrators only (the server still decides).
+ * The built-in navigation plus an entry for each optional platform page the host mounted (spec 116), for
+ * hosts whose routes sit behind `loadChildren` or use custom paths (the layout cannot see those and its
+ * automatic navigation only recognises default paths). Assign the result to `ForgeAdminConfig.nav`;
+ * a hand-written `nav` still wins because this is only ever an input to it.
  */
 export function forgeAdminPlatformNav(
   options: ForgeAdminPlatformNavOptions = {}
@@ -46,35 +47,28 @@ export function forgeAdminPlatformNav(
       content: labels.navContent,
       collections: labels.navCollections,
       usersAccess: labels.navUsersAccess,
-      users: labels.navUsers
+      users: labels.navUsers,
+      media: labels.navMedia,
+      apiKeys: labels.navApiKeys,
+      settings: labels.navSettings
+    },
+    {
+      media: pathOf(options.media, 'media') !== null,
+      apiKeys: pathOf(options.apiKeys, 'api-keys') !== null,
+      settings: pathOf(options.settings, 'settings') !== null
     }
   );
-
-  const media = pathOf(options.media, 'media');
-  const apiKeys = pathOf(options.apiKeys, 'api-keys');
-  const settings = pathOf(options.settings, 'settings');
-
-  if (media !== null) {
-    groups.push({
-      items: [{ label: labels?.navMedia ?? 'Media', routerLink: `${base}/${media}`, icon: 'media' }]
-    });
+  // Custom paths: rewrite only the links the helper produced for the default paths.
+  const custom: Array<[string, string | null]> = [
+    [`${base}/media`, pathOf(options.media, 'media')],
+    [`${base}/api-keys`, pathOf(options.apiKeys, 'api-keys')],
+    [`${base}/settings`, pathOf(options.settings, 'settings')]
+  ];
+  for (const group of groups) {
+    for (const item of group.items) {
+      const match = custom.find(([from]) => from === item.routerLink);
+      if (match?.[1]) item.routerLink = `${base}/${match[1]}`;
+    }
   }
-  const system: ForgeAdminNavGroup['items'] = [];
-  if (apiKeys !== null) {
-    system.push({
-      label: labels?.navApiKeys ?? 'API keys',
-      routerLink: `${base}/${apiKeys}`,
-      icon: 'api',
-      adminOnly: true
-    });
-  }
-  if (settings !== null) {
-    system.push({
-      label: labels?.navSettings ?? 'Settings',
-      routerLink: `${base}/${settings}`,
-      icon: 'settings'
-    });
-  }
-  if (system.length > 0) groups.push({ items: system });
   return groups;
 }

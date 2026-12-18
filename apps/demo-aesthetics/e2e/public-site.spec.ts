@@ -167,6 +167,8 @@ test('public site resets the admin dark theme when staff exits', async ({ page }
   expect(themeState).toEqual({
     darkClass: false,
     colorScheme: 'light',
-    bodyColor: 'oklch(0.2 0.02 155)'
+    // Volt UI 1.6's sage palette (the demo's preset) uses a slightly lighter foreground than
+    // 1.1's `oklch(0.2 0.02 155)`; the test pins the light theme, not a palette generation.
+    bodyColor: 'oklch(0.24 0.02 155)'
   });
 });
