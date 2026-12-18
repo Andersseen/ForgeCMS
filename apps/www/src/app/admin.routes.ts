@@ -63,8 +63,10 @@ export const ADMIN_ROUTES: Routes = [
     children: [
       {
         path: '',
-        loadComponent: () =>
-          import('./pages/admin/dashboard/dashboard.page').then((m) => m.DashboardPage)
+        pathMatch: 'full',
+        // The reusable dashboard (spec 115): real, access-aware counts instead of the former
+        // app-local page's synthetic metrics.
+        loadComponent: () => import('@forge-cms/admin').then((m) => m.ForgeAdminDashboardComponent)
       },
       ...forgeAdminContentRoutes(),
       {

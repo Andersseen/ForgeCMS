@@ -73,6 +73,14 @@ function bool(value: unknown): boolean {
     <div class="space-y-6">
       <forge-page-header title="Settings" subtitle="Configure your CMS instance and preferences." />
 
+      <p
+        role="note"
+        class="max-w-2xl rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground"
+      >
+        These values are stored with your content, but the CMS does not enforce them yet — for
+        example, saving "Two-Factor Authentication" does not turn it on.
+      </p>
+
       @if (loading()) {
         <forge-loading-state variant="blocks" />
       } @else if (error()) {
@@ -348,30 +356,6 @@ function bool(value: unknown): boolean {
                       <p class="text-xs text-muted-foreground">Enable social login providers</p>
                     </div>
                     <volt-switch [checked]="ssoOAuth()" (change)="toggle(ssoOAuth, $event)" />
-                  </div>
-                </div>
-              </forge-settings-card>
-
-              <forge-settings-card
-                title="Danger Zone"
-                subtitle="Destructive actions"
-                iconColor="destructive"
-              >
-                <icon-database icon class="h-5 w-5" />
-                <div class="space-y-4">
-                  <div class="flex items-center justify-between">
-                    <div>
-                      <p class="text-sm font-medium">Clear Cache</p>
-                      <p class="text-xs text-muted-foreground">Invalidate all cached content</p>
-                    </div>
-                    <volt-button variant="outline" size="sm" disabled>Clear</volt-button>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <div>
-                      <p class="text-sm font-medium text-destructive">Reset CMS</p>
-                      <p class="text-xs text-muted-foreground">Delete all content and settings</p>
-                    </div>
-                    <volt-button variant="destructive" size="sm" disabled>Reset</volt-button>
                   </div>
                 </div>
               </forge-settings-card>
