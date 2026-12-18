@@ -1,5 +1,11 @@
 # @forge-cms/api
 
+## 1.6.0
+
+### Patch Changes
+
+- @forge-cms/core@1.6.0
+
 ## 1.5.0
 
 ### Patch Changes
