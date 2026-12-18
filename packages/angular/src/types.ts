@@ -304,3 +304,36 @@ export const FORGE_CMS_CONFIG = new InjectionToken<ForgeCmsConfig>('FORGE_CMS_CO
 export function provideForgeCms(config: ForgeCmsConfig = {}): Provider[] {
   return [{ provide: FORGE_CMS_CONFIG, useValue: config }];
 }
+
+/** Safe, listable view of a machine API key (spec 116). Never carries a hash or the plaintext secret. */
+export interface ForgeApiKeySummary {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  createdAt: string;
+  expiresAt?: string;
+  revokedAt?: string;
+  lastUsedAt?: string;
+}
+
+export interface ForgeApiKeyList {
+  keys: ForgeApiKeySummary[];
+  /** The scopes the host allows an administrator to grant. */
+  scopes: string[];
+  /** The server also exposes permanent deletion. */
+  canDelete: boolean;
+}
+
+export interface CreateForgeApiKeyInput {
+  name: string;
+  scopes?: string[];
+  /** ISO-8601, in the future. */
+  expiresAt?: string;
+}
+
+/** The creation result. `secret` is the only copy of the key that will ever exist. */
+export interface CreatedForgeApiKey {
+  apiKey: ForgeApiKeySummary;
+  secret: string;
+}

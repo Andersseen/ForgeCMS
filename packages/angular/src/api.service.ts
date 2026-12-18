@@ -37,7 +37,12 @@ import {
   type ApiListResponse,
   type AuthUser,
   type CollectionMeta,
+  type CreateForgeApiKeyInput,
+  type CreatedForgeApiKey,
   type CreateUserInput,
+  type ForgeApiKeyList,
+  type ForgeApiKeySummary,
+  type GlobalMeta,
   type ForgeCmsConfig,
   type ForgeRequestOptions,
   type PaginatedDocuments
@@ -557,7 +562,69 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
     });
   }
 
+  // --- API keys (spec 116) — needs `routes.apiKeys` on the server and an administrator session ---
+
+  /** `GET {authBase}/api-keys`: safe metadata plus the host's grantable scopes. */
+  async listApiKeys(request?: ForgeRequestOptions): Promise<ForgeApiKeyList> {
+    const failure = 'Failed to fetch API keys';
+    const body = (await this.requester.send({
+      method: 'GET',
+      url: this.auth(['api-keys']),
+      failure,
+      signal: request?.signal
+    })) as { data?: ForgeApiKeySummary[]; meta?: { scopes?: string[]; canDelete?: boolean } };
+    return {
+      keys: dataOf<ForgeApiKeySummary[]>(body, failure),
+      scopes: body.meta?.scopes ?? [],
+      canDelete: body.meta?.canDelete === true
+    };
+  }
+
+  /** Creates a key. The returned `secret` exists only in this result — the server cannot show it again. */
+  async createApiKey(
+    input: CreateForgeApiKeyInput,
+    request?: ForgeRequestOptions
+  ): Promise<CreatedForgeApiKey> {
+    return this.data<CreatedForgeApiKey>({
+      method: 'POST',
+      url: this.auth(['api-keys']),
+      json: input,
+      failure: 'Failed to create API key',
+      signal: request?.signal
+    });
+  }
+
+  /** Idempotent. Machine requests with the key fail from the next request on. */
+  async revokeApiKey(id: string, request?: ForgeRequestOptions): Promise<ForgeApiKeySummary> {
+    return this.data<ForgeApiKeySummary>({
+      method: 'POST',
+      url: this.auth(['api-keys', encodePathSegment(id, 'API key id'), 'revoke']),
+      json: {},
+      failure: 'Failed to revoke API key',
+      signal: request?.signal
+    });
+  }
+
+  async deleteApiKey(id: string, request?: ForgeRequestOptions): Promise<void> {
+    await this.requester.send({
+      method: 'DELETE',
+      url: this.auth(['api-keys', encodePathSegment(id, 'API key id')]),
+      failure: 'Failed to delete API key',
+      signal: request?.signal
+    });
+  }
+
   // --- Globals -----------------------------------------------------------------------------
+
+  /** `GET {contentBase}/globals`: the registered globals' field descriptions (what the admin renders). */
+  async getGlobals(request?: ForgeRequestOptions): Promise<GlobalMeta[]> {
+    return this.data<GlobalMeta[]>({
+      method: 'GET',
+      url: this.content(['globals']),
+      failure: 'Failed to fetch globals',
+      signal: request?.signal
+    });
+  }
 
   /**
    * Reads a singleton global document (depth 0, no locale: localized fields are per-locale maps).
