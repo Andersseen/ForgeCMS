@@ -100,6 +100,18 @@ const FOCUSABLE =
             }
             <p class="sr-only" role="status">{{ submitting() ? m().saving : '' }}</p>
             <div class="flex items-center justify-end gap-2">
+              @if (historyAvailable()) {
+                <volt-button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  class="mr-auto"
+                  [disabled]="submitting()"
+                  (click)="history.emit()"
+                >
+                  {{ m().historyButton }}
+                </volt-button>
+              }
               <volt-button
                 type="button"
                 variant="outline"
@@ -133,6 +145,9 @@ export class ForgeCollectionFormComponent {
   locales = input<string[]>([]);
   /** A save is in flight: the submit control shows "Saving…" and neither it nor cancel can fire. */
   submitting = input(false);
+  /** Offer a History button (spec 117): an existing document of a collection with versions. */
+  historyAvailable = input(false);
+  history = output<void>();
   /** Saving is not currently possible (e.g. the session expired); the entered values stay editable. */
   submitDisabled = input(false);
   /** A request-level problem (failed save, expired session), shown with alert semantics next to the actions. */

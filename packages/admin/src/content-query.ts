@@ -1,6 +1,7 @@
 import type { CollectionMeta, QueryOptions } from '@forge-cms/angular';
 import type { ForgeAdminConfig } from './config.js';
 import type { SortRequest } from './collection-list.component.js';
+import { filtersToConditions, type ListFilter } from './list-filters.js';
 
 /** Field kinds worth offering as a search target. Mirrors `ForgeRelationPickerComponent`. */
 const SEARCHABLE_KINDS = new Set(['text', 'slug', 'email']);
@@ -32,6 +33,9 @@ export interface WorkspaceQueryState {
   search: string;
   searchField: string | null;
   hasDrafts: boolean;
+  /** Schema-aware filters (spec 117). Needs `fields` to validate and type each value. */
+  filters?: readonly ListFilter[];
+  fields?: CollectionMeta['fieldDefinitions'];
 }
 
 /**
@@ -43,6 +47,22 @@ export interface WorkspaceQueryState {
  */
 export function buildListQuery(state: WorkspaceQueryState): QueryOptions {
   const term = state.search.trim();
+  const conditions = filtersToConditions(state.fields ?? [], state.filters ?? []);
+  if (conditions.length > 0) {
+    // One `and` group: every predicate (and the search) applies together, server-side, before
+    // pagination — and a filter on the search field can never overwrite the search term.
+    const searchCondition =
+      term !== '' && state.searchField !== null
+        ? [{ [state.searchField]: { contains: term } }]
+        : [];
+    return {
+      page: state.page,
+      depth: 1,
+      ...(state.sort !== null && { sort: state.sort.field, order: state.sort.order }),
+      ...(state.hasDrafts && { status: state.status }),
+      where: { and: [...searchCondition, ...conditions] }
+    };
+  }
   return {
     page: state.page,
     depth: 1,

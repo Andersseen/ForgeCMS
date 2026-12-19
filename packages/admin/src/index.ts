@@ -22,7 +22,16 @@ export {
   canDeactivateForgeDocumentEditor
 } from './document-editor.component.js';
 export { ForgeConfirmDialogComponent } from './confirm-dialog.component.js';
-export { forgeAdminContentRoutes } from './content-routes.js';
+export { forgeAdminContentRoutes, type ForgeAdminContentRoutesOptions } from './content-routes.js';
+// Editorial workspace (spec 117)
+export {
+  FORGE_ADMIN_LIST_CONFIG,
+  type ForgeListColumn,
+  type ForgeListConfig,
+  type ForgeListConfigMap
+} from './list-columns.js';
+export { ForgeDocumentHistoryComponent } from './document-history.component.js';
+export { diffVersions, type DiffKind, type DiffRow } from './version-diff.js';
 export {
   buildListQuery,
   findSearchableField,

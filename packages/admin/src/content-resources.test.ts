@@ -98,11 +98,27 @@ async function settle(): Promise<void> {
 let transport: ControlledTransport;
 let routeParams: BehaviorSubject<ParamMap>;
 let navigate: ReturnType<typeof vi.fn>;
+let queryParams: BehaviorSubject<ParamMap>;
 
 beforeEach(() => {
   transport = new ControlledTransport();
   routeParams = new BehaviorSubject(convertToParamMap({ collection: 'posts' }));
-  navigate = vi.fn(async () => true);
+  queryParams = new BehaviorSubject(convertToParamMap({}));
+  // The workspace's list state lives in the URL: mirror the router's merge of `queryParams`.
+  navigate = vi.fn(
+    async (_c: unknown, extras?: { queryParams?: Record<string, string | string[] | null> }) => {
+      if (extras?.queryParams !== undefined) {
+        const next: Record<string, string | string[]> = {};
+        for (const key of queryParams.value.keys) next[key] = queryParams.value.getAll(key);
+        for (const [key, value] of Object.entries(extras.queryParams)) {
+          if (value === null) delete next[key];
+          else next[key] = value;
+        }
+        queryParams.next(convertToParamMap(next));
+      }
+      return true;
+    }
+  );
   const parentParams = new BehaviorSubject(convertToParamMap({ collection: 'posts' }));
   TestBed.configureTestingModule({
     providers: [
@@ -112,7 +128,11 @@ beforeEach(() => {
       { provide: Router, useValue: { navigate } },
       {
         provide: ActivatedRoute,
-        useValue: { paramMap: routeParams, parent: { paramMap: parentParams } }
+        useValue: {
+          paramMap: routeParams,
+          queryParamMap: queryParams,
+          parent: { paramMap: parentParams }
+        }
       }
     ]
   });
@@ -136,9 +156,9 @@ async function answerMeta(): Promise<void> {
 
 interface WorkspaceView {
   documentsResource: ForgeResource<PaginatedDocuments<Record<string, unknown>> | undefined>;
-  page: WritableSignal<number>;
-  status: WritableSignal<'all' | 'draft' | 'published'>;
-  sort: WritableSignal<{ field: string; order: 'asc' | 'desc' } | null>;
+  onStatusChange(next: 'all' | 'draft' | 'published'): void;
+  onSortChange(next: { field: string; order: 'asc' | 'desc' }): void;
+  onPageChange(next: number): void;
   onSearchInput(term: string): void;
 }
 
@@ -171,11 +191,11 @@ describe('ForgeCollectionWorkspaceComponent', () => {
     await answerMeta();
 
     const first = transport.last('/posts?');
-    view.status.set('published');
+    view.onStatusChange('published');
     TestBed.tick();
     const second = transport.last('/posts?');
-    view.sort.set({ field: 'title', order: 'desc' });
-    view.page.set(3);
+    view.onSortChange({ field: 'title', order: 'desc' });
+    view.onPageChange(3);
     TestBed.tick();
     const last = transport.last('/posts?');
     expect(last.url).toContain('status=published');
@@ -200,7 +220,7 @@ describe('ForgeCollectionWorkspaceComponent', () => {
     await settle();
     expect(view.documentsResource.value()?.docs).toHaveLength(1);
 
-    view.status.set('draft');
+    view.onStatusChange('draft');
     TestBed.tick();
     expect(view.documentsResource.value()).toBeUndefined();
     expect(view.documentsResource.isLoading()).toBe(true);
