@@ -43,6 +43,7 @@ export {
   type ForgeApiErrorKind,
   type ForgeCmsConfig,
   type ForgeRequestOptions,
+  type ForgeDocumentVersion,
   type ForgeTransport,
   type ForgeTransportRequest,
   type GlobalMeta,

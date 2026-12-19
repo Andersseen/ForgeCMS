@@ -40,7 +40,13 @@ import {
   runBeforeValidateHooks,
   runFieldHooks
 } from './hooks.js';
-import { assertWritableFields, filterReadableFields, FieldAccessError } from './field-access.js';
+import {
+  assertQueryableFields,
+  assertWritableFields,
+  filterReadableFields,
+  FieldAccessError,
+  queriedFieldNames
+} from './field-access.js';
 import { populateRecord, populateRecords } from './populate.js';
 import { screenCreateInput, screenHookOutput, screenUpdateInput } from './system-fields.js';
 import {
@@ -555,6 +561,7 @@ async function prepareReadQuery(
   collection: CollectionDefinition,
   args: {
     where?: DatabaseWhere;
+    sort?: unknown;
     status?: DraftStatus | 'all';
     user?: CmsUser | null;
     overrideAccess?: boolean;
@@ -567,6 +574,9 @@ async function prepareReadQuery(
   // Validate the caller-supplied `where` before it is ever merged with a (trusted) access constraint
   // or reaches an adapter — the one gate shared by find/count/findOne (spec 050 §4/§8).
   validateWhere(collection, args.where);
+  if (!overrideAccess) {
+    await assertQueryableFields(collection, queriedFieldNames(args.where, args.sort), user);
+  }
 
   const decision = await checkAccess(collection, 'read', args);
 
@@ -1245,6 +1255,7 @@ export async function restoreVersion(
       data: {},
       ...(args.user !== undefined && { user: args.user }),
       ...(args.overrideAccess !== undefined && { overrideAccess: args.overrideAccess }),
+      ...(args.expectedUpdatedAt !== undefined && { expectedUpdatedAt: args.expectedUpdatedAt }),
       versionLabel: `Restored from version ${restorable.version.versionNumber}`
     },
     restorable

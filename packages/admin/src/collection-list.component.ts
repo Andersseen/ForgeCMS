@@ -16,8 +16,7 @@ import { PageHeaderComponent } from './page-header.component.js';
 import { EmptyStateComponent } from './empty-state.component.js';
 import { toCellView } from './cell-value.js';
 import { documentLabel, shortId } from './document-label.js';
-
-const MAX_COLUMNS = 6;
+import { defaultColumns, type ResolvedColumn } from './list-columns.js';
 
 /** A sort request from a column header. `null` order means "stop sorting by this". */
 export interface SortRequest {
@@ -69,7 +68,9 @@ export interface StatusChangeRequest {
       </div>
     </forge-page-header>
 
-    @if (documents().length === 0) {
+    @if (documents().length === 0 && filtered()) {
+      <forge-empty-state [title]="m().filterNoMatches" [message]="m().filterNoMatchesHint" />
+    } @else if (documents().length === 0) {
       <forge-empty-state
         [title]="m().noneYet(collection().name)"
         [message]="readOnly() ? m().emptyReadOnly : m().emptyCreate"
@@ -90,28 +91,40 @@ export interface StatusChangeRequest {
         <volt-table>
           <volt-table-header>
             <volt-table-row>
+              @if (selectable()) {
+                <volt-table-head class="w-10">
+                  <input
+                    type="checkbox"
+                    class="h-4 w-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    [attr.aria-label]="m().bulkSelectAll"
+                    [checked]="allSelected()"
+                    [indeterminate]="someSelected()"
+                    (change)="toggleAll($any($event.target).checked)"
+                  />
+                </volt-table-head>
+              }
               <volt-table-head>{{ titleLabel() }}</volt-table-head>
               @if (showStatus()) {
                 <volt-table-head>{{ m().statusColumn }}</volt-table-head>
               }
-              @for (field of columns(); track field.name) {
-                <volt-table-head>
+              @for (column of columns(); track column.field.name) {
+                <volt-table-head [style.min-width]="column.width" [style.width]="column.width">
                   @if (sortable()) {
                     <button
                       type="button"
                       class="inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      (click)="toggleSort(field.name)"
+                      (click)="toggleSort(column.field.name)"
                     >
-                      {{ field.label }}
+                      {{ column.label }}
                       <span class="text-xs text-muted-foreground" aria-hidden="true">{{
-                        sortIndicator(field.name)
+                        sortIndicator(column.field.name)
                       }}</span>
-                      @if (sortDescription(field.name); as description) {
+                      @if (sortDescription(column.field.name); as description) {
                         <span class="sr-only">({{ description }})</span>
                       }
                     </button>
                   } @else {
-                    {{ field.label }}
+                    {{ column.label }}
                   }
                 </volt-table-head>
               }
@@ -121,6 +134,17 @@ export interface StatusChangeRequest {
           <volt-table-body>
             @for (doc of documents(); track doc['id']) {
               <volt-table-row>
+                @if (selectable()) {
+                  <volt-table-cell>
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      [attr.aria-label]="m().bulkSelectRow(labelFor(doc))"
+                      [checked]="isSelected(doc)"
+                      (change)="toggleOne(doc, $any($event.target).checked)"
+                    />
+                  </volt-table-cell>
+                }
                 <volt-table-cell>
                   @if (collection().useAsTitle; as titleField) {
                     <span class="block truncate">{{ documentLabel(doc, titleField) }}</span>
@@ -144,8 +168,8 @@ export interface StatusChangeRequest {
                   </volt-table-cell>
                 }
 
-                @for (field of columns(); track field.name) {
-                  @let cell = cellFor(field, doc);
+                @for (column of columns(); track column.field.name) {
+                  @let cell = cellFor(column.field, doc);
                   <volt-table-cell>
                     @switch (cell.kind) {
                       @case ('image') {
@@ -262,6 +286,13 @@ export class ForgeCollectionListComponent {
   sort = input<SortRequest | null>(null);
   /** Ids whose publish/unpublish is in flight; their status control is disabled and says so. */
   pendingIds = input<readonly string[]>([]);
+  /** Host/editor column choice (spec 117). `null` keeps the default columns. */
+  columnOverride = input<readonly ResolvedColumn[] | null>(null);
+  /** Shows the selection checkboxes (bulk actions). Off by default: existing hosts are unchanged. */
+  selectable = input<boolean>(false);
+  selectedIds = input<readonly string[]>([]);
+  /** The empty result comes from active filters/search, not from an empty collection. */
+  filtered = input<boolean>(false);
 
   create = output<void>();
   edit = output<Record<string, unknown>>();
@@ -270,6 +301,7 @@ export class ForgeCollectionListComponent {
   sortChange = output<SortRequest>();
   pageChange = output<number>();
   statusChange = output<StatusChangeRequest>();
+  selectionChange = output<string[]>();
 
   protected readonly shortId = shortId;
   protected readonly documentLabel = documentLabel;
@@ -295,12 +327,38 @@ export class ForgeCollectionListComponent {
     return field?.label ?? this.m().titleColumn;
   });
 
-  /** Generic columns, minus the field already shown as the row title. */
-  protected readonly columns = computed<FieldMeta[]>(() =>
-    this.collection()
-      .fieldDefinitions.filter((field) => field.name !== this.collection().useAsTitle)
-      .slice(0, MAX_COLUMNS)
+  /** Generic columns, minus the field already shown as the row title (unless the host chose some). */
+  protected readonly columns = computed<readonly ResolvedColumn[]>(
+    () =>
+      this.columnOverride() ??
+      defaultColumns(this.collection().fieldDefinitions, this.collection().useAsTitle)
   );
+
+  private readonly pageIds = computed(() => this.documents().map((doc) => String(doc['id'])));
+  private readonly selectedSet = computed(() => new Set(this.selectedIds()));
+  protected readonly allSelected = computed(
+    () => this.pageIds().length > 0 && this.pageIds().every((id) => this.selectedSet().has(id))
+  );
+  protected readonly someSelected = computed(
+    () => !this.allSelected() && this.pageIds().some((id) => this.selectedSet().has(id))
+  );
+
+  protected isSelected(doc: Record<string, unknown>): boolean {
+    return this.selectedSet().has(String(doc['id']));
+  }
+
+  protected toggleOne(doc: Record<string, unknown>, checked: boolean): void {
+    const id = String(doc['id']);
+    const next = new Set(this.selectedIds());
+    if (checked) next.add(id);
+    else next.delete(id);
+    this.selectionChange.emit([...next]);
+  }
+
+  /** Only the rows on screen: "select all" never reaches past the visible page. */
+  protected toggleAll(checked: boolean): void {
+    this.selectionChange.emit(checked ? this.pageIds() : []);
+  }
 
   /** Only a `drafts: true` collection has a status to show. */
   protected readonly showStatus = computed(() => this.collection().drafts === true);

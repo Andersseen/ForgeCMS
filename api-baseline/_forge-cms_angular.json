@@ -42,6 +42,7 @@
   "ForgeDocument",
   "ForgeDocumentMeta",
   "ForgeDocumentReadOptions",
+  "ForgeDocumentVersion",
   "ForgeDraftsCollectionSlug",
   "ForgeGlobalDocument",
   "ForgeGlobalInput",

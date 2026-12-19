@@ -865,11 +865,13 @@ export async function handleRestoreVersion<TEnv = unknown>(
       return errorResponse('INVALID_INPUT', 'Missing versionId parameter', 400);
     }
 
+    const expectedUpdatedAt = parseExpectedUpdatedAt(context.request);
     const record = await options.runtime.restoreVersion({
       collection: collectionSlug,
       versionId,
       user,
-      overrideAccess: false
+      overrideAccess: false,
+      ...(expectedUpdatedAt !== undefined && { expectedUpdatedAt })
     });
 
     return jsonResponse({ data: record });

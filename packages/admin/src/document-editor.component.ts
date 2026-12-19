@@ -25,6 +25,7 @@ import {
 import type { CollectionMeta } from '@forge-cms/angular';
 import { ForgeCollectionFormComponent } from './collection-form.component.js';
 import { ForgeConfirmDialogComponent } from './confirm-dialog.component.js';
+import { ForgeDocumentHistoryComponent } from './document-history.component.js';
 import { LoadingStateComponent } from './loading-state.component.js';
 import { ErrorStateComponent } from './error-state.component.js';
 import { describeAdminError, isForbiddenError } from './admin-error.js';
@@ -59,6 +60,7 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
   imports: [
     ForgeCollectionFormComponent,
     ForgeConfirmDialogComponent,
+    ForgeDocumentHistoryComponent,
     LoadingStateComponent,
     ErrorStateComponent
   ],
@@ -98,6 +100,8 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
             [width]="editorWidth()"
             [locales]="collectionMeta.locales ?? []"
             [submitting]="saving()"
+            [historyAvailable]="!isCreate() && collectionMeta.versions === true"
+            (history)="historyOpen.set(true)"
             [submitDisabled]="blockedMessage() !== null"
             [error]="blockedMessage() ?? saveError()"
             [conflict]="conflict()"
@@ -107,6 +111,21 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
             (cancel)="onCancel()"
           />
         }
+      }
+    }
+
+    @if (historyOpen() && meta(); as collectionMeta) {
+      @if (effectiveId(); as documentId) {
+        <forge-document-history
+          [collection]="collectionMeta"
+          [documentId]="documentId"
+          [current]="baseline()"
+          [revision]="revision()"
+          [hasUnsaved]="dirty()"
+          [canWrite]="blockedMessage() === null"
+          (close)="historyOpen.set(false)"
+          (restored)="onVersionRestored($event)"
+        />
       }
     }
 
@@ -264,6 +283,8 @@ export class ForgeDocumentEditorComponent {
 
   /** The last save was refused because the document is no longer at {@link revision}. */
   protected readonly conflict = signal(false);
+  /** The history panel (spec 117) is open. */
+  protected readonly historyOpen = signal(false);
   /** The "discard and reload?" dialog is showing. */
   protected readonly discardPrompt = signal(false);
   /** Set while a deliberate reload is in flight: the resource value it must replace. */
@@ -384,7 +405,10 @@ export class ForgeDocumentEditorComponent {
       // A caller who may write but not read back gets only `{ id }`: the old revision is then kept.
       this.revision.set(revisionOf(saved) ?? this.revision());
       this.dirty.set(false);
-      void this.router.navigate(['..'], { relativeTo: this.route });
+      void this.router.navigate(['..'], {
+        relativeTo: this.route,
+        queryParamsHandling: 'preserve'
+      });
     } catch (err) {
       if (visit !== this.visit()) return;
       if (isForbiddenError(err)) void this.session.refresh();
@@ -407,7 +431,10 @@ export class ForgeDocumentEditorComponent {
   }
 
   protected onCancel(): void {
-    void this.router.navigate(['..'], { relativeTo: this.route });
+    void this.router.navigate(['..'], {
+      relativeTo: this.route,
+      queryParamsHandling: 'preserve'
+    });
   }
 
   /** "Reload latest version": at once when nothing was typed, otherwise only after confirmation. */
@@ -415,6 +442,23 @@ export class ForgeDocumentEditorComponent {
     if (this.saving() || this.reloadingFrom() !== null) return;
     if (this.dirty()) this.discardPrompt.set(true);
     else this.reloadLatest();
+  }
+
+  /**
+   * A version was restored on the server (spec 117). With nothing typed the form simply reloads the
+   * restored document. With unsaved edits the form is kept exactly as typed — never replaced — but is
+   * marked stale: saving it would overwrite the restore, so the editor must reload (and so discard)
+   * deliberately, through the same prompt a stale save uses.
+   */
+  protected onVersionRestored(versionNumber: number): void {
+    this.historyOpen.set(false);
+    this.refresh?.bump();
+    if (this.dirty()) {
+      this.conflict.set(true);
+      this.saveError.set(`${this.m().restoreSuccess(versionNumber)} ${this.m().conflictMessage}`);
+      return;
+    }
+    this.reloadLatest();
   }
 
   protected answerDiscard(discard: boolean): void {

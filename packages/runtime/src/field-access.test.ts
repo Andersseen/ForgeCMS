@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { defineCollection, defineField } from '@forge-cms/core';
 import type { CmsUser } from '@forge-cms/core';
-import { filterReadableFields, assertWritableFields, FieldAccessError } from './field-access.js';
+import {
+  filterReadableFields,
+  assertWritableFields,
+  assertQueryableFields,
+  queriedFieldNames,
+  FieldAccessError
+} from './field-access.js';
 
 const posts = defineCollection({
   slug: 'posts',
@@ -104,5 +110,25 @@ describe('assertWritableFields', () => {
     await expect(assertWritableFields({ pinned: true }, posts2, asRole('editor'))).rejects.toThrow(
       FieldAccessError
     );
+  });
+});
+
+describe('assertQueryableFields / queriedFieldNames (spec 117)', () => {
+  it('collects fields from nested where groups and multi-field sorts', () => {
+    const names = queriedFieldNames(
+      { and: [{ title: 'a' }, { or: [{ internalNote: { contains: 'x' } }] }] },
+      [{ field: 'internalNote', order: 'asc' }]
+    );
+    expect([...names].sort()).toEqual(['internalNote', 'title']);
+  });
+
+  it('refuses filtering on a field the caller cannot read, allows it for one who can', async () => {
+    await expect(
+      assertQueryableFields(posts, ['title', 'internalNote'], asRole('viewer'))
+    ).rejects.toThrow(/Cannot filter or sort by field 'internalNote'/);
+    await expect(assertQueryableFields(posts, ['internalNote'], anonymous)).rejects.toThrow();
+    await expect(
+      assertQueryableFields(posts, ['title', 'internalNote'], asRole('admin'))
+    ).resolves.toBeUndefined();
   });
 });

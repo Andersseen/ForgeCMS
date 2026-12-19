@@ -116,6 +116,8 @@ export interface Harness {
   /** Emits the parent route's params (`collection`). */
   parentParams: BehaviorSubject<ParamMap>;
   navigate: ReturnType<typeof vi.fn>;
+  /** Emits the workspace route's query params — what `router.navigate({ queryParams })` updates. */
+  queryParams: BehaviorSubject<ParamMap>;
 }
 
 /** Configures TestBed with the transport, a fake router and a fake route. Call in `beforeEach`. */
@@ -124,7 +126,26 @@ export function configureHarness(): Harness {
   const transport = new ControlledTransport();
   const routeParams = new BehaviorSubject(convertToParamMap({}));
   const parentParams = new BehaviorSubject(convertToParamMap({ collection: 'posts' }));
-  const navigate = vi.fn(async () => true);
+  const queryParams = new BehaviorSubject(convertToParamMap({}));
+  // Mirrors the real router for the one thing the workspace relies on: `queryParams` with
+  // `queryParamsHandling: 'merge'` (null removes a key) re-emits `queryParamMap`.
+  const navigate = vi.fn(
+    async (
+      _commands: unknown,
+      extras?: { queryParams?: Record<string, string | string[] | null> }
+    ) => {
+      if (extras?.queryParams !== undefined) {
+        const next: Record<string, string | string[]> = {};
+        for (const key of queryParams.value.keys) next[key] = queryParams.value.getAll(key);
+        for (const [key, value] of Object.entries(extras.queryParams)) {
+          if (value === null) delete next[key];
+          else next[key] = value;
+        }
+        queryParams.next(convertToParamMap(next));
+      }
+      return true;
+    }
+  );
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
@@ -136,12 +157,13 @@ export function configureHarness(): Harness {
         // The workspace reads `collection` off its own paramMap; the editor off its parent's.
         useValue: {
           paramMap: routeParams,
+          queryParamMap: queryParams,
           parent: { paramMap: parentParams }
         }
       }
     ]
   });
-  return { transport, routeParams, parentParams, navigate };
+  return { transport, routeParams, parentParams, navigate, queryParams };
 }
 
 /** A signed-in session as `user`, with the bootstrap `/me` answered. */

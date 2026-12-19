@@ -117,6 +117,103 @@ export interface AdminMessages extends AdminAuthMessages {
   unpublishing: string;
   sortedAscending: string;
   sortedDescending: string;
+  // Editorial workspace (spec 117)
+  filtersButton: string;
+  viewDismissShort: string;
+  filtersHeading: string;
+  filtersCount: (count: number) => string;
+  filterField: string;
+  filterOperator: string;
+  filterValue: string;
+  filterAdd: string;
+  filterClearAll: string;
+  filterNone: string;
+  filterInvalid: string;
+  filterLimit: (max: number) => string;
+  filterRemove: (description: string) => string;
+  filterDescribe: (field: string, operator: string, value: string) => string;
+  filterOperatorLabel: (operator: string, kind: string) => string;
+  filterBoolTrue: string;
+  filterBoolFalse: string;
+  filterNoMatches: string;
+  filterNoMatchesHint: string;
+  filterSearchOnly: string;
+  columnsButton: string;
+  columnsHeading: string;
+  columnsReset: string;
+  columnsHint: string;
+  viewsButton: string;
+  viewsHeading: string;
+  viewsNone: string;
+  viewsSaveCurrent: string;
+  viewName: string;
+  viewSave: string;
+  viewUpdate: string;
+  viewRename: string;
+  viewDelete: string;
+  viewApply: (name: string) => string;
+  viewDefaults: string;
+  viewLocalNotice: string;
+  viewNameRequired: string;
+  viewLimit: (max: number) => string;
+  viewSavedAnnounce: (name: string) => string;
+  viewDeletedAnnounce: (name: string) => string;
+  viewActiveNamed: (name: string) => string;
+  bulkSelectRow: (label: string) => string;
+  bulkSelectAll: string;
+  bulkSelected: (count: number) => string;
+  bulkClear: string;
+  bulkPublish: string;
+  bulkUnpublish: string;
+  bulkConfirmTitle: (action: 'publish' | 'unpublish') => string;
+  bulkConfirmMessage: (action: 'publish' | 'unpublish', count: number, skipped: number) => string;
+  bulkConfirmNotAtomic: string;
+  bulkRunning: (done: number, total: number) => string;
+  bulkCancel: string;
+  bulkResult: (
+    ok: number,
+    conflicts: number,
+    forbidden: number,
+    failed: number,
+    cancelled: number
+  ) => string;
+  bulkRetry: string;
+  bulkItemConflict: string;
+  bulkItemForbidden: string;
+  bulkDismiss: string;
+  bulkTooMany: (max: number) => string;
+  bulkNothingToDo: string;
+  historyButton: string;
+  historyTitle: string;
+  historyLoading: string;
+  historyEmpty: string;
+  historyUnavailable: string;
+  historyVersion: (number: number) => string;
+  historyCurrent: string;
+  historyAutosave: string;
+  historyBy: (actor: string) => string;
+  historyCompareWithCurrent: (number: number) => string;
+  historyCompareFrom: string;
+  historyCompareTo: string;
+  historyCurrentOption: string;
+  historyClose: string;
+  historyUnsavedNotice: string;
+  historyRichtextNote: string;
+  diffAdded: string;
+  diffRemoved: string;
+  diffChanged: string;
+  diffUnchanged: (count: number) => string;
+  diffNoChanges: string;
+  diffNoValue: string;
+  diffOrphan: string;
+  diffSummary: (changes: number) => string;
+  restoreButton: string;
+  restoreTitle: (number: number) => string;
+  restoreMessage: (number: number) => string;
+  restoreConfirm: string;
+  restoreSuccess: (number: number) => string;
+  restoreConflict: string;
+  restoreFailed: string;
   editNamed: (label: string) => string;
   deleteNamed: (label: string) => string;
   pageOf: (page: number, totalPages: number, totalDocs: number) => string;
@@ -416,6 +513,131 @@ const en: AdminMessages = {
   unpublishing: 'Unpublishing…',
   sortedAscending: 'sorted ascending',
   sortedDescending: 'sorted descending',
+  filtersButton: 'Filters',
+  viewDismissShort: 'Close',
+  filtersHeading: 'Filter documents',
+  filtersCount: (count) => `Filters (${count})`,
+  filterField: 'Field',
+  filterOperator: 'Condition',
+  filterValue: 'Value',
+  filterAdd: 'Add filter',
+  filterClearAll: 'Clear filters',
+  filterNone: 'No filters applied.',
+  filterInvalid: 'Enter a valid value for this field.',
+  filterLimit: (max) => `At most ${max} filters can be applied.`,
+  filterRemove: (description) => `Remove filter: ${description}`,
+  filterDescribe: (field, operator, value) => `${field} ${operator} ${value}`,
+  filterOperatorLabel: (operator, kind) => {
+    const date = kind === 'date';
+    switch (operator) {
+      case 'contains':
+        return 'contains';
+      case 'eq':
+        return 'is';
+      case 'gt':
+        return date ? 'is after' : 'is greater than';
+      case 'gte':
+        return date ? 'is on or after' : 'is at least';
+      case 'lt':
+        return date ? 'is before' : 'is less than';
+      case 'lte':
+        return date ? 'is on or before' : 'is at most';
+      default:
+        return operator;
+    }
+  },
+  filterBoolTrue: 'Yes',
+  filterBoolFalse: 'No',
+  filterNoMatches: 'No documents match these filters.',
+  filterNoMatchesHint: 'Change or clear the filters to see more documents.',
+  filterSearchOnly: 'Search',
+  columnsButton: 'Columns',
+  columnsHeading: 'Visible columns',
+  columnsReset: 'Restore default columns',
+  columnsHint: 'Saved in this browser only.',
+  viewsButton: 'Views',
+  viewsHeading: 'Saved views',
+  viewsNone: 'No saved views yet.',
+  viewsSaveCurrent: 'Save current view',
+  viewName: 'View name',
+  viewSave: 'Save view',
+  viewUpdate: 'Update with current',
+  viewRename: 'Rename',
+  viewDelete: 'Delete',
+  viewApply: (name) => `Apply view ${name}`,
+  viewDefaults: 'Restore default view',
+  viewLocalNotice: 'Views are saved in this browser only. They are not shared or synced.',
+  viewNameRequired: 'Enter a name for the view.',
+  viewLimit: (max) => `You can keep at most ${max} views.`,
+  viewSavedAnnounce: (name) => `View ${name} saved.`,
+  viewDeletedAnnounce: (name) => `View ${name} deleted.`,
+  viewActiveNamed: (name) => `View: ${name}`,
+  bulkSelectRow: (label) => `Select ${label}`,
+  bulkSelectAll: 'Select all rows on this page',
+  bulkSelected: (count) => (count === 1 ? '1 document selected' : `${count} documents selected`),
+  bulkClear: 'Clear selection',
+  bulkPublish: 'Publish selected',
+  bulkUnpublish: 'Unpublish selected',
+  bulkConfirmTitle: (action) =>
+    action === 'publish' ? 'Publish selected documents?' : 'Unpublish selected documents?',
+  bulkConfirmMessage: (action, count, skipped) =>
+    `${action === 'publish' ? 'Publish' : 'Unpublish'} ${count} ${count === 1 ? 'document' : 'documents'}?` +
+    (skipped > 0
+      ? ` ${skipped} already ${action === 'publish' ? 'published' : 'draft'} will be left as they are.`
+      : ''),
+  bulkConfirmNotAtomic:
+    'Each document is changed on its own. If some fail, the others stay changed — you will see exactly which.',
+  bulkRunning: (done, total) => `Working… ${done} of ${total} done`,
+  bulkCancel: 'Stop',
+  bulkResult: (ok, conflicts, forbidden, failed, cancelled) => {
+    const parts = [`${ok} changed`];
+    if (conflicts > 0)
+      parts.push(`${conflicts} left unchanged because they were edited after the list loaded`);
+    if (forbidden > 0) parts.push(`${forbidden} not allowed`);
+    if (failed > 0) parts.push(`${failed} failed`);
+    if (cancelled > 0) parts.push(`${cancelled} not attempted`);
+    return parts.join(', ') + '.';
+  },
+  bulkRetry: 'Retry failed',
+  bulkItemConflict: 'edited after the list loaded; left unchanged',
+  bulkItemForbidden: 'you are not allowed to change this document',
+  bulkDismiss: 'Dismiss',
+  bulkTooMany: (max) => `You can act on at most ${max} documents at a time.`,
+  bulkNothingToDo: 'Nothing to change: the selected documents already have that status.',
+  historyButton: 'History',
+  historyTitle: 'Version history',
+  historyLoading: 'Loading history…',
+  historyEmpty: 'No earlier versions yet.',
+  historyUnavailable: 'Version history is not available for this document.',
+  historyVersion: (number) => `Version ${number}`,
+  historyCurrent: 'Latest',
+  historyAutosave: 'Autosave',
+  historyBy: (actor) => `by ${actor}`,
+  historyCompareWithCurrent: (number) => `Compare version ${number} with the current document`,
+  historyCompareFrom: 'Older version',
+  historyCompareTo: 'Compare with',
+  historyCurrentOption: 'Current document',
+  historyClose: 'Close history',
+  historyUnsavedNotice:
+    'You have unsaved changes in the form. Restoring does not use them and keeps them until you discard them.',
+  historyRichtextNote: 'Rich text is compared as plain text.',
+  diffAdded: 'Added',
+  diffRemoved: 'Removed',
+  diffChanged: 'Changed',
+  diffUnchanged: (count) => (count === 1 ? '1 unchanged field' : `${count} unchanged fields`),
+  diffNoChanges: 'These two versions are identical.',
+  diffNoValue: 'empty',
+  diffOrphan: 'no longer in the schema',
+  diffSummary: (changes) => (changes === 1 ? '1 difference' : `${changes} differences`),
+  restoreButton: 'Restore this version',
+  restoreTitle: (number) => `Restore version ${number}?`,
+  restoreMessage: (number) =>
+    `The document will be changed to match version ${number}, and a new version will be recorded. Anything in the open form that is not saved stays unsaved until you discard it.`,
+  restoreConfirm: 'Restore',
+  restoreSuccess: (number) => `Version ${number} restored.`,
+  restoreConflict:
+    'The document changed since it was loaded, so nothing was restored. Reload it and try again.',
+  restoreFailed: 'The version could not be restored.',
   editNamed: (label) => `Edit ${label}`,
   deleteNamed: (label) => `Delete ${label}`,
   pageOf: (page, totalPages, totalDocs) => `Page ${page} of ${totalPages} · ${totalDocs} documents`,
@@ -714,6 +936,135 @@ const es: AdminMessages = {
   unpublishing: 'Despublicando…',
   sortedAscending: 'orden ascendente',
   sortedDescending: 'orden descendente',
+  filtersButton: 'Filtros',
+  viewDismissShort: 'Cerrar',
+  filtersHeading: 'Filtrar documentos',
+  filtersCount: (count) => `Filtros (${count})`,
+  filterField: 'Campo',
+  filterOperator: 'Condición',
+  filterValue: 'Valor',
+  filterAdd: 'Añadir filtro',
+  filterClearAll: 'Quitar filtros',
+  filterNone: 'Sin filtros aplicados.',
+  filterInvalid: 'Introduce un valor válido para este campo.',
+  filterLimit: (max) => `Se pueden aplicar como máximo ${max} filtros.`,
+  filterRemove: (description) => `Quitar filtro: ${description}`,
+  filterDescribe: (field, operator, value) => `${field} ${operator} ${value}`,
+  filterOperatorLabel: (operator, kind) => {
+    const date = kind === 'date';
+    switch (operator) {
+      case 'contains':
+        return 'contiene';
+      case 'eq':
+        return 'es';
+      case 'gt':
+        return date ? 'es posterior a' : 'es mayor que';
+      case 'gte':
+        return date ? 'es el mismo día o posterior a' : 'es al menos';
+      case 'lt':
+        return date ? 'es anterior a' : 'es menor que';
+      case 'lte':
+        return date ? 'es el mismo día o anterior a' : 'es como máximo';
+      default:
+        return operator;
+    }
+  },
+  filterBoolTrue: 'Sí',
+  filterBoolFalse: 'No',
+  filterNoMatches: 'Ningún documento coincide con estos filtros.',
+  filterNoMatchesHint: 'Cambia o quita los filtros para ver más documentos.',
+  filterSearchOnly: 'Búsqueda',
+  columnsButton: 'Columnas',
+  columnsHeading: 'Columnas visibles',
+  columnsReset: 'Restaurar columnas predeterminadas',
+  columnsHint: 'Se guarda solo en este navegador.',
+  viewsButton: 'Vistas',
+  viewsHeading: 'Vistas guardadas',
+  viewsNone: 'Aún no hay vistas guardadas.',
+  viewsSaveCurrent: 'Guardar vista actual',
+  viewName: 'Nombre de la vista',
+  viewSave: 'Guardar vista',
+  viewUpdate: 'Actualizar con la actual',
+  viewRename: 'Renombrar',
+  viewDelete: 'Eliminar',
+  viewApply: (name) => `Aplicar la vista ${name}`,
+  viewDefaults: 'Restaurar vista predeterminada',
+  viewLocalNotice:
+    'Las vistas se guardan solo en este navegador. No se comparten ni se sincronizan.',
+  viewNameRequired: 'Escribe un nombre para la vista.',
+  viewLimit: (max) => `Puedes guardar como máximo ${max} vistas.`,
+  viewSavedAnnounce: (name) => `Vista ${name} guardada.`,
+  viewDeletedAnnounce: (name) => `Vista ${name} eliminada.`,
+  viewActiveNamed: (name) => `Vista: ${name}`,
+  bulkSelectRow: (label) => `Seleccionar ${label}`,
+  bulkSelectAll: 'Seleccionar todas las filas de esta página',
+  bulkSelected: (count) =>
+    count === 1 ? '1 documento seleccionado' : `${count} documentos seleccionados`,
+  bulkClear: 'Borrar selección',
+  bulkPublish: 'Publicar selección',
+  bulkUnpublish: 'Despublicar selección',
+  bulkConfirmTitle: (action) =>
+    action === 'publish'
+      ? '¿Publicar los documentos seleccionados?'
+      : '¿Despublicar los documentos seleccionados?',
+  bulkConfirmMessage: (action, count, skipped) =>
+    `¿${action === 'publish' ? 'Publicar' : 'Despublicar'} ${count} ${count === 1 ? 'documento' : 'documentos'}?` +
+    (skipped > 0
+      ? ` ${skipped} que ya ${skipped === 1 ? 'está' : 'están'} en ${action === 'publish' ? 'publicado' : 'borrador'} se dejará${skipped === 1 ? '' : 'n'} como ${skipped === 1 ? 'está' : 'están'}.`
+      : ''),
+  bulkConfirmNotAtomic:
+    'Cada documento se cambia por separado. Si alguno falla, los demás quedan cambiados: verás exactamente cuáles.',
+  bulkRunning: (done, total) => `Trabajando… ${done} de ${total}`,
+  bulkCancel: 'Detener',
+  bulkResult: (ok, conflicts, forbidden, failed, cancelled) => {
+    const parts = [`${ok} cambiados`];
+    if (conflicts > 0)
+      parts.push(`${conflicts} sin cambios porque se editaron después de cargar la lista`);
+    if (forbidden > 0) parts.push(`${forbidden} sin permiso`);
+    if (failed > 0) parts.push(`${failed} con error`);
+    if (cancelled > 0) parts.push(`${cancelled} sin intentar`);
+    return parts.join(', ') + '.';
+  },
+  bulkRetry: 'Reintentar los fallidos',
+  bulkItemConflict: 'se editó después de cargar la lista; sin cambios',
+  bulkItemForbidden: 'no tienes permiso para cambiar este documento',
+  bulkDismiss: 'Cerrar',
+  bulkTooMany: (max) => `Solo puedes actuar sobre ${max} documentos a la vez.`,
+  bulkNothingToDo: 'Nada que cambiar: los documentos seleccionados ya tienen ese estado.',
+  historyButton: 'Historial',
+  historyTitle: 'Historial de versiones',
+  historyLoading: 'Cargando historial…',
+  historyEmpty: 'Aún no hay versiones anteriores.',
+  historyUnavailable: 'El historial de versiones no está disponible para este documento.',
+  historyVersion: (number) => `Versión ${number}`,
+  historyCurrent: 'Última',
+  historyAutosave: 'Autoguardado',
+  historyBy: (actor) => `por ${actor}`,
+  historyCompareWithCurrent: (number) => `Comparar la versión ${number} con el documento actual`,
+  historyCompareFrom: 'Versión anterior',
+  historyCompareTo: 'Comparar con',
+  historyCurrentOption: 'Documento actual',
+  historyClose: 'Cerrar historial',
+  historyUnsavedNotice:
+    'Hay cambios sin guardar en el formulario. Restaurar no los usa y los conserva hasta que los descartes.',
+  historyRichtextNote: 'El texto enriquecido se compara como texto plano.',
+  diffAdded: 'Añadido',
+  diffRemoved: 'Eliminado',
+  diffChanged: 'Modificado',
+  diffUnchanged: (count) => (count === 1 ? '1 campo sin cambios' : `${count} campos sin cambios`),
+  diffNoChanges: 'Estas dos versiones son idénticas.',
+  diffNoValue: 'vacío',
+  diffOrphan: 'ya no está en el esquema',
+  diffSummary: (changes) => (changes === 1 ? '1 diferencia' : `${changes} diferencias`),
+  restoreButton: 'Restaurar esta versión',
+  restoreTitle: (number) => `¿Restaurar la versión ${number}?`,
+  restoreMessage: (number) =>
+    `El documento pasará a coincidir con la versión ${number} y se registrará una versión nueva. Lo que esté sin guardar en el formulario abierto seguirá sin guardar hasta que lo descartes.`,
+  restoreConfirm: 'Restaurar',
+  restoreSuccess: (number) => `Versión ${number} restaurada.`,
+  restoreConflict:
+    'El documento cambió desde que se cargó, así que no se restauró nada. Recárgalo e inténtalo de nuevo.',
+  restoreFailed: 'No se pudo restaurar la versión.',
   editNamed: (label) => `Editar ${label}`,
   deleteNamed: (label) => `Eliminar ${label}`,
   pageOf: (page, totalPages, totalDocs) =>

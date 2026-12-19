@@ -74,6 +74,8 @@ export interface CollectionMeta {
   fieldDefinitions: FieldMeta[];
   /** The collection has draft/published status, so the admin shows and can toggle it. */
   drafts?: boolean;
+  /** The collection records document versions, so the admin may offer history (spec 117). */
+  versions?: boolean;
   /** The collection accepts multipart uploads. */
   upload?: boolean;
   /** Supported locales when the collection has localized fields. */
@@ -262,6 +264,23 @@ export interface ForgeTransportRequest {
  * unknown outcome on the server.
  */
 export type ForgeTransport = (request: ForgeTransportRequest) => Promise<Response>;
+
+/**
+ * One entry of a document's history (spec 117), as `GET /:collection/:id/versions` returns it.
+ * `createdBy` is the actor id the server recorded — never a resolved name; `null` when none was.
+ */
+export interface ForgeDocumentVersion {
+  id: string;
+  documentId: string;
+  /** `1, 2, 3, …` per document; unique, not guaranteed gapless. */
+  versionNumber: number;
+  /** The restorable content at this version, already projected to what the caller may read. */
+  data: Record<string, unknown>;
+  createdAt: string;
+  createdBy: string | null;
+  autosave: boolean;
+  label?: string;
+}
 
 /** Per-call options every `CmsApiService` method accepts as its last argument. */
 export interface ForgeRequestOptions {

@@ -101,6 +101,7 @@ async function renderOnce(
         provide: ActivatedRoute,
         useValue: {
           paramMap: new BehaviorSubject(convertToParamMap({ collection: 'posts' })),
+          queryParamMap: new BehaviorSubject(convertToParamMap({})),
           parent: { paramMap: new BehaviorSubject(convertToParamMap({})) }
         }
       }

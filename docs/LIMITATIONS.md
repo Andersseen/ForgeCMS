@@ -31,3 +31,14 @@ if it is made a feature with its own spec; until then, treat it as the contract.
 | Performance          | Budgets are for a fixed fixture, not for your traffic. There is no load or capacity guarantee.                                                                                                                                                                                                                                                                                                                                                              | Measure your own workload                                                                                                                                    |
 
 See [MATRICES.md](MATRICES.md) for the per-capability status and [SUPPORT.md](SUPPORT.md) for the compatibility promise.
+
+## Editorial workspace (1.9 candidate)
+
+- Saved views and column choices are browser-local; there is no shared or server-persisted view.
+- Filters cover text, number, date, boolean and select fields only; no "not equal", no filtering on rich text,
+  composite, relation, upload or localized fields; filter values are bounded.
+- Bulk actions are publish/unpublish only, at most 50 per run, one request per document (not atomic); no bulk delete.
+- Version comparison is per field and textual; rich text has no semantic diff; history lists the newest 50 versions
+  and shows only the actor id the server stored.
+- Restoring needs the host to mount the version routes; the restore guard protects against edits made after the editor
+  loaded the document, not against someone restoring a different version concurrently with no precondition.

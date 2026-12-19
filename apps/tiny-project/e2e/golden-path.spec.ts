@@ -267,7 +267,7 @@ test('U01 (spec 085): search and filter survive an editor round trip; a dirty ed
 
   // Clean editor: leaving does not prompt, and the list is exactly as it was left.
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page).toHaveURL(/\/studio\/collections\/posts$/);
+  await expect(page).toHaveURL(/\/studio\/collections\/posts(\?.*)?$/);
   await expect(page.locator('input[placeholder="Search…"]')).toHaveValue('Reliable');
   await expect(page.locator('volt-table-row', { hasText: 'Reliable' }).first()).toBeVisible();
 
@@ -294,7 +294,7 @@ test('U01 (spec 085): search and filter survive an editor round trip; a dirty ed
   // Leaving lets go — and the filters are still there on return.
   await page.getByRole('button', { name: 'Cancel' }).click();
   await leave.getByRole('button', { name: 'Leave without saving' }).click();
-  await expect(page).toHaveURL(/\/studio\/collections\/posts$/);
+  await expect(page).toHaveURL(/\/studio\/collections\/posts(\?.*)?$/);
   await expect(page.locator('input[placeholder="Search…"]')).toHaveValue('Reliable');
   expect(nativePrompts).toBe(0);
 });
