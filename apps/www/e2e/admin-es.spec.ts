@@ -35,6 +35,10 @@ async function expectNoEnglish(page: Page, where: string) {
 }
 
 async function expectNoAxeViolations(page: Page, where: string) {
+  // axe reads computed colours: analysing mid-transition reports a contrast that is never shown.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))
+  );
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(
     results.violations.map((v) => `${v.id}: ${v.nodes.length}`),

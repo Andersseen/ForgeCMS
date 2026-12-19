@@ -132,6 +132,22 @@ describe('URL-addressable list state', () => {
     expect(h.text(fixture)).toContain('Price is 25');
   });
 
+  it('a state change carries search text that is typed but not yet pushed to the URL', async () => {
+    const fixture = await open();
+    await answerList();
+    const c = fixture.componentInstance as unknown as {
+      onSearchInput(term: string): void;
+      onStatusChange(next: 'draft'): void;
+    };
+    c.onSearchInput('Reliable'); // the debounce has not fired yet
+    c.onStatusChange('draft');
+    const call = ctx.navigate.mock.calls.at(-1)!;
+    expect((call[1] as { queryParams: Record<string, unknown> }).queryParams).toMatchObject({
+      q: 'Reliable',
+      status: 'draft'
+    });
+  });
+
   it('rejects an invalid filter value with an announced error and sends nothing', async () => {
     const fixture = await open();
     await answerList();

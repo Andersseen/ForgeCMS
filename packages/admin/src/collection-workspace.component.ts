@@ -55,6 +55,7 @@ import type { ListFilter } from './list-filters.js';
 import {
   LIST_PARAMS,
   parseListState,
+  sameListState,
   serializeListState,
   viewOf,
   type ListState,
@@ -574,6 +575,9 @@ export class ForgeCollectionWorkspaceComponent {
 
   /** Writes a list state to the URL. Everything that is not the list's own param is left alone. */
   private navigateState(next: ListState, replaceUrl = false): void {
+    // Navigating to the workspace route would close an open editor (a child route), so a
+    // change that leaves the list exactly as it is must not navigate at all.
+    if (sameListState(next, this.listState())) return;
     const params = serializeListState(next);
     const queryParams: Record<string, string | string[] | null> = {};
     for (const key of LIST_PARAMS) queryParams[key] = params[key] ?? null;
@@ -590,20 +594,34 @@ export class ForgeCollectionWorkspaceComponent {
     this.applyDebouncedSearch(term, this.collectionSlug());
   }
 
+  /**
+   * The list state including search text typed but not yet pushed by the debounce. Any other
+   * state change must carry it, or the navigation rewrites the URL without it and the box is
+   * cleared under the editor's hands.
+   */
+  private stateWithTypedSearch(): ListState {
+    const state = this.listState();
+    const typed = this.searchTerm();
+    if (typed.trim() === state.search) return state;
+    this.applyDebouncedSearch.cancel();
+    this.pushedSearch = typed.trim();
+    return { ...state, search: typed };
+  }
+
   protected onStatusChange(next: StatusFilter): void {
-    this.navigateState({ ...this.listState(), status: next, page: 1 });
+    this.navigateState({ ...this.stateWithTypedSearch(), status: next, page: 1 });
   }
 
   protected onSortChange(next: SortRequest): void {
-    this.navigateState({ ...this.listState(), sort: next, page: 1 });
+    this.navigateState({ ...this.stateWithTypedSearch(), sort: next, page: 1 });
   }
 
   protected onPageChange(next: number): void {
-    this.navigateState({ ...this.listState(), page: next });
+    this.navigateState({ ...this.stateWithTypedSearch(), page: next });
   }
 
   protected onFiltersChange(next: ListFilter[]): void {
-    this.navigateState({ ...this.listState(), filters: next, page: 1 });
+    this.navigateState({ ...this.stateWithTypedSearch(), filters: next, page: 1 });
   }
 
   protected create(): void {
