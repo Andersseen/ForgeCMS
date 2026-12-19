@@ -29,6 +29,8 @@ const pages = defineCollection({
 const posts = defineCollection({
   slug: 'posts',
   drafts: true,
+  // Spec 117: history, comparison and guarded restore in the admin.
+  versions: true,
   admin: { useAsTitle: 'title' },
   fields: {
     title: defineField.text({ required: true }),
