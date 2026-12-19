@@ -41,6 +41,7 @@ import {
   type CreatedForgeApiKey,
   type CreateUserInput,
   type ForgeApiKeyList,
+  type ForgeDocumentVersion,
   type ForgeApiKeySummary,
   type GlobalMeta,
   type ForgeCmsConfig,
@@ -391,6 +392,75 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
       headers: revisionHeaders(request?.expectedUpdatedAt),
       json: { _status: status },
       failure: 'Failed to update document',
+      signal: request?.signal
+    });
+  }
+
+  /**
+   * A document's history, newest first (spec 117). Needs the host's `routes.versions: true`; without
+   * it the server answers 404 and this rejects with a `ForgeApiError`. Access follows the document's
+   * own read access — a version never reveals more than the document would.
+   */
+  async listDocumentVersions(
+    collection: string,
+    id: string,
+    options?: { limit?: number; offset?: number },
+    request?: ForgeRequestOptions
+  ): Promise<ForgeDocumentVersion[]> {
+    return this.data<ForgeDocumentVersion[]>({
+      method: 'GET',
+      url: this.content(
+        [this.collection(collection), encodePathSegment(id, 'document id'), 'versions'],
+        query(options)
+      ),
+      failure: 'Failed to load document history',
+      signal: request?.signal
+    });
+  }
+
+  /** One historical version, as the caller may read it (spec 117). */
+  async getDocumentVersion(
+    collection: string,
+    id: string,
+    versionId: string,
+    request?: ForgeRequestOptions
+  ): Promise<ForgeDocumentVersion> {
+    return this.data<ForgeDocumentVersion>({
+      method: 'GET',
+      url: this.content([
+        this.collection(collection),
+        encodePathSegment(id, 'document id'),
+        'versions',
+        encodePathSegment(versionId, 'version id')
+      ]),
+      failure: 'Failed to load version',
+      signal: request?.signal
+    });
+  }
+
+  /**
+   * Restores a document to a version (spec 117). Pass `expectedUpdatedAt` — the `updated_at` the caller
+   * last saw — to make the restore conditional: a document changed since is left untouched and the
+   * call rejects with a revision conflict (see `isRevisionConflict`), exactly as on
+   * {@link updateDocument}. Restoring creates a new version labelled "Restored from version N".
+   */
+  async restoreDocumentVersion(
+    collection: string,
+    id: string,
+    versionId: string,
+    request?: ForgeRequestOptions & ForgeUpdatePrecondition
+  ): Promise<Record<string, unknown>> {
+    return this.data<Record<string, unknown>>({
+      method: 'POST',
+      url: this.content([
+        this.collection(collection),
+        encodePathSegment(id, 'document id'),
+        'versions',
+        encodePathSegment(versionId, 'version id'),
+        'restore'
+      ]),
+      headers: revisionHeaders(request?.expectedUpdatedAt),
+      failure: 'Failed to restore version',
       signal: request?.signal
     });
   }
