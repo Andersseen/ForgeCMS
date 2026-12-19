@@ -53,7 +53,7 @@ The inventory below is ordered by dependency and product value, not by release n
 - **Dependencies:** V2-03 shared admin platform.
 - **Acceptance:** An editor can manage substantial collections and recover changes without manual workarounds.
 - **Evidence:** Browser journeys over realistic seeded collections, permission-denial cases, keyboard and screen-reader checks.
-- **Status:** **Planned.** Current docs describe simpler list and version experiences; no V2 implementation is recorded.
+- **Status:** **Planned** in the inventory (the status order rule keeps it behind V2-03), with a **1.9 candidate** (spec 117, unmerged and unpublished; 1.8.0 is not yet published) that satisfies part of the milestone. **Delivered by the candidate:** opt-in configurable columns and a browser-local column chooser; schema-aware server-side filters (only operators every adapter implements identically; proven on InMemory, libSQL and local D1 over 300 documents); URL-addressable list state; browser-local saved views; bounded, permission-aware bulk publish/unpublish with per-document results and stale-revision protection; document history with field-aware comparison and a revision-guarded restore. **Still pending, so the milestone is not complete:** conditional fields, better relation navigation, editor-integrated live preview, shared/server-persisted views, further recovery workflows (bulk delete is deliberately out of scope), the full evidence this milestone asks for (axe, a no-overflow check at four widths and Escape/focus behaviour are covered on Chromium only; no screenshots, no WebKit, no human screen-reader test), and consumer qualification of the packed candidate.
 
 ## V2-05 — Rich Text, Media & Authoring
 

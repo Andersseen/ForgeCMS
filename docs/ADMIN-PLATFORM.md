@@ -108,3 +108,52 @@ Unit and component tests cover the handlers (authorization matrix, secret exposu
 three screens (en, with a Spanish catalogue parity check). **Not yet verified:** packed-tarball consumers
 (Node + libSQL + S3, Cloudflare workerd + D1/R2, Analog 3), browser journeys, screenshots at the four
 widths, axe runs, and the Estética PM compatibility check.
+
+## Editorial workspace (1.9 candidate, spec 117)
+
+Unpublished: built on `main` after 1.8's implementation, it cannot ship before 1.8.0 is published.
+
+**Columns.** Opt in per collection: `forgeAdminContentRoutes({ lists: { posts: { columns: ['title', { field: 'price', label: 'Rate', width: '8rem' }], defaultSort: { field: 'price', order: 'asc' } } } })`.
+Unknown field names are skipped and an empty result falls back to the default table (the first six fields after
+the title). Without `lists` nothing changes. The **Columns** button lets an editor pick among the offered columns;
+that choice is stored in this browser only and is a display preference, not a permission. The schema's
+`admin.defaultColumns` remains an unused hint.
+
+**Filters.** Offered only where the schema and every adapter agree: text/slug/email `contains`, `is`; number and date
+`is`, greater/less (date-time: no `is`); boolean and select `is`. There is no "not equal" (its result for unset
+values differs between adapters), nothing for rich text, composite, relation, upload or localized fields. All
+predicates and the search are one server-side `and` group applied before pagination, so `totalDocs` is the real
+count; at most 8 filters of at most 200 characters. Dates compare as the stored UTC instant.
+
+**URL.** `?q=` search, `status=draft|published`, `sort=price` / `sort=-price`, `page=3`, repeated
+`f=price:gte:10&f=tier:eq:pro`. Anything unknown or invalid is dropped; defaults are omitted; equivalent states
+serialize identically. The URL never carries tokens or document content. Opening a document and closing it keeps
+the query; back/forward and refresh restore the view; a different collection starts clean.
+
+**Saved views.** Browser-local only (`localStorage`, `forge-cms:views:v1:<user>:<collection>`), at most 20, list
+configuration only. Not shared, not synced across devices, and not available server-side or during SSR. Clearing site
+data removes them.
+
+**Bulk publish/unpublish.** Shown only to writers on a drafts collection. Select rows (select-all means the visible
+page), at most 50; confirm; each document is changed by its own request carrying the revision of the row as listed,
+at most four at a time. This is **not a transaction**: some can succeed while others fail, and the result lists
+which. A document edited after the list loaded is left untouched and reported; retry covers failures, a conflict needs
+a refreshed list. There is no bulk delete.
+
+**History and recovery.** Collections with `versions: true` get a History button on an existing document. The host
+must mount the versions routes (`createForgeRouter({ routes: { versions: true } })` or your own handlers —
+`apps/www` mounts them); otherwise the panel says history is unavailable. Version data is exactly what the server
+returns for the caller. Comparison is by field and deterministic; rich text is compared as plain text, relations and
+uploads as ids. Restore needs confirmation, is conditional on the revision the editor loaded
+(`Forge-Expected-Updated-At`, atomic with the write on every adapter), creates a new "Restored from version N"
+version, and — if the form has unsaved edits — leaves them untouched and marks the form stale rather than
+overwriting it.
+
+**Evidence for this section.** Rendered component tests; one server contract (300 documents) on InMemory, libSQL and
+local D1 in workerd; Playwright journeys in `apps/www/e2e/editorial-workspace.spec.ts` on Chromium and Firefox, plus an
+axe run (WCAG 2.0/2.1 A and AA) on the list with selection and filter chips, the Filters/Views/Columns panels, the
+history comparison and the restore confirmation in both themes, and a no-horizontal-overflow check at 390, 768, 1440
+and 1920 px (Chromium). Keyboard behaviour asserted: Escape closes each panel and returns focus to its button.
+**Not verified:** WebKit (this host cannot run it), packed-tarball consumers, Angular 21 behaviour beyond unit tests,
+screenshots (none captured or attached), any human screen-reader testing, performance measurements, and the 1.8 pages
+above.
