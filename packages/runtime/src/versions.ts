@@ -30,6 +30,12 @@ export interface RestoreVersionArgs {
   versionId: string;
   user?: CmsUser | null;
   overrideAccess?: boolean;
+  /**
+   * Optional revision guard (spec 117): the document's `updated_at` as the caller last saw it. The
+   * restore is applied only if the document is unchanged since — the same compare-and-set `update()`
+   * uses — otherwise it throws `ConcurrentModificationError` and writes nothing.
+   */
+  expectedUpdatedAt?: string;
 }
 
 export interface CreateVersionArgs {

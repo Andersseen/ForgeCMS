@@ -95,3 +95,9 @@ export {
   type MigrationContractRuntime,
   type MigrationLike
 } from './migrations.js';
+export {
+  editorialQueryCollection,
+  runEditorialQueryContractTests,
+  type EditorialRuntime,
+  type EditorialUser
+} from './editorial-query.js';

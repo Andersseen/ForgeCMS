@@ -456,3 +456,70 @@ describe('Version access control (spec 058)', () => {
     expect(versionsFinal[0]!.label).toContain('Restored');
   });
 });
+
+describe('restore revision guard (spec 117)', () => {
+  let runtime: ForgeCmsRuntime;
+  beforeEach(async () => {
+    runtime = createTestRuntime();
+    runtime.init();
+    await runtime.syncSchema();
+  });
+  {
+    async function seed() {
+      const doc = await runtime.create({ collection: 'posts', data: { title: 'v1' } });
+      const id = doc.id as string;
+      const updated = await runtime.update({ collection: 'posts', id, data: { title: 'v2' } });
+      const versions = await runtime.listVersions({ collection: 'posts', documentId: id });
+      const first = versions.find((v) => v.versionNumber === 1)!;
+      return { id, first, updatedAt: updated.updated_at as string };
+    }
+
+    it('restores when the revision still matches', async () => {
+      const { first, updatedAt } = await seed();
+      const restored = await runtime.restoreVersion({
+        collection: 'posts',
+        versionId: first.id,
+        expectedUpdatedAt: updatedAt
+      });
+      expect(restored.title).toBe('v1');
+    });
+
+    it('refuses a stale revision and writes nothing', async () => {
+      const { id, first, updatedAt } = await seed();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await runtime.update({ collection: 'posts', id, data: { title: 'v3 by someone else' } });
+      const before = await runtime.listVersions({ collection: 'posts', documentId: id });
+
+      await expect(
+        runtime.restoreVersion({
+          collection: 'posts',
+          versionId: first.id,
+          expectedUpdatedAt: updatedAt
+        })
+      ).rejects.toMatchObject({ name: 'ConcurrentModificationError' });
+
+      const doc = await runtime.findByID({ collection: 'posts', id });
+      expect(doc.title).toBe('v3 by someone else');
+      const after = await runtime.listVersions({ collection: 'posts', documentId: id });
+      expect(after).toHaveLength(before.length);
+    });
+
+    it('two editors racing one recovery: exactly one wins', async () => {
+      const { first, updatedAt } = await seed();
+      const results = await Promise.allSettled([
+        runtime.restoreVersion({
+          collection: 'posts',
+          versionId: first.id,
+          expectedUpdatedAt: updatedAt
+        }),
+        runtime.restoreVersion({
+          collection: 'posts',
+          versionId: first.id,
+          expectedUpdatedAt: updatedAt
+        })
+      ]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
+    });
+  }
+});

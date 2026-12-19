@@ -49,6 +49,8 @@ export interface CollectionDescription {
   fieldDefinitions: FieldDescription[];
   /** `true` when the collection has draft/published status. The admin renders a status column. */
   drafts?: boolean;
+  /** `true` when the collection records document versions (spec 117): the admin may offer history. */
+  versions?: boolean;
   /** `true` when the collection accepts multipart uploads. The admin offers a file input. */
   upload?: boolean;
   /** Supported locales when the collection has localized fields. */
@@ -167,6 +169,7 @@ export function describeCollection(collection: CollectionDefinition): Collection
     description: admin?.description ?? `Content collection for ${collection.slug}`,
     fieldDefinitions: describeFields(collection.fields),
     ...(collection.drafts === true && { drafts: true }),
+    ...(collection.versions !== undefined && collection.versions !== false && { versions: true }),
     ...(collection.upload === true && { upload: true }),
     ...(collection.locales !== undefined &&
       collection.locales.length > 0 && { locales: collection.locales }),
