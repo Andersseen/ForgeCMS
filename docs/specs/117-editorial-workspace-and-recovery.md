@@ -120,3 +120,12 @@ workflow, semantic rich-text diff, per-field history authorship beyond the store
 ## Outcome
 
 _Filled in at close-out; see docs/STATE.md._
+
+## Performance budgets (spec 089 re-baseline)
+
+CI run 50512765404 measured the admin consumer after the editorial workspace landed: total JS 929,709 B
+(was 851,339), gzip 256,574 B (was 235,505), list route chunk 297,838 B (was 221,097) and 71,013 B gzip
+(was 53,622). The initial load did not grow (623,364 B against a 641,000 B budget): the new code ships in
+the lazily loaded list route. The four hard budgets were re-baselined per spec 089 (new baseline +5%,
+rounded up to the next 1,000 B) in `scripts/quality/performance-budgets.json`, each with its rationale.
+Splitting the history dialog into its own deferred chunk is a possible later reduction and was not measured.
