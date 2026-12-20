@@ -23,7 +23,8 @@ export const posts = defineCollection({
       autoGenerate: true,
       sourceField: 'title'
     }),
-    body: defineField.richtext(),
+    // Spec 119: the official editor may insert images from `media` (references, never URLs).
+    body: defineField.richtext({ media: { collection: 'media' } }),
     author: defineField.relation({ collection: 'users', required: true })
   },
   access: {

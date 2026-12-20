@@ -648,4 +648,69 @@ describe('portable upload lifecycle — on-disk libSQL + @forge-cms/s3 + Garage 
       staffToken: admin.token
     }));
   });
+
+  // Spec 119: rich text references S3-stored images by document id. The reference survives libSQL + a fresh
+  // process; it never carries a URL, key or signed link; a private image stays private to anonymous callers.
+  describe('rich-text image references (spec 119)', () => {
+    const PNG = Uint8Array.from(
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        'base64'
+      )
+    );
+
+    it('round-trips a rich-text body that references public and private S3 images', async () => {
+      const shown = await created(
+        await upload(app, { name: 'room.png', type: 'image/png', body: PNG })
+      );
+      const hidden = await created(
+        await upload(
+          app,
+          { name: 'private.png', type: 'image/png', body: PNG },
+          { visibility: 'private' }
+        )
+      );
+      const body = [
+        { type: 'heading', level: 2, children: [{ type: 'text', text: 'Rooms' }] },
+        { type: 'image', collection: 'media', id: String(shown.id), alt: 'A bright waiting room' },
+        { type: 'image', collection: 'media', id: String(hidden.id), decorative: true },
+        {
+          type: 'list',
+          listType: 'bullet',
+          children: [
+            {
+              type: 'listItem',
+              children: [
+                { type: 'paragraph', children: [{ type: 'text', text: 'Calm', bold: true }] }
+              ]
+            }
+          ]
+        }
+      ];
+      const post = await app.runtime.create({
+        collection: 'posts',
+        data: { title: 'Rooms', slug: 'rooms', body, author: admin.user.id }
+      });
+      const exact = JSON.stringify(body);
+      expect(
+        JSON.stringify(
+          (await app.runtime.findByID({ collection: 'posts', id: String(post.id) }))?.body
+        )
+      ).toBe(exact);
+      expect(exact).not.toMatch(/https?:|X-Amz|_storageKey|media\//);
+
+      // A freshly started process over the same file and bucket reads the same tree.
+      const restarted = await startInstance(dbUrl);
+      expect(
+        JSON.stringify(
+          (await restarted.runtime.findByID({ collection: 'posts', id: String(post.id) }))?.body
+        )
+      ).toBe(exact);
+
+      // The reference does not open the file: delivery still applies the media collection's access.
+      expect((await serve(restarted, String(shown.url))).status).toBe(200);
+      expect((await serve(restarted, String(hidden.url))).status).not.toBe(200);
+      expect((await serve(restarted, String(hidden.url), editor.token)).status).toBe(200);
+    });
+  });
 });

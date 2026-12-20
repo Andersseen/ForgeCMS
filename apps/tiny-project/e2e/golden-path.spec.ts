@@ -202,6 +202,175 @@ test('content admin: create a post with a relation, verify draft is hidden, publ
   await expect(page.locator('volt-table-row', { hasText: updatedTitle })).toBeVisible();
 });
 
+/** A 1×1 PNG: a real image for the upload endpoint's signature check. */
+const PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64'
+);
+
+test('spec 119: a keyboard editor writes formatted rich text, lists, a link and an image, saves, and reloads it intact', async ({
+  page
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const slug = `rich-${Date.now()}`;
+  await loginAs(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+  await page.goto('/studio/collections/posts/new');
+  await hydrated(page);
+  await page.locator('input#title').fill('Rich text journey');
+  await page.locator('input#slug').fill(slug);
+  await page.locator('input#author').fill('admin@tiny.e2e.test');
+  await page.getByRole('button', { name: /admin@tiny\.e2e\.test/ }).click();
+
+  const editor = page.getByRole('textbox', { name: 'Body' });
+  await expect(editor).toBeVisible();
+  const toolbar = page.getByRole('toolbar', { name: 'Body formatting' });
+  await expect(toolbar).toBeVisible();
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+
+  await editor.click();
+  await page.keyboard.type('Opening hours');
+  await page.getByLabel('Text style').selectOption('h2');
+  await editor.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('We are ');
+  await page.keyboard.press(`${mod}+b`);
+  await page.keyboard.type('open');
+  await page.keyboard.press(`${mod}+b`);
+  await page.keyboard.type(' daily.');
+  await expect(toolbar.getByRole('button', { name: 'Bold' })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
+
+  await page.keyboard.press('Enter');
+  await toolbar.getByRole('button', { name: 'Bulleted list' }).click();
+  await page.keyboard.type('Weekdays');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Morning');
+  await page.keyboard.press('Tab'); // indents inside a list
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter'); // empty nested item → back to the outer list
+  await page.keyboard.press('Enter'); // empty outer item → out of the list
+  await page.keyboard.type('Read the guide');
+  for (let i = 0; i < 'guide'.length; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press(`${mod}+k`);
+  const url = page.getByLabel('Link address');
+  await expect(url).toBeFocused();
+  await url.fill('javascript:alert(1)');
+  await url.press('Enter');
+  await expect(page.getByRole('alert').filter({ hasText: 'not allowed' })).toBeVisible();
+  await expectAccessible(page, 'rich-text link panel with an error');
+  await url.fill('https://example.com/guide');
+  await url.press('Enter');
+  await expect(page.locator('[data-forge-link-panel]')).toHaveCount(0);
+
+  // Image: upload through the existing endpoint, describe it, insert a reference.
+  await page.keyboard.press('End');
+  await toolbar.getByRole('button', { name: 'Insert image' }).click();
+  await page.getByLabel('Upload an image').setInputFiles({
+    name: 'pixel.png',
+    mimeType: 'image/png',
+    buffer: PIXEL_PNG
+  });
+  await expect(page.getByText('Selected image: pixel.png')).toBeVisible();
+  await page.getByLabel('Alternative text').fill('A single test pixel');
+  await page.locator('[data-forge-image-apply]').click();
+  await expect(page.locator('.forge-rt-content [data-forge-image] img')).toHaveAttribute(
+    'alt',
+    'A single test pixel'
+  );
+  await expectAccessible(page, 'rich-text editor with content');
+
+  for (const width of [390, 768, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.locator('forge-richtext-editor').screenshot({
+        path: testInfo.outputPath(`richtext-${width}-${scheme}.png`)
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/studio\/collections\/posts$/);
+
+  // Drafts are listed for staff with an explicit status filter; find ours by slug.
+  const response = await page.request.get('/api/content/posts?limit=100&depth=0&status=draft');
+  expect(response.status()).toBe(200);
+  const saved = (
+    (await response.json()) as { data: { id: string; slug: string; body: unknown[] }[] }
+  ).data.find((doc) => doc.slug === slug);
+  expect(saved).toBeDefined();
+  const body = saved!.body as Record<string, unknown>[];
+  const image = body.find((node) => node['type'] === 'image');
+  expect(body.slice(0, 3)).toEqual([
+    { type: 'heading', level: 2, children: [{ type: 'text', text: 'Opening hours' }] },
+    {
+      type: 'paragraph',
+      children: [
+        { type: 'text', text: 'We are ' },
+        { type: 'text', text: 'open', bold: true },
+        { type: 'text', text: ' daily.' }
+      ]
+    },
+    {
+      type: 'list',
+      listType: 'bullet',
+      children: [
+        {
+          type: 'listItem',
+          children: [
+            { type: 'paragraph', children: [{ type: 'text', text: 'Weekdays' }] },
+            {
+              type: 'list',
+              listType: 'bullet',
+              children: [
+                {
+                  type: 'listItem',
+                  children: [{ type: 'paragraph', children: [{ type: 'text', text: 'Morning' }] }]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]);
+  expect(body[3]).toEqual({
+    type: 'paragraph',
+    children: [
+      { type: 'text', text: 'Read the ' },
+      {
+        type: 'link',
+        href: 'https://example.com/guide',
+        children: [{ type: 'text', text: 'guide' }]
+      }
+    ]
+  });
+  expect(image).toMatchObject({ type: 'image', collection: 'media', alt: 'A single test pixel' });
+  expect(Object.keys(image ?? {}).sort()).toEqual(['alt', 'collection', 'id', 'type']);
+
+  // Reload the editor: same content, image resolved by one batched lookup, nothing emitted (not dirty).
+  const lookups: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/content/media') lookups.push(request.url());
+  });
+  await page.goto(`/studio/collections/posts/${saved!.id}`);
+  await hydrated(page);
+  await expect(page.getByRole('textbox', { name: 'Body' })).toContainText('Opening hours');
+  await expect(page.locator('.forge-rt-content [data-forge-image]')).toHaveAttribute(
+    'data-status',
+    'ready'
+  );
+  expect(lookups).toHaveLength(1);
+});
+
 test('validation error UX: a required field is left blank shows a real message', async ({
   page
 }) => {
