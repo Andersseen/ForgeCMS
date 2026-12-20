@@ -441,6 +441,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
                   [value]="current()"
                   [label]="f.label"
                   [idPrefix]="path()"
+                  [media]="f.media ?? null"
                   (valueChange)="commit($event)"
                 />
               }

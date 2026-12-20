@@ -1,5 +1,5 @@
 import { InjectionToken, type Type } from '@angular/core';
-import type { FieldMeta } from '@forge-cms/angular';
+import { isRichTextContent, type FieldMeta } from '@forge-cms/angular';
 import { documentLabel, richTextToPlainText, truncate } from './document-label.js';
 
 /**
@@ -33,6 +33,11 @@ export interface PreviewRow {
   text: string;
   /** `true` when the field is present in the response but holds nothing. */
   empty: boolean;
+  /**
+   * `richtext` fields only (spec 119): the stored tree, rendered by `<forge-rich-text>` — escaped text,
+   * checked links, images as unavailable-or-host-resolved placeholders, unknown nodes as plain text.
+   */
+  richtext?: unknown;
 }
 
 const MAX_DEPTH = 6;
@@ -131,6 +136,8 @@ export function previewRows(
           });
           walk(block?.fields ?? [], record, depth + 2, `${key}.${index}.`);
         });
+      } else if (field.kind === 'richtext' && isRichTextContent(value)) {
+        rows.push({ key, depth, label: field.label, text: '', empty: false, richtext: value });
       } else {
         rows.push({
           key,
