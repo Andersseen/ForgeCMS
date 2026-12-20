@@ -10,7 +10,8 @@ import { TestBed } from '@angular/core/testing';
 import { convertToParamMap } from '@angular/router';
 import type { CollectionMeta } from '@forge-cms/angular';
 import { ForgeDocumentEditorComponent } from './document-editor.component.js';
-import { FORGE_ADMIN_PREVIEW, previewRows } from './document-preview.js';
+import { FORGE_ADMIN_PREVIEW } from './document-preview.js';
+import { previewRows } from './document-preview-rows.js';
 import * as h from './reliability.test-helpers.js';
 
 const ARTICLES: CollectionMeta = {

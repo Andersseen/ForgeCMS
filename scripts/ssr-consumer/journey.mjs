@@ -335,8 +335,14 @@ function build(dir, profile) {
   run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'warn'], dir);
   checkBundles(dir, outDir, profile);
   // The admin's content list ships a label no other chunk has; the chunk holding it is the admin's route chunk.
+  // The rich-text editor (spec 119) is two lazy chunks: its component (marked by its scoped styles) and the
+  // ProseMirror engine (marked by a class name only prosemirror-view emits). Neither may be in the initial load.
   if (profile.id === 'node') {
-    recordBundle('admin', join(dir, outDir, 'client'), { adminList: 'Filter by status' });
+    recordBundle('admin', join(dir, outDir, 'client'), {
+      adminList: 'Filter by status',
+      richtextEditor: 'forge-rt-tool[aria-pressed',
+      richtextEngine: 'ProseMirror-hideselection'
+    });
   }
   return outDir;
 }

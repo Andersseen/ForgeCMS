@@ -15,7 +15,8 @@ import { CmsApiService, ForgeRichTextComponent, type CollectionMeta } from '@for
 import { VoltButton, VoltCard } from '@voltui/components';
 import { describeAdminError } from './admin-error.js';
 import { ForgeAdminI18n } from './admin-i18n.js';
-import { FORGE_ADMIN_PREVIEW, previewRows } from './document-preview.js';
+import { FORGE_ADMIN_PREVIEW } from './document-preview.js';
+import { previewRows } from './document-preview-rows.js';
 import { ForgeModalFocusDirective } from './modal-focus.directive.js';
 
 /**

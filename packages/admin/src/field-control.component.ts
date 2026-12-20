@@ -437,13 +437,20 @@ const NATIVE_REQUIRED_KINDS = new Set([
                 />
               }
               @case ('richtext') {
-                <forge-richtext-editor
-                  [value]="current()"
-                  [label]="f.label"
-                  [idPrefix]="path()"
-                  [media]="f.media ?? null"
-                  (valueChange)="commit($event)"
-                />
+                <!-- Spec 119: the editor (and, inside it, its engine) is its own lazy chunk — never route cost. -->
+                @defer (on immediate) {
+                  <forge-richtext-editor
+                    [value]="current()"
+                    [label]="f.label"
+                    [idPrefix]="path()"
+                    [media]="f.media ?? null"
+                    (valueChange)="commit($event)"
+                  />
+                } @placeholder {
+                  <p class="text-sm text-muted-foreground" role="status">{{ m().richLoading }}</p>
+                } @error {
+                  <p class="text-sm text-destructive" role="alert">{{ m().richLoadFailed }}</p>
+                }
               }
               @case ('json') {
                 <volt-textarea
