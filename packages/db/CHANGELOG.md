@@ -1,5 +1,11 @@
 # @forge-cms/db
 
+## 1.9.0
+
+### Patch Changes
+
+- @forge-cms/core@1.9.0
+
 ## 1.8.0
 
 ### Patch Changes
