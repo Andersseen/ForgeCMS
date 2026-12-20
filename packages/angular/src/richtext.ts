@@ -1,7 +1,7 @@
 /**
  * The ForgeCMS rich-text authoring profile, link policy, inspection and safe render model (spec 119).
  *
- * SELF-CONTAINED ON PURPOSE: this module has no imports. `packages/angular/src/richtext.ts` is a
+ * SELF-CONTAINED ON PURPOSE: this module has no imports. `@forge-cms/angular` ships a
  * byte-identical copy, because `@forge-cms/angular` may only depend on `@forge-cms/core` for types
  * (spec 076); `richtext-parity.test.ts` in angular fails if the two files differ.
  *
