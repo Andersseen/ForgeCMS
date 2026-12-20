@@ -133,3 +133,46 @@ export {
 
 // Declarative field visibility evaluation (spec 118): type-only against core, pinned to core's evaluator by a parity test.
 export { evaluateFieldCondition } from './field-visibility.js';
+
+// Rich-text authoring profile and safe rendering (spec 119). `richtext.ts` is a byte-identical copy of
+// core's module (this package stays type-only against core); `richtext-parity.test.ts` pins it.
+export {
+  RICHTEXT_PROFILE,
+  RICHTEXT_MARKS,
+  RICHTEXT_HEADING_LEVELS,
+  RICHTEXT_MAX_LIST_DEPTH,
+  RICHTEXT_INSPECT_LIMIT,
+  checkRichTextHref,
+  isRichTextContent,
+  canonicalRichTextBlock,
+  parseRichTextProfile,
+  inspectRichText,
+  toRichTextRenderModel,
+  richTextPlainText,
+  type RichTextNodeLike,
+  type RichTextMark,
+  type RichTextHeadingLevel,
+  type RichTextListType,
+  type RichTextHrefPolicy,
+  type RichTextHrefRejection,
+  type RichTextHrefCheck,
+  type RichTextBlockStatus,
+  type RichTextProfileParse,
+  type RichTextImageReference,
+  type RichTextInspection,
+  type RichTextRenderInline,
+  type RichTextRenderListItem,
+  type RichTextRenderList,
+  type RichTextRenderBlock,
+  type RichTextRenderOptions
+} from './richtext.js';
+export {
+  ForgeRichTextComponent,
+  ForgeRichTextInlinesComponent,
+  ForgeRichTextListComponent,
+  ForgeRichTextMarksComponent,
+  ForgeRichTextOutletDirective,
+  type ForgeRichTextImage,
+  type ForgeRichTextImageResolver,
+  type ForgeRichTextNodeRenderer
+} from './rich-text.component.js';
