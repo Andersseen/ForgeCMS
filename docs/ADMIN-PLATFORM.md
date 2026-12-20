@@ -157,3 +157,40 @@ and 1920 px (Chromium). Keyboard behaviour asserted: Escape closes each panel an
 **Not verified:** WebKit (this host cannot run it), packed-tarball consumers, Angular 21 behaviour beyond unit tests,
 screenshots (none captured or attached), any human screen-reader testing, performance measurements, and the 1.8 pages
 above.
+
+## Advanced authoring (1.10 candidate, spec 118)
+
+Unpublished and unreleased: built on `main` after 1.9's Version Packages merge, and it cannot ship before 1.9.0 is published.
+
+**Conditional fields.** `defineField.text({ admin: { visibleWhen: { field: 'bookingType', operator: 'eq', value: 'external' } } })`
+shows the field only while the sibling `bookingType` equals `'external'`. Operators: `eq`, `ne`, `in` (1–50 values),
+`isSet`. The condition names a **sibling** in the same collection, group, array row or block, and a scalar control;
+anything else (unknown sibling, itself, a cycle, a composite target, an unknown operator) throws from
+`defineCollection`/`defineGlobal`. It reads the sibling's current value even if that sibling is hidden itself; a missing
+value counts as unset. **It is presentation, not permission:** a hidden field keeps its value, is still submitted, and the
+server still validates, hooks and access-checks it. If the server rejects a hidden field (for example it is required), the
+form shows an alert naming it and asking the editor to change the controlling field. Nothing is cleared automatically.
+Cross-row and cross-group conditions are not supported.
+
+**Relation navigation.** A selected relation shows **Open**, which opens the target in a new tab at the admin's real
+mount path (taken from the live URL, so a custom `basePath` works) and leaves the current form untouched. There is no link
+when the content routes are not mounted or the target collection is not visible to the user. A document the batched label
+lookup does not return is shown as "Unavailable document": it may be deleted or simply not readable, and the admin
+does not say which. Opening grants nothing; the server decides what the target shows.
+
+**Preview.** `forgeAdminContentRoutes({ preview: true })` adds a **Preview** button for users who can write. It sends the
+editor's unsaved values to the existing preview endpoint (`depth=1`) and shows the result in a dialog; nothing is saved,
+published or stored in the browser, the form and its unsaved-changes state are unchanged, and a failed preview keeps every
+typed value. Refresh re-requests; only the newest request may answer and a closed dialog aborts the request. The built-in
+view lists the fields the server returned as text. For host rendering register a standalone component per collection:
+
+```ts
+forgeAdminContentRoutes({ preview: { renderers: { posts: PostPreviewComponent } } });
+// PostPreviewComponent declares: document = input.required<Record<string, unknown>>(); collection = input<CollectionMeta>();
+```
+
+This is a preview of ForgeCMS data as the server returns it for the signed-in user, **not** a pixel-perfect preview of a
+website and not a public link.
+
+**Not yet verified:** real-browser journeys, screenshots, axe, WebKit, packed-tarball consumers and the Estética PM check
+for these features; unit and component tests only.

@@ -42,3 +42,12 @@ See [MATRICES.md](MATRICES.md) for the per-capability status and [SUPPORT.md](SU
   and shows only the actor id the server stored.
 - Restoring needs the host to mount the version routes; the restore guard protects against edits made after the editor
   loaded the document, not against someone restoring a different version concurrently with no precondition.
+
+## Advanced authoring (1.10 candidate)
+
+- `admin.visibleWhen` is editor presentation. It never clears, skips or authorizes anything; only siblings in the same
+  collection/group/row/block can be referenced, and only four operators exist.
+- Relation Open needs the content routes mounted and the target collection visible to the user; it cannot tell a deleted
+  document from one the user may not read.
+- Preview needs update (existing) or create (new) access, shows ForgeCMS data rather than a rendered website, is
+  requested only on Open/Refresh (no live typing updates), and the built-in view is a plain field list.

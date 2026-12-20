@@ -79,6 +79,26 @@ export interface AdminMessages extends AdminAuthMessages {
   maxReached: (max: number, block: boolean) => string;
   minRequired: (min: number, block: boolean) => string;
   unknownBlock: (type: string) => string;
+  /** A server error on a field the schema's `visibleWhen` currently hides (spec 118). */
+  hiddenFieldError: (label: string, message: string) => string;
+  /** Relation chips (spec 118): the visible text, and the accessible name that opens the target in a new tab. */
+  openShort: string;
+  openRelation: (label: string, field: string) => string;
+  unavailableDocument: string;
+  /** Editor preview (spec 118). */
+  previewButton: string;
+  previewTitle: string;
+  previewRefresh: string;
+  previewClose: string;
+  previewNotice: string;
+  previewLoading: string;
+  previewReady: string;
+  previewFailed: string;
+  previewErrorKept: string;
+  previewEmptyValue: string;
+  previewNothing: string;
+  previewNo: string;
+  previewBlockLabel: (index: number, label: string) => string;
   /** Shared screens (collections home, workspace, states, confirm dialog). */
   retry: string;
   contentTitle: string;
@@ -477,6 +497,26 @@ const en: AdminMessages = {
     `At least ${min} ${block ? (min === 1 ? 'block' : 'blocks') : min === 1 ? 'row' : 'rows'} required.`,
   unknownBlock: (type) =>
     `Unknown block type “${type}”. It is not part of this collection's schema, so it can't be edited here — its stored content is kept as it is unless you remove it.`,
+  hiddenFieldError: (label, message) =>
+    `“${label}” is hidden by another field's value but still has a problem that blocks saving: ${message} Change the controlling field to show it.`,
+  openShort: 'Open',
+  openRelation: (label, field) => `Open ${label} (${field}) in a new tab`,
+  unavailableDocument: 'Unavailable document',
+  previewButton: 'Preview',
+  previewTitle: 'Preview',
+  previewRefresh: 'Refresh preview',
+  previewClose: 'Back to editing',
+  previewNotice:
+    'This is how ForgeCMS would return this content with your unsaved changes, for your account. It is not saved or published, and it is not how your website will look.',
+  previewLoading: 'Loading preview…',
+  previewReady: 'Preview updated.',
+  previewFailed: 'The preview could not be loaded.',
+  previewErrorKept:
+    'Your changes in the editor are untouched. You can refresh the preview or go back to editing.',
+  previewEmptyValue: 'Empty',
+  previewNothing: 'Nothing to show.',
+  previewNo: 'No',
+  previewBlockLabel: (index, label) => `${label} ${index}`,
   retry: 'Retry',
   contentTitle: 'Content',
   contentSubtitle: 'Collections available to manage.',
@@ -900,6 +940,26 @@ const es: AdminMessages = {
     `Se requiere al menos ${min} ${block ? (min === 1 ? 'bloque' : 'bloques') : min === 1 ? 'fila' : 'filas'}.`,
   unknownBlock: (type) =>
     `Tipo de bloque desconocido «${type}». No forma parte del esquema de esta colección, así que no se puede editar aquí: su contenido guardado se conserva tal cual salvo que lo quites.`,
+  hiddenFieldError: (label, message) =>
+    `«${label}» está oculto por el valor de otro campo, pero tiene un problema que impide guardar: ${message} Cambia el campo que lo controla para mostrarlo.`,
+  openShort: 'Abrir',
+  openRelation: (label, field) => `Abrir ${label} (${field}) en una pestaña nueva`,
+  unavailableDocument: 'Documento no disponible',
+  previewButton: 'Vista previa',
+  previewTitle: 'Vista previa',
+  previewRefresh: 'Actualizar vista previa',
+  previewClose: 'Volver a editar',
+  previewNotice:
+    'Así devolvería ForgeCMS este contenido con tus cambios sin guardar, para tu cuenta. No se guarda ni se publica, y no es el aspecto de tu sitio web.',
+  previewLoading: 'Cargando vista previa…',
+  previewReady: 'Vista previa actualizada.',
+  previewFailed: 'No se pudo cargar la vista previa.',
+  previewErrorKept:
+    'Tus cambios en el editor no se han tocado. Puedes actualizar la vista previa o volver a editar.',
+  previewEmptyValue: 'Vacío',
+  previewNothing: 'No hay nada que mostrar.',
+  previewNo: 'No',
+  previewBlockLabel: (index, label) => `${label} ${index}`,
   retry: 'Reintentar',
   contentTitle: 'Contenido',
   contentSubtitle: 'Colecciones disponibles para gestionar.',

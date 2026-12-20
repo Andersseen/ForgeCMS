@@ -74,6 +74,7 @@ const FOCUSABLE =
               <forge-field-control
                 [field]="field"
                 [value]="formValue()[field.name]"
+                [siblings]="formValue()"
                 [errors]="fieldErrors()"
                 [path]="field.name"
                 [locales]="locales()"
@@ -112,6 +113,18 @@ const FOCUSABLE =
                   {{ m().historyButton }}
                 </volt-button>
               }
+              @if (previewAvailable()) {
+                <volt-button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-forge-preview-open
+                  [disabled]="submitting()"
+                  (click)="preview.emit()"
+                >
+                  {{ m().previewButton }}
+                </volt-button>
+              }
               <volt-button
                 type="button"
                 variant="outline"
@@ -148,6 +161,9 @@ export class ForgeCollectionFormComponent {
   /** Offer a History button (spec 117): an existing document of a collection with versions. */
   historyAvailable = input(false);
   history = output<void>();
+  /** Offer a Preview button (spec 118). The host answers {@link preview} by reading {@link currentPayload}. */
+  previewAvailable = input(false);
+  preview = output<void>();
   /** Saving is not currently possible (e.g. the session expired); the entered values stay editable. */
   submitDisabled = input(false);
   /** A request-level problem (failed save, expired session), shown with alert semantics next to the actions. */
@@ -233,6 +249,11 @@ export class ForgeCollectionFormComponent {
       this.dirtyEmitted = true;
       this.dirtyChange.emit(true);
     }
+  }
+
+  /** The values as a save would send them, without saving, validating or marking anything. */
+  currentPayload(): Record<string, unknown> {
+    return toSubmitPayload(this.formValue());
   }
 
   protected onCancel(): void {

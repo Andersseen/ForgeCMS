@@ -87,7 +87,7 @@ describe('landing content', () => {
   });
 
   it('shows one shipped baseline and the canonical V2 checkpoint statuses', () => {
-    expect(CURRENT_FORGE_VERSION).toBe('1.5.0');
+    expect(CURRENT_FORGE_VERSION).toBe('1.8.0');
     expect(V2_MILESTONES).toHaveLength(10);
     expect(V2_MILESTONES[0]?.id).toBe('V2-01');
     expect(V2_MILESTONES[0]?.status).toBe('Next');

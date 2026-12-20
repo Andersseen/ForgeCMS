@@ -94,3 +94,5 @@ export { forgeAdminDashboardRoutes } from './dashboard-routes.js';
 export { loadDashboardSummary } from './dashboard-summary.js';
 export type { DashboardSummary, CollectionSummary } from './dashboard-summary.js';
 export { mountedAdminDestinations, type MountedAdminDestinations } from './mounted-routes.js';
+
+export { FORGE_ADMIN_PREVIEW, type ForgeAdminPreviewConfig } from './document-preview.js';

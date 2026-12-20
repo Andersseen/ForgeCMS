@@ -8,7 +8,8 @@ import {
   input,
   linkedSignal,
   signal,
-  untracked
+  untracked,
+  viewChild
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -26,6 +27,8 @@ import type { CollectionMeta } from '@forge-cms/angular';
 import { ForgeCollectionFormComponent } from './collection-form.component.js';
 import { ForgeConfirmDialogComponent } from './confirm-dialog.component.js';
 import { ForgeDocumentHistoryComponent } from './document-history.component.js';
+import { ForgeDocumentPreviewComponent } from './document-preview.component.js';
+import { FORGE_ADMIN_PREVIEW } from './document-preview.js';
 import { LoadingStateComponent } from './loading-state.component.js';
 import { ErrorStateComponent } from './error-state.component.js';
 import { describeAdminError, isForbiddenError } from './admin-error.js';
@@ -61,6 +64,7 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
     ForgeCollectionFormComponent,
     ForgeConfirmDialogComponent,
     ForgeDocumentHistoryComponent,
+    ForgeDocumentPreviewComponent,
     LoadingStateComponent,
     ErrorStateComponent
   ],
@@ -102,6 +106,8 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
             [submitting]="saving()"
             [historyAvailable]="!isCreate() && collectionMeta.versions === true"
             (history)="historyOpen.set(true)"
+            [previewAvailable]="previewEnabled && blockedMessage() === null"
+            (preview)="openPreview()"
             [submitDisabled]="blockedMessage() !== null"
             [error]="blockedMessage() ?? saveError()"
             [conflict]="conflict()"
@@ -116,16 +122,32 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
 
     @if (historyOpen() && meta(); as collectionMeta) {
       @if (effectiveId(); as documentId) {
-        <forge-document-history
-          [collection]="collectionMeta"
-          [documentId]="documentId"
-          [current]="baseline()"
-          [revision]="revision()"
-          [hasUnsaved]="dirty()"
-          [canWrite]="blockedMessage() === null"
-          (close)="historyOpen.set(false)"
-          (restored)="onVersionRestored($event)"
-        />
+        @defer (on immediate) {
+          <forge-document-history
+            [collection]="collectionMeta"
+            [documentId]="documentId"
+            [current]="baseline()"
+            [revision]="revision()"
+            [hasUnsaved]="dirty()"
+            [canWrite]="blockedMessage() === null"
+            (close)="historyOpen.set(false)"
+            (restored)="onVersionRestored($event)"
+          />
+        }
+      }
+    }
+
+    @if (previewPayload(); as payload) {
+      @if (meta(); as collectionMeta) {
+        @defer (on immediate) {
+          <forge-document-preview
+            [collection]="collectionMeta"
+            [documentId]="effectiveId()"
+            [payload]="payload"
+            (refresh)="openPreview()"
+            (close)="previewPayload.set(null)"
+          />
+        }
       }
     }
 
@@ -285,6 +307,19 @@ export class ForgeDocumentEditorComponent {
   protected readonly conflict = signal(false);
   /** The history panel (spec 117) is open. */
   protected readonly historyOpen = signal(false);
+
+  /** Preview is opt-in (`forgeAdminContentRoutes({ preview })`). */
+  protected readonly previewEnabled = inject(FORGE_ADMIN_PREVIEW, { optional: true }) !== null;
+  /** The unsaved values the open preview shows; `null` = closed. Never persisted, never the saved baseline. */
+  protected readonly previewPayload = signal<Record<string, unknown> | null>(null);
+  private readonly form = viewChild(ForgeCollectionFormComponent);
+
+  /** Snapshots the form's current values for the preview. Changes nothing in the form, revision or dirty state. */
+  protected openPreview(): void {
+    const form = this.form();
+    if (form === undefined || this.blockedMessage() !== null) return;
+    this.previewPayload.set({ ...form.currentPayload() });
+  }
   /** The "discard and reload?" dialog is showing. */
   protected readonly discardPrompt = signal(false);
   /** Set while a deliberate reload is in flight: the resource value it must replace. */
@@ -330,6 +365,7 @@ export class ForgeDocumentEditorComponent {
         this.conflict.set(false);
         this.discardPrompt.set(false);
         this.reloadingFrom.set(null);
+        this.previewPayload.set(null);
       });
     });
 
@@ -348,6 +384,7 @@ export class ForgeDocumentEditorComponent {
           this.saveError.set(this.describeAdminError(error));
           return;
         }
+        this.previewPayload.set(null);
         this.formGeneration.update((generation) => generation + 1);
       });
     });

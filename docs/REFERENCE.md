@@ -33,7 +33,7 @@ All twelve packages are ESM-only, share one version, and are imported only throu
 
 **Responsibility.** The schema DSL and runtime validation. Pure and isomorphic.
 
-**Main exports.** `defineCollection`, `defineGlobal`, `defineBlock`, `defineField` (one factory per kind: `text`, `textarea`, `number`, `boolean`, `date`, `email`, `select`, `slug`,
+**Main exports.** `evaluateFieldCondition`, `validateFieldConditions` and the `FieldCondition` types (declarative `admin.visibleWhen`, spec 118), `defineCollection`, `defineGlobal`, `defineBlock`, `defineField` (one factory per kind: `text`, `textarea`, `number`, `boolean`, `date`, `email`, `select`, `slug`,
 `json`, `richtext`, `relation`, `upload`, `group`, `array`, `blocks`); `validateCollection`, `validateField`, `validateFieldMap`; `slugify`; the `AccessFn`/`AccessRule` and
 `FieldAccess` types; the hook types (`BeforeValidateHook`, `BeforeChangeHook`, `AfterChangeHook`, `BeforeReadHook`, `AfterReadHook`, `BeforeDeleteHook`, `AfterDeleteHook`,
 `BeforeOperationHook`, `AfterOperationHook`); inference helpers `CollectionData`, `CollectionInput`, `CollectionDocument`; `setLogger`, `getLogger`, `consoleLogger`,
@@ -253,7 +253,7 @@ linker; copying a private plugin is unsupported. Stable.
 
 **Responsibility.** The reusable Angular admin: layout, content workspace and editor, auth pages, users workspace, route helpers. It contains no API URL and no server code.
 
-**Main exports.** `forgeAdminContentRoutes()`, `forgeAdminAuthRoutes(options?)`, `ForgeAdminLayoutComponent`, `ForgeSignInComponent`, `ForgeSignUpComponent`, `ForgeUsersWorkspaceComponent`,
+**Main exports.** `forgeAdminContentRoutes({ lists, preview })`, `FORGE_ADMIN_PREVIEW`, `forgeAdminAuthRoutes(options?)`, `ForgeAdminLayoutComponent`, `ForgeSignInComponent`, `ForgeSignUpComponent`, `ForgeUsersWorkspaceComponent`,
 `ForgeCollectionsIndexComponent`, `ForgeCollectionWorkspaceComponent`, `ForgeDocumentEditorComponent`, `canDeactivateForgeDocumentEditor`, `ForgeFieldControlComponent`, the pickers and state
 components, `DEFAULT_ADMIN_NAV`, `ForgeAdminConfig`; 1.7 (candidate, spec 115): `forgeAdminDashboardRoutes()`, `ForgeAdminDashboardComponent`, `loadDashboardSummary`, `mountedAdminDestinations`; experimental: `forgeAdminAnalyticsRoutes`, `ForgeAnalyticsDashboardComponent`.
 

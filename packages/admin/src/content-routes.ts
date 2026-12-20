@@ -7,6 +7,7 @@ import {
 } from './document-editor.component.js';
 import { ForgeContentRefresh } from './content-refresh.js';
 import { FORGE_ADMIN_LIST_CONFIG, type ForgeListConfigMap } from './list-columns.js';
+import { FORGE_ADMIN_PREVIEW, type ForgeAdminPreviewConfig } from './document-preview.js';
 
 export interface ForgeAdminContentRoutesOptions {
   /**
@@ -14,6 +15,12 @@ export interface ForgeAdminContentRoutesOptions {
    * default sort. Opt-in — a collection without an entry keeps the default table.
    */
   lists?: ForgeListConfigMap;
+  /**
+   * Adds a **Preview** action to the document editor (spec 118): the editor's *unsaved* values are sent to the
+   * existing preview endpoint and shown in a dialog — nothing is saved or published. `true` uses the built-in
+   * structured view; an object may register host-specific renderers per collection. Off by default.
+   */
+  preview?: boolean | ForgeAdminPreviewConfig;
 }
 
 /**
@@ -40,6 +47,14 @@ export function forgeAdminContentRoutes(options: ForgeAdminContentRoutesOptions 
       component: ForgeCollectionWorkspaceComponent,
       providers: [
         ForgeContentRefresh,
+        ...(options.preview !== undefined && options.preview !== false
+          ? [
+              {
+                provide: FORGE_ADMIN_PREVIEW,
+                useValue: options.preview === true ? {} : options.preview
+              }
+            ]
+          : []),
         ...(options.lists !== undefined
           ? [{ provide: FORGE_ADMIN_LIST_CONFIG, useValue: options.lists }]
           : [])
