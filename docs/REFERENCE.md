@@ -37,7 +37,9 @@ All twelve packages are ESM-only, share one version, and are imported only throu
 `json`, `richtext`, `relation`, `upload`, `group`, `array`, `blocks`); `validateCollection`, `validateField`, `validateFieldMap`; `slugify`; the `AccessFn`/`AccessRule` and
 `FieldAccess` types; the hook types (`BeforeValidateHook`, `BeforeChangeHook`, `AfterChangeHook`, `BeforeReadHook`, `AfterReadHook`, `BeforeDeleteHook`, `AfterDeleteHook`,
 `BeforeOperationHook`, `AfterOperationHook`); inference helpers `CollectionData`, `CollectionInput`, `CollectionDocument`; `setLogger`, `getLogger`, `consoleLogger`,
-`createSilentLogger`; email (1.4, spec 112): the `EmailSender`, `EmailMessage` and `LoginCodeEmailTemplate` types and `defaultLoginCodeEmail`.
+`createSilentLogger`; email (1.4, spec 112): the `EmailSender`, `EmailMessage` and `LoginCodeEmailTemplate` types and `defaultLoginCodeEmail`; rich text (1.11, spec 119):
+the `forge-richtext-1` profile helpers `parseRichTextProfile`, `inspectRichText`, `canonicalRichTextBlock`, `isRichTextContent`, the link policy `checkRichTextHref`
+(`RichTextHrefPolicy`), the render model `toRichTextRenderModel` and `richTextPlainText`, the `RICHTEXT_*` constants and their `RichText*` types.
 
 **Important options.**
 
@@ -51,6 +53,7 @@ All twelve packages are ESM-only, share one version, and are imported only throu
 | collection `hooks`, `indexes`, `admin` (`useAsTitle`, `defaultColumns`), `locales` | none     | See the [collections guide](../apps/www/src/content/docs/collections.md)                                                     |
 | field `required`, `defaultValue`, `unique`, `index`, `label`, `access`, `hooks`    | off/none | Base options of every kind; `defaultValue` applies on **create** only                                                        |
 | field `localized`                                                                  | `false`  | Only top-level `text`/`textarea` in a collection/global that declares `locales`                                              |
+| `richtext({ media: { collection } })`                                              | none     | Upload collection the admin editor inserts images from (1.11); the runtime refuses a non-upload collection at startup        |
 
 **Errors.** Validation returns `ValidationError` items `{ field, message, code }` with code `required` or `type_<kind>`; invalid definitions throw at startup
 (for example an unsupported relation inside a `group`, or a localized field of another kind).
@@ -217,7 +220,10 @@ page-server `load` sees); never `process.env`. See [ANALOG-CLOUDFLARE.md](ANALOG
 
 **Main exports.** `provideForgeCms`, `CmsApiService`, `injectForgeClient`, `ForgeSchema`, `collectionResource`, `documentResource`, `ForgeAuthSession` (1.4: `requestLoginCode`, `verifyLoginCode`), `forgeAuthGuard`, `ForgeApiError`,
 `isForgeApiError`, `buildQueryString`, `encodePathSegment`, role helpers (`isAdmin`, `canWriteContent`, `canManageUsers`, `userRole`, `USER_ROLES`); experimental:
-`provideForgeAnalytics`, `ForgeAnalyticsApiService`, `ForgeAnalyticsTracker`.
+`provideForgeAnalytics`, `ForgeAnalyticsApiService`, `ForgeAnalyticsTracker`. Rich text (1.11, spec 119): the same profile, link-policy and render-model helpers as `@forge-cms/core` (a
+byte-identical copy, so the client stays type-only against core) and the optional `<forge-rich-text>` renderer (`ForgeRichTextComponent` with inputs `content`, `resolveImage`,
+`hrefPolicy`, `nodeRenderer`, `unavailableLabel`; its internal `ForgeRichText*` parts; the `ForgeRichTextImage`, `ForgeRichTextImageResolver` and `ForgeRichTextNodeRenderer` types).
+It never uses `innerHTML`, renders a refused link as inert text and an unknown node through `nodeRenderer` or as escaped text; `FieldMeta.media` mirrors the field option.
 
 **Important options.** `provideForgeCms(config?)` — all keys optional:
 
@@ -261,7 +267,11 @@ components, `DEFAULT_ADMIN_NAV`, `ForgeAdminConfig`; 1.7 (candidate, spec 115): 
 (default: Collections + admin-only Users), `collections` (all), `signInPath` (`{basePath}/login`); `logo` and `features` are **deprecated** no-ops. The host must use
 `provideRouter(..., withComponentInputBinding())`. Full contract: [1.0-PUBLIC-SURFACE.md](1.0-PUBLIC-SURFACE.md).
 
-**Peers.** `@angular/{cdk,common,core,forms,platform-browser,router}` `^21.2.0 || ^22.0.0`, `rxjs ^7.8.0`, `@voltui/components ^1.0.1` (1.3.2+ on Angular 22), `lumen-icons ^0.2.0 || ^0.3.0` (0.3.1+ on Angular 22). Angular 22 since 1.1.0 (spec 103).
+**Peers.** `@angular/{cdk,common,core,forms,platform-browser,router}` `^21.2.0 || ^22.0.0`, `rxjs ^7.8.0`, `@voltui/components ^1.0.1` (1.3.2+ on Angular 22), `lumen-icons ^0.2.0 || ^0.3.0` (0.3.1+ on Angular 22). Angular 22 since 1.1.0 (spec 103). 1.11 adds exact-pinned ProseMirror dependencies (not peers; MIT), loaded only when a rich-text editor mounts.
+
+**Rich-text editor (1.11, spec 119).** `ForgeRichTextEditorComponent` (`forge-richtext-editor`, used by `ForgeFieldControlComponent` for `richtext` fields) takes `value`, `label`, `idPrefix`, `media`
+(`{ collection }` or `null`), `readonly`, `hrefPolicy` and `requireAlt`, and emits `valueChange` only after a user edit. Images are durable `{ type: 'image', collection, id, alt? | decorative? }`
+references, never URLs. Content outside the profile is kept as protected blocks and written back unchanged.
 
 **Stability.** Stable; Analytics experimental.
 
@@ -278,7 +288,8 @@ The same `angularLinker()` re-exported so admin consumers need one import. Stabl
 The adapter contract suites an adapter must pass: `runDatabaseAdapterContractTests` (and the query, constraint, conditional-write and atomic-write suites), `runAuthAdapterContractTests`,
 `runStorageAdapterContractTests`, `runAnalyticsWriterContractTests`, and the behavioural suites `runSchemaDriftContractTests`, `runMigrationContractTests`, `runVersionHistoryContractTests`,
 `runRelationLifecycleContractTests`, `runLocaleMergeContractTests`, `runWriteAccessContractTests`, `runGlobalLifecycleContractTests`, `runFirstAdminBootstrapContractTests`,
-`runLastAdminConcurrencyContractTests`, `runAuthManagedDeleteContractTests`. The suites use Vitest globals. Stable.
+`runLastAdminConcurrencyContractTests`, `runAuthManagedDeleteContractTests`. The suites use Vitest globals. Fixtures (1.11, spec 119): `RICHTEXT_FIXTURES` (`RichTextFixture`) — legacy,
+modern, unknown-node, unsafe-link and malformed rich-text documents with their expected classification, for adapter and renderer round-trip tests. Stable.
 
 ## `@forge-cms/agent`
 
