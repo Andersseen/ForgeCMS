@@ -1,1 +1,4 @@
-["createTestCollection", "createTestRequest"]
+[
+  "createTestCollection",
+  "createTestRequest"
+]

@@ -1,1 +1,4 @@
-["ForgeServerConfig", "provideForgeCmsServer"]
+[
+  "ForgeServerConfig",
+  "provideForgeCmsServer"
+]

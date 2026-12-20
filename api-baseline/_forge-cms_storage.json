@@ -1,1 +1,6 @@
-["InMemoryStorageAdapter", "PutObjectOptions", "StorageAdapter", "StorageObject"]
+[
+  "InMemoryStorageAdapter",
+  "PutObjectOptions",
+  "StorageAdapter",
+  "StorageObject"
+]

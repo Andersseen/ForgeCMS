@@ -1,1 +1,6 @@
-["ApiContext", "CrudHandlerConfig", "CrudHandlers", "defineCrudHandlers"]
+[
+  "ApiContext",
+  "CrudHandlerConfig",
+  "CrudHandlers",
+  "defineCrudHandlers"
+]
