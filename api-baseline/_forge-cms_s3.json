@@ -1,5 +1,1 @@
-[
-  "S3StorageAdapter",
-  "S3StorageAdapterOptions",
-  "S3StorageCredentials"
-]
+["S3StorageAdapter", "S3StorageAdapterOptions", "S3StorageCredentials"]

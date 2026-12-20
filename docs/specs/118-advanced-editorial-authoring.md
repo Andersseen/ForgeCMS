@@ -31,12 +31,12 @@ URLs, cross-row or cross-group dependencies, arbitrary expressions, automatic cl
 
 - Core: `FieldAdminOptions { visibleWhen?: FieldCondition }` on every field's options (`ArrayFieldAdminOptions`
   extends it). `FieldCondition` is data: `{ field, operator: 'eq'|'ne', value }`, `{ field, operator: 'in',
-  value: [1–50 scalars] }`, `{ field, operator: 'isSet', value?: boolean }`. No functions, no eval.
+value: [1–50 scalars] }`, `{ field, operator: 'isSet', value?: boolean }`. No functions, no eval.
 - Scope: the referenced field must be a **sibling** in the same collection, group, array row or block, and a
   scalar control (not group/array/blocks/richtext/json/upload, not an internal field). `defineCollection` and
   `defineGlobal` throw on a malformed shape, unknown operator, bad value, unknown sibling, self-reference or
   cycle.
-- Semantics (`evaluateFieldCondition`, pure, non-recursive): reads the sibling's *current* value whether or not
+- Semantics (`evaluateFieldCondition`, pure, non-recursive): reads the sibling's _current_ value whether or not
   that sibling is itself visible. A missing dependency is "unset". `eq null` = unset (absent, `null`, `''`);
   `ne` is the exact negation of `eq`; `isSet` is false for absent/`null`/`''`/`[]` and true for `0` and
   `false`. Strict equality, no coercion. A malformed condition that reaches the client is treated as visible.
@@ -56,8 +56,8 @@ URLs, cross-row or cross-group dependencies, arbitrary expressions, automatic cl
 - No link when the content routes are not mounted, the target collection is not in the user's schema listing,
   or the id was not returned.
 - Label resolution stays one batched `id in [...]` request, now capped at 50 ids. An id missing from a
-  *successful* lookup is labelled "Unavailable document" (deleted or not readable — indistinguishable by
-  design). A *failed* lookup marks nothing.
+  _successful_ lookup is labelled "Unavailable document" (deleted or not readable — indistinguishable by
+  design). A _failed_ lookup marks nothing.
 
 ### Editor preview
 
