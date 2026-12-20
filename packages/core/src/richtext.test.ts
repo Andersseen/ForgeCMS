@@ -1,3 +1,8 @@
+/*
+ * Behaviour of the self-contained rich-text module (spec 119). This file imports only './richtext.js' and is
+ * kept byte-identical in packages/angular/src (pinned by angular's richtext-parity test), so the angular copy
+ * runs the same assertions.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   canonicalRichTextBlock,
@@ -8,8 +13,6 @@ import {
   richTextPlainText,
   toRichTextRenderModel
 } from './richtext.js';
-import { defineCollection, defineField } from './index.js';
-import { validateField } from './validation.js';
 
 const t = (text: string, marks: Record<string, true> = {}) => ({ type: 'text', text, ...marks });
 const p = (...children: unknown[]) => ({ type: 'paragraph', children });
@@ -83,9 +86,6 @@ describe('isRichTextContent (spec 015 structural rule, iterative since spec 119)
     let node: Record<string, unknown> = t('leaf');
     for (let i = 0; i < 100_000; i++) node = { type: 'wrap', children: [node] };
     expect(isRichTextContent([node])).toBe(true);
-    const field = defineField.richtext();
-    expect(() => validateField(field, [node], 'body')).not.toThrow();
-    expect(validateField(field, [node], 'body')).toEqual([]);
     // And the render model / inspection stay bounded on it.
     expect(() => toRichTextRenderModel([node])).not.toThrow();
     expect(inspectRichText([node]).truncated).toBe(true);
@@ -276,16 +276,5 @@ describe('richTextPlainText', () => {
   it('joins blocks with newlines and inline text without separators', () => {
     expect(richTextPlainText([p(t('a'), t('b', { bold: true })), p(t('c'))])).toBe('ab\nc');
     expect(richTextPlainText(undefined)).toBe('');
-  });
-});
-
-describe('RichTextFieldOptions.media', () => {
-  it('is an additive, typed option that does not change validation', () => {
-    const posts = defineCollection({
-      slug: 'posts',
-      fields: { body: defineField.richtext({ media: { collection: 'media' } }) }
-    });
-    expect(posts.fields.body.options.media).toEqual({ collection: 'media' });
-    expect(validateField(posts.fields.body, [{ type: 'anything' }], 'body')).toEqual([]);
   });
 });

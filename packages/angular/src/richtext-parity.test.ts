@@ -9,4 +9,10 @@ describe('rich-text profile parity with @forge-cms/core', () => {
     const core = readFileSync(new URL('../../core/src/richtext.ts', import.meta.url), 'utf8');
     expect(here).toBe(core);
   });
+
+  it("runs the same behaviour tests: richtext.test.ts is byte-identical to core's", () => {
+    const here = readFileSync(new URL('./richtext.test.ts', import.meta.url), 'utf8');
+    const core = readFileSync(new URL('../../core/src/richtext.test.ts', import.meta.url), 'utf8');
+    expect(here).toBe(core);
+  });
 });
