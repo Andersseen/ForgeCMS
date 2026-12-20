@@ -33,6 +33,7 @@ import {
   noReferenceAssertions,
   validateRelationSchema
 } from './relation-lifecycle.js';
+import { validateRichTextMediaSchema } from './richtext-media.js';
 import * as operations from './operations.js';
 import { validateLocalizationSchema } from './localization.js';
 import {
@@ -132,6 +133,11 @@ export class ForgeCmsRuntime<
     ];
     if (globalErrors.length > 0) {
       throw new Error(`Unsupported global/localization configuration:\n${globalErrors.join('\n')}`);
+    }
+    // A rich-text media source must be an upload collection (spec 119).
+    const richTextErrors = validateRichTextMediaSchema(config.collections, config.globals ?? []);
+    if (richTextErrors.length > 0) {
+      throw new Error(`Unsupported rich-text configuration:\n${richTextErrors.join('\n')}`);
     }
     // Uploads need somewhere to put objects: refuse at startup, never fall back to memory (spec 113).
     const uploads = config.collections.filter((c) => c.upload === true).map((c) => `'${c.slug}'`);

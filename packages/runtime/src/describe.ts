@@ -9,6 +9,7 @@ import type {
   GlobalDefinition,
   GroupFieldOptions,
   RelationFieldOptions,
+  RichTextFieldOptions,
   SelectFieldOptions,
   UploadFieldOptions
 } from '@forge-cms/core';
@@ -43,6 +44,8 @@ export interface FieldDescription {
   localized?: boolean;
   /** Admin-only show/hide rule over a sibling field (spec 118). Presentation, never access control. */
   visibleWhen?: FieldCondition;
+  /** `richtext` fields only: the upload collection the editor may insert images from (spec 119). */
+  media?: { collection: string };
 }
 
 export interface CollectionDescription {
@@ -114,6 +117,11 @@ function describeField(name: string, field: AnyField): FieldDescription {
     case 'upload': {
       const options = field.options as UploadFieldOptions;
       return { ...base, relation: { collection: options.collection, many: false } };
+    }
+
+    case 'richtext': {
+      const media = (field.options as RichTextFieldOptions).media;
+      return media === undefined ? base : { ...base, media: { collection: media.collection } };
     }
 
     case 'group':
