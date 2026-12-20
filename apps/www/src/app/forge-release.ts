@@ -10,11 +10,11 @@ import type { SiteMessageKey } from './i18n/i18n';
  * Product milestones are a separate axis from package versions. The current milestone definitions
  * and status live in `docs/roadmap/v2/milestones.json`; the V1 checkpoint history remains in docs.
  *
- * Latest version verified on the npm registry (`latest` dist-tag of all twelve packages, checked 2026-12-17):
- * 1.5.0, GitHub release `v1.5.0`. 1.4.0 was versioned on `main` but never published separately; it is not
+ * Latest version verified on the npm registry (`latest` dist-tag of all twelve packages, checked 2026-12-20):
+ * 1.8.0, GitHub release `v1.8.0`. 1.4.0 was versioned on `main` but never published separately; it is not
  * backfilled. Stable first published at 1.0.0 (main CI run 39063229523, 2026-10-17).
  */
-export const CURRENT_FORGE_VERSION = '1.5.0';
+export const CURRENT_FORGE_VERSION = '1.8.0';
 
 /**
  * The accepted release candidate remains part of release history after stable publication.

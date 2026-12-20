@@ -12,7 +12,7 @@ import {
 // and Agent Kit as experimental.
 describe('release channels', () => {
   it('reports the published stable line', () => {
-    expect(CURRENT_FORGE_VERSION).toBe('1.5.0');
+    expect(CURRENT_FORGE_VERSION).toBe('1.8.0');
     expect(CURRENT_FORGE_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
@@ -29,9 +29,9 @@ describe('release channels', () => {
   });
 
   it('labels Agent Kit with the stable package version while preserving its experimental status', () => {
-    expect(packageVersionLabel({ name: 'agent' })).toBe('1.5.0');
+    expect(packageVersionLabel({ name: 'agent' })).toBe('1.8.0');
     expect(packageVersionLabel({ name: 'core' })).toBe(CURRENT_FORGE_VERSION);
-    expect(agentInstallCommand()).toBe('pnpm add -D @forge-cms/agent@1.5.0');
+    expect(agentInstallCommand()).toBe('pnpm add -D @forge-cms/agent@1.8.0');
   });
 
   it('lists twelve packages of which only the Agent Kit is experimental', () => {
