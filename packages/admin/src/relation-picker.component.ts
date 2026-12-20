@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { afterNextRenderIfAlive } from './after-render.js';
 import type { OnInit, ElementRef } from '@angular/core';
+import { Location } from '@angular/common';
+import { Router } from '@angular/router';
 import { CmsApiService } from '@forge-cms/angular';
 import type { CollectionMeta } from '@forge-cms/angular';
 import { VoltButton, VoltInput } from '@voltui/components';
@@ -21,10 +23,16 @@ import { ForgeAdminI18n } from './admin-i18n.js';
 
 const SEARCHABLE_KINDS = new Set(['text', 'slug', 'email']);
 const RESULT_LIMIT = 12;
+/** A batch label lookup is one request for at most this many ids (spec 118); the rest keep their short id. */
+const LABEL_LOOKUP_LIMIT = 50;
+/** `…/<mount>/collections/<slug>[/…]`: the mount prefix is whatever the host actually mounted the admin at. */
+const CONTENT_ROUTE = /^(.*?)\/collections\/[^/?#]+(?:[/?#]|$)/;
 
 interface Option {
   id: string;
   label: string;
+  /** The lookup that resolves labels did not return this document: deleted, or not readable by this user. */
+  unavailable?: boolean;
 }
 
 function isEmptySelection(value: unknown): boolean {
@@ -56,7 +64,21 @@ function isEmptySelection(value: unknown): boolean {
               class="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs"
               [title]="option.id"
             >
-              {{ option.label }}
+              <span [class.italic]="option.unavailable">{{ option.label }}</span>
+              @if (openHref(option); as href) {
+                <!-- A new tab, never this one: the document being edited keeps its unsaved values. The
+                     target page is still guarded by the server's own access checks (spec 118). -->
+                <a
+                  data-forge-open
+                  class="rounded text-muted-foreground underline hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  [href]="href"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-label]="m().openRelation(option.label, label() || collection())"
+                >
+                  <span aria-hidden="true">{{ m().openShort }}&nbsp;↗</span>
+                </a>
+              }
               <button
                 type="button"
                 class="rounded text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -120,6 +142,8 @@ function isEmptySelection(value: unknown): boolean {
 })
 export class ForgeRelationPickerComponent implements OnInit {
   private readonly api = inject(CmsApiService);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   protected readonly m = inject(ForgeAdminI18n).m;
 
   collection = input.required<string>();
@@ -151,6 +175,12 @@ export class ForgeRelationPickerComponent implements OnInit {
 
   /** Labels resolved for ids we only know as strings, so a chip is never a bare UUID. */
   private readonly resolved = signal<Record<string, string>>({});
+  /** Ids the batch lookup could not return (spec 118). Not proof of deletion: a hidden row looks the same. */
+  private readonly unavailableIds = signal<ReadonlySet<string>>(new Set());
+  /** Where the host mounted the content routes, learnt from the live URL; `null` = no Open links. */
+  private mountPrefix: string | null = null;
+  /** The target collection exists as far as this user's schema listing says. */
+  private readonly targetKnown = signal(false);
   private searchField: string | null = null;
   private searchToken = 0;
   private focusResultsWhenReady = false;
@@ -163,8 +193,11 @@ export class ForgeRelationPickerComponent implements OnInit {
     return (
       entries
         .map((entry) => {
-          if (typeof entry === 'string')
-            return { id: entry, label: labels[entry] ?? shortId(entry) };
+          if (typeof entry === 'string') {
+            return this.unavailableIds().has(entry)
+              ? { id: entry, label: this.m().unavailableDocument, unavailable: true }
+              : { id: entry, label: labels[entry] ?? shortId(entry) };
+          }
           const record = entry as Record<string, unknown>;
           return { id: String(record.id ?? ''), label: documentLabel(record) };
         })
@@ -175,7 +208,22 @@ export class ForgeRelationPickerComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    const mounted = CONTENT_ROUTE.exec(this.router.url);
+    this.mountPrefix = mounted === null ? null : (mounted[1] ?? '');
     void this.prepare();
+  }
+
+  /**
+   * The address of a selected document inside the admin the editor is running in, derived from the live URL
+   * so a custom `basePath` (or a locale prefix) is honoured. `null` — no link — when the content routes are
+   * not mounted, the target collection is not one this user can see, or the document was not returned.
+   */
+  protected openHref(option: Option): string | null {
+    if (this.mountPrefix === null || option.unavailable === true || !this.targetKnown()) {
+      return null;
+    }
+    const path = `${this.mountPrefix}/collections/${encodeURIComponent(this.collection())}/${encodeURIComponent(option.id)}`;
+    return this.location.prepareExternalUrl(path);
   }
 
   /** Finds a searchable field on the target collection and labels whatever ids we already hold. */
@@ -185,12 +233,14 @@ export class ForgeRelationPickerComponent implements OnInit {
       const target: CollectionMeta | undefined = collections.find(
         (entry) => entry.slug === this.collection()
       );
+      this.targetKnown.set(target !== undefined);
       this.searchField =
         target?.fieldDefinitions.find((field) => SEARCHABLE_KINDS.has(field.kind))?.name ?? null;
 
       const unlabelled = this.selected()
         .filter((option) => option.label === shortId(option.id) && option.id !== '')
-        .map((option) => option.id);
+        .map((option) => option.id)
+        .slice(0, LABEL_LOOKUP_LIMIT);
       if (unlabelled.length === 0) return;
 
       const docs = await this.api.getDocuments(this.collection(), {
@@ -201,6 +251,8 @@ export class ForgeRelationPickerComponent implements OnInit {
       for (const doc of docs)
         labels[String((doc as Record<string, unknown>).id)] = documentLabel(doc);
       this.resolved.set(labels);
+      // A successful lookup that left an id out means the server did not show it to this user.
+      this.unavailableIds.set(new Set(unlabelled.filter((id) => labels[id] === undefined)));
     } catch {
       // A failed lookup only costs nicer labels; the picker still works with ids.
     }

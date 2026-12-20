@@ -1,5 +1,6 @@
 import type {
   AnyField,
+  FieldCondition,
   ArrayFieldOptions,
   BlocksFieldOptions,
   CollectionDefinition,
@@ -40,6 +41,8 @@ export interface FieldDescription {
   /** `date` fields only: the value is a date-time, not a calendar date (core `withTime`). */
   withTime?: boolean;
   localized?: boolean;
+  /** Admin-only show/hide rule over a sibling field (spec 118). Presentation, never access control. */
+  visibleWhen?: FieldCondition;
 }
 
 export interface CollectionDescription {
@@ -88,7 +91,10 @@ function describeField(name: string, field: AnyField): FieldDescription {
     kind: field.kind,
     label: field.options.label ?? humaniseFieldName(name),
     required: field.options.required ?? false,
-    ...(field.options.localized === true && { localized: true })
+    ...(field.options.localized === true && { localized: true }),
+    ...(field.options.admin?.visibleWhen !== undefined && {
+      visibleWhen: field.options.admin.visibleWhen
+    })
   };
 
   switch (field.kind) {

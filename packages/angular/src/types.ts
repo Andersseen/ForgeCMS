@@ -43,6 +43,12 @@ export interface BlockMeta {
   fields: FieldMeta[];
 }
 
+/** A declarative admin show/hide rule over a sibling field (spec 118). Mirrors core's `FieldCondition`. */
+export type FieldVisibilityCondition =
+  | { field: string; operator: 'eq' | 'ne'; value: string | number | boolean | null }
+  | { field: string; operator: 'in'; value: readonly (string | number | boolean)[] }
+  | { field: string; operator: 'isSet'; value?: boolean };
+
 export interface FieldMeta {
   name: string;
   kind: string;
@@ -65,6 +71,8 @@ export interface FieldMeta {
   withTime?: boolean;
   /** `true` when the field stores per-locale values (`{ en: "Hello", es: "Hola" }`). */
   localized?: boolean;
+  /** Show this field only while the rule holds (spec 118). Editor presentation only; never authorization. */
+  visibleWhen?: FieldVisibilityCondition;
 }
 
 export interface CollectionMeta {

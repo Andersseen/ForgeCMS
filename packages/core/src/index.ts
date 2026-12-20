@@ -4,6 +4,8 @@ import {
   validateGlobalIdentifiers
 } from './identifiers.js';
 import { validateCollectionIndexes } from './collection-indexes.js';
+import { validateFieldConditions } from './field-conditions.js';
+import type { FieldAdminOptions } from './field-conditions.js';
 
 export type FieldKind =
   | 'text'
@@ -146,6 +148,8 @@ export interface BaseFieldOptions {
    * The stored value is a JSON object with locale codes as keys.
    */
   localized?: boolean;
+  /** Presentational hints for admin UIs (spec 118). Purely additive; never validated against data. */
+  admin?: FieldAdminOptions;
 }
 
 export interface TextFieldOptions extends BaseFieldOptions {
@@ -230,7 +234,7 @@ export interface ArrayFieldOptions extends BaseFieldOptions {
  * screens (and stacks them on narrow ones); an array whose rows contain nested `group`/`array`/`blocks`
  * or rich text, or any other non-scalar field, falls back to the default layout.
  */
-export interface ArrayFieldAdminOptions {
+export interface ArrayFieldAdminOptions extends FieldAdminOptions {
   layout?: 'default' | 'compact';
 }
 
@@ -808,6 +812,10 @@ function reservedSlugError(kind: 'Collection' | 'Global', slug: string): string[
     : [];
 }
 
+function conditionErrors(kind: 'Collection' | 'Global', slug: string, fields: FieldMap): string[] {
+  return validateFieldConditions(fields).map((message) => `${kind} "${slug}" field ${message}`);
+}
+
 /**
  * What `defineCollection`/`defineGlobal` add to the returned type for a literal `drafts: true`
  * (spec 076): `{ drafts: true }`, so a schema-aware client knows the documents carry `_status`. Any other
@@ -825,6 +833,7 @@ export function defineCollection<
   const errors = [
     ...validateCollectionIdentifiers(config),
     ...validateCollectionIndexes(config),
+    ...conditionErrors('Collection', config.slug, config.fields),
     ...reservedSlugError('Collection', config.slug)
   ];
   if (errors.length > 0) {
@@ -842,6 +851,7 @@ export function defineGlobal<
 ): GlobalDefinition<TSlug, TFields> & DraftsFlag<TDrafts> {
   const errors = [
     ...validateGlobalIdentifiers(config),
+    ...conditionErrors('Global', config.slug, config.fields),
     ...reservedSlugError('Global', config.slug)
   ];
   if (errors.length > 0) {
@@ -888,6 +898,16 @@ export {
   IDENTIFIER_PATTERN
 } from './identifiers.js';
 
+// Declarative admin field visibility (spec 118)
+export {
+  evaluateFieldCondition,
+  isFieldCondition,
+  validateFieldConditions,
+  FIELD_CONDITION_OPERATORS,
+  type FieldAdminOptions,
+  type FieldCondition,
+  type FieldConditionValue
+} from './field-conditions.js';
 // Collection index validation
 export { validateCollectionIndexes } from './collection-indexes.js';
 

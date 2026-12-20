@@ -39,6 +39,7 @@ export {
   type ForgeApiKeyList,
   type ForgeApiKeySummary,
   type FieldMeta,
+  type FieldVisibilityCondition,
   type ForgeApiErrorInit,
   type ForgeApiErrorKind,
   type ForgeCmsConfig,
@@ -129,3 +130,6 @@ export {
   type AnalyticsTimelinePoint,
   type AnalyticsSummaryResponse
 } from './analytics-api.service.js';
+
+// Declarative field visibility evaluation (spec 118): one implementation, shared with the server's schema validation.
+export { evaluateFieldCondition } from '@forge-cms/core';

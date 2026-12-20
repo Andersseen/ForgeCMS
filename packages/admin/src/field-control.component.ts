@@ -17,6 +17,7 @@ import {
   viewChildren
 } from '@angular/core';
 import { VoltButton, VoltInput, VoltSwitch, VoltTextarea } from '@voltui/components';
+import { evaluateFieldCondition } from '@forge-cms/angular';
 import type { BlockMeta, FieldMeta } from '@forge-cms/angular';
 import { ForgeAdminI18n } from './admin-i18n.js';
 import { ForgeRelationPickerComponent } from './relation-picker.component.js';
@@ -91,86 +92,246 @@ const NATIVE_REQUIRED_KINDS = new Set([
   template: `
     @let f = field();
 
-    @switch (f.kind) {
-      @case ('group') {
-        <fieldset
-          class="space-y-3 rounded-md border border-border p-3"
-          [id]="path()"
-          [attr.data-forge-path]="path()"
-          [attr.data-forge-invalid]="error() ? '' : null"
-          [attr.aria-describedby]="error() ? errorId() : null"
-        >
-          <legend class="px-1 text-sm font-medium">
-            {{ f.label }}
-            @if (f.required) {
-              <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
-              <span class="sr-only">{{ m().required }}</span>
-            }
-          </legend>
-          @for (child of f.fields ?? []; track child.name) {
-            <forge-field-control
-              [field]="child"
-              [value]="objectValue()[child.name]"
-              [errors]="errors()"
-              [path]="childPath(child.name)"
-              [locales]="locales()"
-              [activeLocale]="effectiveLocale()"
-              (valueChange)="setInObject(child.name, $event)"
-            />
-          }
-          @if (error(); as message) {
-            <p [id]="errorId()" class="text-sm font-medium text-error">{{ message }}</p>
-          }
-        </fieldset>
+    @if (!visible()) {
+      <!-- Hidden by admin.visibleWhen (spec 118). The value is kept and still submitted, so a server
+           error on it must not vanish with the control: say why saving is blocked. -->
+      @if (hiddenError(); as message) {
+        <p class="text-sm font-medium text-error" role="alert" data-forge-hidden-error>
+          {{ m().hiddenFieldError(f.label, message) }}
+        </p>
       }
-
-      @case ('array') {
-        <fieldset
-          class="space-y-3 rounded-md border border-border p-3"
-          [id]="path()"
-          [attr.data-forge-path]="path()"
-          [attr.data-forge-invalid]="error() ? '' : null"
-          [attr.aria-describedby]="error() ? errorId() : null"
-        >
-          <legend class="px-1 text-sm font-medium">
-            {{ f.label }}
-            @if (f.required) {
-              <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
-              <span class="sr-only">{{ m().required }}</span>
-            }
-          </legend>
-
-          @for (row of rowValues(); track rowKey(row); let rowIndex = $index) {
-            <div
-              #rowEl
-              role="group"
-              [class]="
-                compact()
-                  ? 'space-y-2 rounded-md border border-border/60 p-2 sm:flex sm:items-end sm:gap-3 sm:space-y-0'
-                  : 'space-y-3 rounded-md border border-border/60 p-3'
-              "
-              [attr.aria-label]="rowLabel($index)"
-              [attr.data-forge-layout]="compact() ? 'compact' : null"
-            >
-              @if (!compact()) {
-                <ng-container
-                  *ngTemplateOutlet="
-                    rowActions;
-                    context: { $implicit: { index: rowIndex, first: $first, last: $last } }
-                  "
-                />
+    } @else {
+      @switch (f.kind) {
+        @case ('group') {
+          <fieldset
+            class="space-y-3 rounded-md border border-border p-3"
+            [id]="path()"
+            [attr.data-forge-path]="path()"
+            [attr.data-forge-invalid]="error() ? '' : null"
+            [attr.aria-describedby]="error() ? errorId() : null"
+          >
+            <legend class="px-1 text-sm font-medium">
+              {{ f.label }}
+              @if (f.required) {
+                <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
+                <span class="sr-only">{{ m().required }}</span>
               }
+            </legend>
+            @for (child of f.fields ?? []; track child.name) {
+              <forge-field-control
+                [field]="child"
+                [value]="objectValue()[child.name]"
+                [siblings]="objectValue()"
+                [errors]="errors()"
+                [path]="childPath(child.name)"
+                [locales]="locales()"
+                [activeLocale]="effectiveLocale()"
+                (valueChange)="setInObject(child.name, $event)"
+              />
+            }
+            @if (error(); as message) {
+              <p [id]="errorId()" class="text-sm font-medium text-error">{{ message }}</p>
+            }
+          </fieldset>
+        }
+
+        @case ('array') {
+          <fieldset
+            class="space-y-3 rounded-md border border-border p-3"
+            [id]="path()"
+            [attr.data-forge-path]="path()"
+            [attr.data-forge-invalid]="error() ? '' : null"
+            [attr.aria-describedby]="error() ? errorId() : null"
+          >
+            <legend class="px-1 text-sm font-medium">
+              {{ f.label }}
+              @if (f.required) {
+                <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
+                <span class="sr-only">{{ m().required }}</span>
+              }
+            </legend>
+
+            @for (row of rowValues(); track rowKey(row); let rowIndex = $index) {
               <div
+                #rowEl
+                role="group"
                 [class]="
                   compact()
-                    ? 'grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 sm:flex-1 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]'
-                    : 'space-y-3'
+                    ? 'space-y-2 rounded-md border border-border/60 p-2 sm:flex sm:items-end sm:gap-3 sm:space-y-0'
+                    : 'space-y-3 rounded-md border border-border/60 p-3'
                 "
+                [attr.aria-label]="rowLabel($index)"
+                [attr.data-forge-layout]="compact() ? 'compact' : null"
               >
-                @for (child of f.fields ?? []; track child.name) {
+                @if (!compact()) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      rowActions;
+                      context: { $implicit: { index: rowIndex, first: $first, last: $last } }
+                    "
+                  />
+                }
+                <div
+                  [class]="
+                    compact()
+                      ? 'grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 sm:flex-1 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]'
+                      : 'space-y-3'
+                  "
+                >
+                  @for (child of f.fields ?? []; track child.name) {
+                    <forge-field-control
+                      [field]="child"
+                      [value]="row[child.name]"
+                      [siblings]="row"
+                      [errors]="rowErrors()"
+                      [path]="rowPath(rowIndex, child.name)"
+                      [locales]="locales()"
+                      [activeLocale]="effectiveLocale()"
+                      (valueChange)="setInRow(rowIndex, child.name, $event)"
+                    />
+                  }
+                </div>
+                @if (compact()) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      rowActions;
+                      context: { $implicit: { index: rowIndex, first: $first, last: $last } }
+                    "
+                  />
+                }
+              </div>
+            } @empty {
+              <p class="text-sm text-muted-foreground">{{ m().noRows }}</p>
+            }
+
+            <ng-template #rowActions let-ctx>
+              <div
+                class="flex items-center justify-between gap-2 sm:shrink-0"
+                data-forge-row-action
+              >
+                <span class="text-xs text-muted-foreground" aria-hidden="true">{{
+                  m().rowNumber(ctx.index + 1)
+                }}</span>
+                <div class="flex items-center gap-1">
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-forge-move="up"
+                    [disabled]="ctx.first"
+                    (click)="moveRow(ctx.index, -1)"
+                  >
+                    {{ m().moveUp }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
+                  </volt-button>
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-forge-move="down"
+                    [disabled]="ctx.last"
+                    (click)="moveRow(ctx.index, 1)"
+                  >
+                    {{ m().moveDown }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
+                  </volt-button>
+                  <volt-button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    [disabled]="!canRemoveRow()"
+                    (click)="removeRow(ctx.index)"
+                  >
+                    {{ m().remove }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
+                  </volt-button>
+                </div>
+              </div>
+            </ng-template>
+
+            <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+            @if (limitHint(); as hint) {
+              <p class="text-xs text-muted-foreground">{{ hint }}</p>
+            }
+            <volt-button
+              #addButton
+              type="button"
+              variant="outline"
+              size="sm"
+              [disabled]="!canAddRow()"
+              (click)="addRow()"
+            >
+              {{ m().addRow }}<span class="sr-only"> {{ m().addToSuffix(f.label) }}</span>
+            </volt-button>
+
+            @if (error(); as message) {
+              <p [id]="errorId()" class="text-sm font-medium text-error">{{ message }}</p>
+            }
+          </fieldset>
+        }
+
+        @case ('blocks') {
+          <fieldset
+            class="space-y-3 rounded-md border border-border p-3"
+            [id]="path()"
+            [attr.data-forge-path]="path()"
+            [attr.data-forge-invalid]="error() ? '' : null"
+            [attr.aria-describedby]="error() ? errorId() : null"
+          >
+            <legend class="px-1 text-sm font-medium">
+              {{ f.label }}
+              @if (f.required) {
+                <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
+                <span class="sr-only">{{ m().required }}</span>
+              }
+            </legend>
+
+            @for (row of rowValues(); track rowKey(row); let rowIndex = $index) {
+              <div
+                #rowEl
+                role="group"
+                class="space-y-3 rounded-md border border-border/60 p-3"
+                [attr.aria-label]="rowLabel($index, row)"
+              >
+                <div class="flex items-center justify-between gap-2" data-forge-row-action>
+                  <span class="text-xs font-medium">{{ blockLabel(row) }}</span>
+                  <div class="flex items-center gap-1">
+                    <volt-button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-forge-move="up"
+                      [disabled]="$first"
+                      (click)="moveRow($index, -1)"
+                    >
+                      {{ m().moveUp }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
+                    </volt-button>
+                    <volt-button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-forge-move="down"
+                      [disabled]="$last"
+                      (click)="moveRow($index, 1)"
+                    >
+                      {{ m().moveDown }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
+                    </volt-button>
+                    <volt-button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      [disabled]="!canRemoveRow()"
+                      (click)="removeRow($index)"
+                    >
+                      {{ m().remove }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
+                    </volt-button>
+                  </div>
+                </div>
+                @if (blockFor(row) === undefined) {
+                  <p class="text-xs text-destructive">{{ m().unknownBlock(unknownType(row)) }}</p>
+                }
+                @for (child of blockFields(row); track child.name) {
                   <forge-field-control
                     [field]="child"
                     [value]="row[child.name]"
+                    [siblings]="row"
                     [errors]="rowErrors()"
                     [path]="rowPath(rowIndex, child.name)"
                     [locales]="locales()"
@@ -179,359 +340,217 @@ const NATIVE_REQUIRED_KINDS = new Set([
                   />
                 }
               </div>
-              @if (compact()) {
-                <ng-container
-                  *ngTemplateOutlet="
-                    rowActions;
-                    context: { $implicit: { index: rowIndex, first: $first, last: $last } }
-                  "
-                />
-              }
-            </div>
-          } @empty {
-            <p class="text-sm text-muted-foreground">{{ m().noRows }}</p>
-          }
-
-          <ng-template #rowActions let-ctx>
-            <div class="flex items-center justify-between gap-2 sm:shrink-0" data-forge-row-action>
-              <span class="text-xs text-muted-foreground" aria-hidden="true">{{
-                m().rowNumber(ctx.index + 1)
-              }}</span>
-              <div class="flex items-center gap-1">
-                <volt-button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  data-forge-move="up"
-                  [disabled]="ctx.first"
-                  (click)="moveRow(ctx.index, -1)"
-                >
-                  {{ m().moveUp }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
-                </volt-button>
-                <volt-button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  data-forge-move="down"
-                  [disabled]="ctx.last"
-                  (click)="moveRow(ctx.index, 1)"
-                >
-                  {{ m().moveDown }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
-                </volt-button>
-                <volt-button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  [disabled]="!canRemoveRow()"
-                  (click)="removeRow(ctx.index)"
-                >
-                  {{ m().remove }}<span class="sr-only"> {{ rowLabel(ctx.index) }}</span>
-                </volt-button>
-              </div>
-            </div>
-          </ng-template>
-
-          <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
-          @if (limitHint(); as hint) {
-            <p class="text-xs text-muted-foreground">{{ hint }}</p>
-          }
-          <volt-button
-            #addButton
-            type="button"
-            variant="outline"
-            size="sm"
-            [disabled]="!canAddRow()"
-            (click)="addRow()"
-          >
-            {{ m().addRow }}<span class="sr-only"> {{ m().addToSuffix(f.label) }}</span>
-          </volt-button>
-
-          @if (error(); as message) {
-            <p [id]="errorId()" class="text-sm font-medium text-error">{{ message }}</p>
-          }
-        </fieldset>
-      }
-
-      @case ('blocks') {
-        <fieldset
-          class="space-y-3 rounded-md border border-border p-3"
-          [id]="path()"
-          [attr.data-forge-path]="path()"
-          [attr.data-forge-invalid]="error() ? '' : null"
-          [attr.aria-describedby]="error() ? errorId() : null"
-        >
-          <legend class="px-1 text-sm font-medium">
-            {{ f.label }}
-            @if (f.required) {
-              <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
-              <span class="sr-only">{{ m().required }}</span>
+            } @empty {
+              <p class="text-sm text-muted-foreground">{{ m().noBlocks }}</p>
             }
-          </legend>
 
-          @for (row of rowValues(); track rowKey(row); let rowIndex = $index) {
-            <div
-              #rowEl
-              role="group"
-              class="space-y-3 rounded-md border border-border/60 p-3"
-              [attr.aria-label]="rowLabel($index, row)"
-            >
-              <div class="flex items-center justify-between gap-2" data-forge-row-action>
-                <span class="text-xs font-medium">{{ blockLabel(row) }}</span>
-                <div class="flex items-center gap-1">
-                  <volt-button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-forge-move="up"
-                    [disabled]="$first"
-                    (click)="moveRow($index, -1)"
-                  >
-                    {{ m().moveUp }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
-                  </volt-button>
-                  <volt-button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-forge-move="down"
-                    [disabled]="$last"
-                    (click)="moveRow($index, 1)"
-                  >
-                    {{ m().moveDown }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
-                  </volt-button>
-                  <volt-button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    [disabled]="!canRemoveRow()"
-                    (click)="removeRow($index)"
-                  >
-                    {{ m().remove }}<span class="sr-only"> {{ rowLabel($index, row) }}</span>
-                  </volt-button>
-                </div>
-              </div>
-              @if (blockFor(row) === undefined) {
-                <p class="text-xs text-destructive">{{ m().unknownBlock(unknownType(row)) }}</p>
-              }
-              @for (child of blockFields(row); track child.name) {
-                <forge-field-control
-                  [field]="child"
-                  [value]="row[child.name]"
-                  [errors]="rowErrors()"
-                  [path]="rowPath(rowIndex, child.name)"
-                  [locales]="locales()"
-                  [activeLocale]="effectiveLocale()"
-                  (valueChange)="setInRow(rowIndex, child.name, $event)"
-                />
-              }
-            </div>
-          } @empty {
-            <p class="text-sm text-muted-foreground">{{ m().noBlocks }}</p>
-          }
-
-          <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
-          @if (limitHint(); as hint) {
-            <p class="text-xs text-muted-foreground">{{ hint }}</p>
-          }
-          <div class="flex items-center gap-2">
-            <select
-              #blockPicker
-              class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              [attr.aria-label]="m().blockTypeTo(f.label)"
-              [disabled]="!canAddRow()"
-            >
-              @for (block of f.blocks ?? []; track block.slug) {
-                <option [value]="block.slug">{{ block.label }}</option>
-              }
-            </select>
-            <volt-button
-              #addButton
-              type="button"
-              variant="outline"
-              size="sm"
-              [disabled]="!canAddRow()"
-              (click)="addBlock(blockPicker.value)"
-            >
-              {{ m().addBlock }}<span class="sr-only"> {{ m().addToSuffix(f.label) }}</span>
-            </volt-button>
-          </div>
-
-          @if (error(); as message) {
-            <p [id]="errorId()" class="text-sm font-medium text-error">{{ message }}</p>
-          }
-        </fieldset>
-      }
-
-      @default {
-        <div
-          class="space-y-1.5"
-          [forgeControlA11y]="path()"
-          [forgeControlInvalid]="!!error()"
-          [forgeControlErrorId]="errorId()"
-          [attr.data-forge-path]="path()"
-          [attr.data-forge-invalid]="error() ? '' : null"
-          [attr.role]="isWidget() ? 'group' : null"
-          [attr.aria-labelledby]="isWidget() ? labelId() : null"
-          [attr.aria-describedby]="groupDescribesError() ? errorId() : null"
-        >
-          <!-- A native <label>: Volt's label only sets \`for\` inside an ngpFormField, which Forge does not use. -->
-          <label
-            class="text-sm font-medium leading-none text-foreground"
-            [class.text-error]="!!error()"
-            [attr.id]="labelId()"
-            [attr.for]="isWidget() && f.kind !== 'relation' && f.kind !== 'upload' ? null : path()"
-          >
-            {{ f.label }}
-            @if (f.required) {
-              <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
-              @if (!hasNativeRequired()) {
-                <span class="sr-only">{{ m().required }}</span>
-              }
+            <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+            @if (limitHint(); as hint) {
+              <p class="text-xs text-muted-foreground">{{ hint }}</p>
             }
-          </label>
-
-          @if (isLocalized()) {
-            <div role="group" class="mb-1 flex gap-1" [attr.aria-label]="f.label + ' language'">
-              @for (loc of locales(); track loc) {
-                <button
-                  type="button"
-                  class="rounded border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  [class]="
-                    loc === effectiveLocale()
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border bg-transparent text-muted-foreground hover:bg-muted'
-                  "
-                  [attr.aria-pressed]="loc === effectiveLocale() ? 'true' : 'false'"
-                  (click)="setLocale(loc)"
-                >
-                  {{ loc }}
-                </button>
-              }
-            </div>
-          }
-
-          @switch (f.kind) {
-            @case ('textarea') {
-              <volt-textarea
-                [id]="path()"
-                [required]="f.required"
-                [value]="stringValue()"
-                (valueChange)="commit($event)"
-              />
-            }
-            @case ('richtext') {
-              <forge-richtext-editor
-                [value]="current()"
-                [label]="f.label"
-                [idPrefix]="path()"
-                (valueChange)="commit($event)"
-              />
-            }
-            @case ('json') {
-              <volt-textarea
-                [id]="path()"
-                [required]="f.required"
-                [value]="jsonValue()"
-                (valueChange)="emitJson($event)"
-              />
-            }
-            @case ('boolean') {
-              <!-- Named explicitly: the label's htmlFor does not reach Volt's inner switch button. -->
-              <volt-switch
-                [id]="path()"
-                [ariaLabel]="f.label"
-                [checked]="Boolean(current())"
-                (checkedChange)="commit($event)"
-              />
-            }
-            @case ('select') {
+            <div class="flex items-center gap-2">
               <select
-                [id]="path()"
-                class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                [required]="f.required"
-                [value]="stringValue()"
-                (change)="onSelectChange($event)"
+                #blockPicker
+                class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                [attr.aria-label]="m().blockTypeTo(f.label)"
+                [disabled]="!canAddRow()"
               >
-                <option value="">Select…</option>
-                @for (opt of f.options ?? []; track opt) {
-                  <option [value]="opt">{{ opt }}</option>
+                @for (block of f.blocks ?? []; track block.slug) {
+                  <option [value]="block.slug">{{ block.label }}</option>
                 }
               </select>
-            }
-            @case ('relation') {
-              @if (f.relation; as relation) {
-                <forge-relation-picker
-                  [inputId]="path()"
-                  [collection]="relation.collection"
-                  [many]="relation.many"
-                  [label]="f.label"
-                  [value]="current()"
-                  (valueChange)="commit($event)"
-                />
-              }
-            }
-            @case ('upload') {
-              @if (f.relation; as relation) {
-                <forge-upload-picker
-                  [inputId]="path()"
-                  [collection]="relation.collection"
-                  [label]="f.label"
-                  [value]="current()"
-                  (valueChange)="commit($event)"
-                />
-              }
-            }
-            @case ('number') {
-              <volt-input
-                [id]="path()"
-                type="number"
-                [required]="f.required"
-                [value]="stringValue()"
-                (valueChange)="emitNumber($event)"
-              />
-            }
-            @case ('date') {
-              @if (f.withTime) {
-                <volt-input
-                  [id]="path()"
-                  type="datetime-local"
-                  [required]="f.required"
-                  [value]="dateTimeValue()"
-                  (valueChange)="commit(fromDateTimeLocalValue($event))"
-                />
-              } @else {
-                <volt-input
-                  [id]="path()"
-                  type="date"
-                  [required]="f.required"
-                  [value]="dateValue()"
-                  (valueChange)="commit(fromDateInputValue($event))"
-                />
-              }
-            }
-            @case ('email') {
-              <volt-input
-                [id]="path()"
-                type="email"
-                [required]="f.required"
-                [value]="stringValue()"
-                (valueChange)="commit($event)"
-              />
-            }
-            @default {
-              <volt-input
-                [id]="path()"
-                type="text"
-                [required]="f.required"
-                [value]="stringValue()"
-                (valueChange)="commit($event)"
-              />
-            }
-          }
+              <volt-button
+                #addButton
+                type="button"
+                variant="outline"
+                size="sm"
+                [disabled]="!canAddRow()"
+                (click)="addBlock(blockPicker.value)"
+              >
+                {{ m().addBlock }}<span class="sr-only"> {{ m().addToSuffix(f.label) }}</span>
+              </volt-button>
+            </div>
 
-          @if (error(); as message) {
-            <p [id]="errorId()" class="text-sm font-medium text-error">{{ message }}</p>
-          }
-        </div>
+            @if (error(); as message) {
+              <p [id]="errorId()" class="text-sm font-medium text-error">{{ message }}</p>
+            }
+          </fieldset>
+        }
+
+        @default {
+          <div
+            class="space-y-1.5"
+            [forgeControlA11y]="path()"
+            [forgeControlInvalid]="!!error()"
+            [forgeControlErrorId]="errorId()"
+            [attr.data-forge-path]="path()"
+            [attr.data-forge-invalid]="error() ? '' : null"
+            [attr.role]="isWidget() ? 'group' : null"
+            [attr.aria-labelledby]="isWidget() ? labelId() : null"
+            [attr.aria-describedby]="groupDescribesError() ? errorId() : null"
+          >
+            <!-- A native <label>: Volt's label only sets \`for\` inside an ngpFormField, which Forge does not use. -->
+            <label
+              class="text-sm font-medium leading-none text-foreground"
+              [class.text-error]="!!error()"
+              [attr.id]="labelId()"
+              [attr.for]="
+                isWidget() && f.kind !== 'relation' && f.kind !== 'upload' ? null : path()
+              "
+            >
+              {{ f.label }}
+              @if (f.required) {
+                <span class="text-destructive" aria-hidden="true">&nbsp;*</span>
+                @if (!hasNativeRequired()) {
+                  <span class="sr-only">{{ m().required }}</span>
+                }
+              }
+            </label>
+
+            @if (isLocalized()) {
+              <div role="group" class="mb-1 flex gap-1" [attr.aria-label]="f.label + ' language'">
+                @for (loc of locales(); track loc) {
+                  <button
+                    type="button"
+                    class="rounded border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    [class]="
+                      loc === effectiveLocale()
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-transparent text-muted-foreground hover:bg-muted'
+                    "
+                    [attr.aria-pressed]="loc === effectiveLocale() ? 'true' : 'false'"
+                    (click)="setLocale(loc)"
+                  >
+                    {{ loc }}
+                  </button>
+                }
+              </div>
+            }
+
+            @switch (f.kind) {
+              @case ('textarea') {
+                <volt-textarea
+                  [id]="path()"
+                  [required]="f.required"
+                  [value]="stringValue()"
+                  (valueChange)="commit($event)"
+                />
+              }
+              @case ('richtext') {
+                <forge-richtext-editor
+                  [value]="current()"
+                  [label]="f.label"
+                  [idPrefix]="path()"
+                  (valueChange)="commit($event)"
+                />
+              }
+              @case ('json') {
+                <volt-textarea
+                  [id]="path()"
+                  [required]="f.required"
+                  [value]="jsonValue()"
+                  (valueChange)="emitJson($event)"
+                />
+              }
+              @case ('boolean') {
+                <!-- Named explicitly: the label's htmlFor does not reach Volt's inner switch button. -->
+                <volt-switch
+                  [id]="path()"
+                  [ariaLabel]="f.label"
+                  [checked]="Boolean(current())"
+                  (checkedChange)="commit($event)"
+                />
+              }
+              @case ('select') {
+                <select
+                  [id]="path()"
+                  class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  [required]="f.required"
+                  [value]="stringValue()"
+                  (change)="onSelectChange($event)"
+                >
+                  <option value="">Select…</option>
+                  @for (opt of f.options ?? []; track opt) {
+                    <option [value]="opt">{{ opt }}</option>
+                  }
+                </select>
+              }
+              @case ('relation') {
+                @if (f.relation; as relation) {
+                  <forge-relation-picker
+                    [inputId]="path()"
+                    [collection]="relation.collection"
+                    [many]="relation.many"
+                    [label]="f.label"
+                    [value]="current()"
+                    (valueChange)="commit($event)"
+                  />
+                }
+              }
+              @case ('upload') {
+                @if (f.relation; as relation) {
+                  <forge-upload-picker
+                    [inputId]="path()"
+                    [collection]="relation.collection"
+                    [label]="f.label"
+                    [value]="current()"
+                    (valueChange)="commit($event)"
+                  />
+                }
+              }
+              @case ('number') {
+                <volt-input
+                  [id]="path()"
+                  type="number"
+                  [required]="f.required"
+                  [value]="stringValue()"
+                  (valueChange)="emitNumber($event)"
+                />
+              }
+              @case ('date') {
+                @if (f.withTime) {
+                  <volt-input
+                    [id]="path()"
+                    type="datetime-local"
+                    [required]="f.required"
+                    [value]="dateTimeValue()"
+                    (valueChange)="commit(fromDateTimeLocalValue($event))"
+                  />
+                } @else {
+                  <volt-input
+                    [id]="path()"
+                    type="date"
+                    [required]="f.required"
+                    [value]="dateValue()"
+                    (valueChange)="commit(fromDateInputValue($event))"
+                  />
+                }
+              }
+              @case ('email') {
+                <volt-input
+                  [id]="path()"
+                  type="email"
+                  [required]="f.required"
+                  [value]="stringValue()"
+                  (valueChange)="commit($event)"
+                />
+              }
+              @default {
+                <volt-input
+                  [id]="path()"
+                  type="text"
+                  [required]="f.required"
+                  [value]="stringValue()"
+                  (valueChange)="commit($event)"
+                />
+              }
+            }
+
+            @if (error(); as message) {
+              <p [id]="errorId()" class="text-sm font-medium text-error">{{ message }}</p>
+            }
+          </div>
+        }
       }
     }
   `
@@ -547,6 +566,12 @@ export class ForgeFieldControlComponent {
   locales = input<string[]>([]);
   /** The locale a parent control has already committed to (nested localized fields inherit it). */
   activeLocale = input<string>('');
+
+  /**
+   * The values of this field's siblings (the form, the group, or the array/block row it lives in), which
+   * `field().visibleWhen` is evaluated against. Absent, the field is always visible (spec 118).
+   */
+  siblings = input<Record<string, unknown> | undefined>(undefined);
 
   valueChange = output<unknown>();
 
@@ -678,6 +703,20 @@ export class ForgeFieldControlComponent {
   });
 
   protected readonly m = inject(ForgeAdminI18n).m;
+
+  /** `admin.visibleWhen` holds for the sibling values. Presentation only: the value is kept either way. */
+  protected readonly visible = computed(() =>
+    evaluateFieldCondition(this.field().visibleWhen, this.siblings())
+  );
+
+  /** A server error on this hidden field (or anything under it), so a blocked save is explained, not silent. */
+  protected readonly hiddenError = computed(() => {
+    if (this.visible()) return undefined;
+    const errors = this.errors();
+    const path = this.path();
+    const key = Object.keys(errors).find((k) => k === path || k.startsWith(`${path}.`));
+    return key === undefined ? undefined : errors[key];
+  });
 
   /** Opt-in compact rows: only for arrays whose every nested field is a scalar control (spec 113). */
   protected readonly compact = computed(() => {
