@@ -895,8 +895,10 @@ async function journey({ profile, dir, outDir, s3 }) {
     await adminPage
       .getByRole('button', { name: new RegExp(ADMIN.email.replace('.', '\\.')) })
       .click();
-    await adminPage.getByRole('button', { name: 'Add block' }).click();
-    await adminPage.locator('volt-textarea textarea').first().fill(POST.body);
+    // The rich-text editor (spec 119): a named textbox, typed into like a person would.
+    const body = adminPage.getByRole('textbox', { name: 'Body', exact: true });
+    await body.click();
+    await adminPage.keyboard.type(POST.body);
     await adminPage.getByRole('button', { name: 'Create' }).click();
     await adminPage.waitForURL(/\/studio\/collections\/posts$/);
     const row = () => adminPage.locator('volt-table-row', { hasText: POST.title });
@@ -958,7 +960,10 @@ async function journey({ profile, dir, outDir, s3 }) {
       .getByRole('button', { name: 'Edit' })
       .click();
     await adminPage.locator('input#title').fill(EDITED.title);
-    await adminPage.locator('volt-textarea textarea').first().fill(EDITED.body);
+    const editedBody = adminPage.getByRole('textbox', { name: 'Body', exact: true });
+    await editedBody.click();
+    await adminPage.keyboard.press('ControlOrMeta+a');
+    await adminPage.keyboard.type(EDITED.body);
     await adminPage.getByRole('button', { name: 'Save' }).click();
     await adminPage.locator('volt-table-row', { hasText: EDITED.title }).waitFor();
     await clearObserved(origin());
