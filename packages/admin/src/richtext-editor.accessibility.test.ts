@@ -68,6 +68,25 @@ function key(target: Element, keyName: string, init: KeyboardEventInit = {}) {
 }
 
 describe('rich mode', () => {
+  it('references no missing element before the lazy engine has mounted', async () => {
+    const fixture = TestBed.createComponent(ForgeRichTextEditorComponent);
+    fixture.componentRef.setInput('label', 'Body');
+    fixture.componentRef.setInput('idPrefix', 'body');
+    fixture.componentRef.setInput('value', [p(t('Hello'))]);
+    fixture.detectChanges();
+    const root = el(fixture);
+    for (const node of Array.from(
+      root.querySelectorAll('[aria-controls],[aria-describedby],[aria-labelledby]')
+    )) {
+      for (const attr of ['aria-controls', 'aria-describedby', 'aria-labelledby']) {
+        for (const id of (node.getAttribute(attr) ?? '').split(/\s+/).filter(Boolean)) {
+          expect(root.querySelector(`#${id}`), `${attr}=${id}`).not.toBeNull();
+        }
+      }
+    }
+    await h.settle();
+  });
+
   it('is a labelled textbox with a labelled toolbar that has exactly one tab stop', async () => {
     const { fixture, emitted } = await openEditor([p(t('Hello'))]);
     const box = el(fixture).querySelector('[role="textbox"]')!;

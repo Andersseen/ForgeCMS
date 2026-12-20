@@ -284,7 +284,7 @@ const EMPTY_STATE: RichTextToolbarState = {
               role="toolbar"
               class="flex flex-wrap items-center gap-0.5"
               [attr.aria-label]="m().richToolbar(label())"
-              [attr.aria-controls]="contentId()"
+              [attr.aria-controls]="ready() ? contentId() : null"
               (keydown)="toolbarKeydown($event)"
             >
               @for (tool of tools(); track tool.key) {
