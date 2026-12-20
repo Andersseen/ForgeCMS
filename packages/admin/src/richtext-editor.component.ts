@@ -300,6 +300,7 @@ const EMPTY_STATE: RichTextToolbarState = {
                   (click)="act(tool.key)"
                 >
                   <svg
+                    class="shrink-0"
                     width="16"
                     height="16"
                     viewBox="0 0 24 24"
@@ -594,7 +595,8 @@ export class ForgeRichTextEditorComponent {
   protected readonly altId = computed(() => `${this.base()}-image-alt`);
   protected readonly altHintId = computed(() => `${this.base()}-image-alt-hint`);
 
-  protected readonly toolClass = `forge-rt-tool ${buttonVariants({ variant: 'ghost', size: 'sm' })} h-8 w-8 p-0`;
+  // `icon` has no inline padding: a padded size squeezes the glyph inside a square button.
+  protected readonly toolClass = `forge-rt-tool ${buttonVariants({ variant: 'ghost', size: 'icon' })}`;
   protected readonly primaryClass = buttonVariants({ variant: 'solid', size: 'sm' });
   protected readonly outlineClass = buttonVariants({ variant: 'outline', size: 'sm' });
   protected readonly ghostClass = buttonVariants({ variant: 'ghost', size: 'sm' });
