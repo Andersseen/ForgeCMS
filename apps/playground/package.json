@@ -1,6 +1,6 @@
 {
   "name": "@forge-cms/playground",
-  "version": "0.0.40",
+  "version": "0.0.41",
   "private": true,
   "description": "Personal sandbox for trying ForgeCMS APIs locally.",
   "type": "module",
