@@ -131,5 +131,5 @@ export {
   type AnalyticsSummaryResponse
 } from './analytics-api.service.js';
 
-// Declarative field visibility evaluation (spec 118): one implementation, shared with the server's schema validation.
-export { evaluateFieldCondition } from '@forge-cms/core';
+// Declarative field visibility evaluation (spec 118): type-only against core, pinned to core's evaluator by a parity test.
+export { evaluateFieldCondition } from './field-visibility.js';
