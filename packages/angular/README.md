@@ -48,6 +48,14 @@ cancellation into an `error()`, and reset `value()` on a new query, on idle and 
 sign-out or session expiry — so another user's data is never shown. Nothing is retried. Full contract:
 https://forge-cms.pages.dev/docs/angular-client#resource-contract
 
+Rich text (1.11): `<forge-rich-text [content]="post.body" [resolveImage]="resolve" />` renders a stored
+rich-text value with Angular templates only (no `innerHTML`): text is escaped, a link the policy
+refuses (`javascript:`, `data:` and friends) is rendered as plain text, `newTab` links get
+`rel="noopener noreferrer"`, images are resolved by your `resolveImage(ref)` callback (the stored value
+holds a collection and id, never a URL), and unknown nodes go to your `nodeRenderer` component or
+render as escaped text. It works in SSR. The profile and link-policy helpers from `@forge-cms/core` are
+re-exported, so the client stays type-only against core.
+
 ## Compatibility
 
 Peers: `@angular/core` and `@angular/router` `^21.0.0 || ^22.0.0`, proven by strict packed-consumer

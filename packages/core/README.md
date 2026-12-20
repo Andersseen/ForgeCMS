@@ -36,6 +36,10 @@ export const posts = defineCollection({
 - `validateCollection` / `validateField` and the `ValidationError` shape (`required`, `type_<kind>`).
 - Type inference: `CollectionData`, `CollectionInput`, `CollectionDocument`, `InferFields`.
 - `slugify`, the identifier guards and the `ForgeLogger` hooks.
+- Rich text (1.11): the `forge-richtext-1` profile (`parseRichTextProfile`, `inspectRichText`, `canonicalRichTextBlock`,
+  `isRichTextContent`), the link policy `checkRichTextHref` and a framework-independent render model
+  (`toRichTextRenderModel`, `richTextPlainText`). `richtext({ media: { collection } })` names the upload collection images
+  come from; images are stored as `{ type: 'image', collection, id, alt? | decorative? }` references, never URLs.
 
 The complete list is the committed export baseline (`api-baseline/_forge-cms_core.json`); options and defaults are in
 the [reference](../../docs/REFERENCE.md#forge-cmscore) and the [field matrix](../../docs/MATRICES.md#field-support-matrix).

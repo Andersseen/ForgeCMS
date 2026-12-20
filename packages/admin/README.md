@@ -122,16 +122,17 @@ What a keyboard-only editor can rely on:
   submits the form); results are buttons; chips have named Remove buttons; searching/no matches are
   announced politely and failures show safe text. **Upload picker:** the file input is labelled by the
   field, "Choose existing" exposes `aria-expanded`, library items are named, one upload at a time.
-  **Richtext:** every block's type, text and Move/Remove controls are named after the block; Add,
-  Remove and Move keep focus on a useful control; a tree the block editor cannot represent stays an
-  explicit, labelled JSON view.
+  **Richtext (1.11):** a named, multi-line textbox with a named single-tab-stop toolbar (arrow keys,
+  Home/End, Alt+F10 from the text), `aria-pressed` on toggles, Tab/Shift+Tab indent only inside lists,
+  link and image panels that keep focus and return it, explicit alt text or a Decorative flag for
+  images, and an always-available, labelled JSON view. See docs/ADMIN-PLATFORM.md.
 - **Users.** A real form (Enter submits through the guarded save); the only admin's delete and role
   controls stay focusable and explain why they do nothing (the server still enforces it).
 
 Component inputs added for hosts that use the pieces on their own — all optional:
 `ForgeCollectionFormComponent` `error` (a request-level message shown with alert semantics inside the
 dialog), `ForgeRelationPickerComponent` / `ForgeUploadPickerComponent` `label`,
-`ForgeRichTextEditorComponent` `label` / `idPrefix`.
+`ForgeRichTextEditorComponent` `label` / `idPrefix` (1.11 adds `media`, `readonly`, `hrefPolicy`, `requireAlt`).
 
 Automated evidence: the rendered `*.accessibility.test.ts` suites in this package and the
 `@axe-core/playwright` scans (WCAG 2.2 AA) in `apps/tiny-project` and `apps/demo-aesthetics`.

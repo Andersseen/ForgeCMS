@@ -4,7 +4,7 @@
 - **Author:** agent draft (implementation instructed by the maintainer's 1.11 brief, which counts as approval)
 - **Date:** 2026-12-20
 - **Branch:** feat/forge-1-11-richtext-media-authoring
-- **Affected packages/apps:** @forge-cms/core, @forge-cms/runtime, @forge-cms/angular, @forge-cms/admin, docs
+- **Affected packages/apps:** @forge-cms/core, @forge-cms/runtime, @forge-cms/angular, @forge-cms/admin, @forge-cms/testing, apps/tiny-project (tests), scripts/quality (bundle budgets), docs
 
 ## Context / Why
 
@@ -141,15 +141,15 @@ rich-text fields through `ForgeRichTextComponent`.
 ## Implementation plan
 
 - [x] Spec.
-- [ ] core `richtext.ts` (+ tests: fixtures, round-trip, href policy, render model, XSS payloads, limits).
-- [ ] core `RichTextFieldOptions.media`; iterative structural validation (no stack overflow on deep trees).
-- [ ] runtime describe `media` + startup check (+ tests).
-- [ ] angular copy + parity test, `FieldMeta.media`, `ForgeRichTextComponent` (+ rendered and SSR tests).
-- [ ] admin engine (schema, JSON ⇄ ProseMirror, commands, paste rules) + pure Node tests.
-- [ ] admin editor component, link/image panels, i18n en/es, field-control wiring, preview (+ jsdom tests).
-- [ ] adapter round trip (InMemory, libSQL, D1/workerd) of a fixture document through Local API/REST.
-- [ ] browser journey (Playwright, apps/tiny-project), axe, screenshots, bundle measurement.
-- [ ] docs (STATE, REFERENCE, ADMIN-PLATFORM, LIMITATIONS, MATRICES, SUPPORT, milestones), changeset, API baseline.
+- [x] core `richtext.ts` (+ tests: fixtures, round-trip, href policy, render model, XSS payloads, limits).
+- [x] core `RichTextFieldOptions.media`; iterative structural validation (no stack overflow on deep trees).
+- [x] runtime describe `media` + startup check (+ tests).
+- [x] angular copy + parity test, `FieldMeta.media`, `ForgeRichTextComponent` (+ rendered and SSR tests).
+- [x] admin engine (schema, JSON ⇄ ProseMirror, commands, paste rules) + pure Node tests.
+- [x] admin editor component, link/image panels, i18n en/es, field-control wiring, preview (+ jsdom tests).
+- [x] adapter round trip (InMemory, libSQL, D1/workerd + R2, S3/Garage image references) of every fixture through Local API/REST/preview/versions.
+- [x] browser journey (Playwright, apps/tiny-project), axe, screenshots, bundle measurement.
+- [x] docs (STATE, REFERENCE, ADMIN-PLATFORM, LIMITATIONS, MATRICES, SUPPORT, milestones), changeset, API baseline.
 
 ## Test plan
 
@@ -164,7 +164,7 @@ docs:verify.
 
 ## Acceptance criteria
 
-1. Every fixture in `packages/core/src/richtext.fixtures.ts` that is profile content round-trips through the
+1. Every fixture in `RICHTEXT_FIXTURES` (`@forge-cms/testing/contracts`) that is profile content round-trips through the
    admin engine to deep-equal JSON; preserved blocks round-trip byte-for-byte.
 2. `checkRichTextHref('javascript:alert(1)')`, `' JaVaScRiPt:…'`, `'java\tscript:…'`, `'data:text/html…'`
    are refused; the renderer emits no `href` for them.

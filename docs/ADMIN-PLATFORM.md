@@ -194,3 +194,49 @@ website and not a public link.
 
 **Not yet verified:** real-browser journeys, screenshots, axe, WebKit, packed-tarball consumers and the Estética PM check
 for these features; unit and component tests only.
+
+## Rich text and media authoring (1.11 candidate, spec 119)
+
+Unpublished and unreleased: built on `main` after 1.10's Version Packages merge, and it cannot ship before 1.10.0 is published.
+
+**Editor.** A `richtext` field is edited with a real editor (ProseMirror, loaded only when a rich-text field is on screen,
+in two lazy chunks: the editor component and the engine). It writes the existing open `RichTextNode` format, restricted
+to the `forge-richtext-1` profile: paragraphs, headings 2–4, quotes, bulleted and numbered lists (nested up to 8 levels),
+bold, italic, underline, inline code, links and images. Nothing is emitted until the editor changes something, and blocks
+the editor did not touch are written back as the exact objects it read.
+
+**Keyboard.** Ctrl/Cmd+B, I, U and E for the marks, Ctrl/Cmd+K for the link panel, Ctrl/Cmd+Z / Shift+Ctrl/Cmd+Z (or
+Ctrl+Y) for undo/redo, Shift+Enter for a line break, Tab/Shift+Tab to indent and outdent **inside a list only** (elsewhere
+Tab leaves the editor), Ctrl/Cmd+] / [ as alternatives, Alt+F10 to the toolbar. The toolbar is one tab stop (arrow keys,
+Home and End move inside it), every button is named and toggles report `aria-pressed`. The block select is its own tab stop.
+
+**Links.** The link panel validates the address with `checkRichTextHref`: `http:`, `https:`, `mailto:`, `tel:` and relative
+paths only; `javascript:`, `data:`, `vbscript:`, `file:`, `blob:`, control characters, backslashes and `//host` are refused
+with a message. "Open in a new tab" is explicit (`newTab: true`), and the renderer adds `rel="noopener noreferrer"`.
+
+**Paste.** Pasted HTML is reduced to the profile (styles, classes, scripts, event attributes, images and unknown elements
+are dropped; text is kept). Pasted or dropped files are ignored: images go through the image panel.
+
+**Images.** `defineField.richtext({ media: { collection: 'media' } })` names an **upload** collection (the runtime refuses
+anything else at startup). The image panel lists that collection's images (the first 24, through the normal list API and
+its access rules) or uploads a new file through the existing upload endpoint, so its access, MIME and size limits apply.
+Each image needs alt text, or an explicit **Decorative** flag; the admin never writes a description for you. The stored
+node is a durable reference `{ type: 'image', collection, id, alt? | decorative? }`: no URL, signed URL or file data.
+Without `media` there is no image tool. With it, a refused or failing upload or library read (no upload
+rights, no storage, a disallowed type or size) shows the server's message in the panel; nothing is inserted, and the rest
+of the editor keeps working. Images in a document are looked up in one batched request per 50 ids; one the lookup does not return is
+shown as unavailable (deleted or not readable; the admin does not say which).
+
+**Content it cannot represent.** A block with an unknown type, an unknown key or an unsafe shape is kept as a protected,
+read-only block (labelled, movable and removable) and written back unchanged. "Edit as JSON" is always available, and a
+value that is not a rich-text tree at all opens in JSON.
+
+**Preview.** The editor Preview (1.10) now renders rich-text fields with `<forge-rich-text>` from `@forge-cms/angular`:
+escaped text, refused links as plain text, images as labelled placeholders.
+
+**Verified:** unit and rendered component tests (editor engine, editor component, accessibility suite, preview); every
+`RICHTEXT_FIXTURES` document round-trips byte-for-byte through create, the Local API, REST, preview, update and
+version restore on InMemory and libSQL, and on local D1 with R2 in workerd; image references survive an S3 (Garage)
+restart in `apps/tiny-project`; a keyboard journey in `apps/tiny-project` (headings, marks, lists, a link, an image with alt
+text, save, reload) passes on Chromium and Firefox with axe (WCAG 2 A/AA) and a no-overflow check at 390/768/1440/1920 in
+light and dark. **Not verified:** WebKit (the browser cannot start on the Linux host used), a human screen-reader pass.
