@@ -5,17 +5,19 @@ import { injectT } from '@etyma/angular';
 import { i18n } from '../i18n/i18n';
 import { SiteLocaleService } from '../i18n/site-locale.service';
 import { FooterComponent } from '../components/footer.component';
-import { HeaderComponent } from '../components/header.component';
 
 @Component({
   selector: 'forge-cms-not-found-page',
   standalone: true,
-  imports: [RouterLink, HeaderComponent, FooterComponent],
+  imports: [RouterLink, FooterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public min-h-screen landing-bg">
-      <forge-cms-header />
-      <main class="mx-auto w-full max-w-7xl px-5 py-20 md:px-8 md:py-28">
+    <div class="forge-public landing-bg">
+      <main
+        id="main-content"
+        tabindex="-1"
+        class="mx-auto w-full max-w-7xl px-5 py-20 md:px-8 md:py-28"
+      >
         <p class="forge-section-mark">404</p>
         <h1 class="forge-display mt-4 text-4xl md:text-6xl">{{ t('notFound.title') }}</h1>
         <p class="mt-5 max-w-[60ch] text-muted-foreground">

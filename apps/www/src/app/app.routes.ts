@@ -10,7 +10,7 @@ const seo = (page: 'landing' | 'demo' | 'privacy'): { seo: SeoRouteData } => ({
  * The public pages, served once per locale by `localizedRoutes` (spec 101): `/demo`, `/es/demo` and
  * `/uk/demo` are the same lazily loaded component. Titles and descriptions come from the catalog.
  */
-const pages: Routes = [
+const content: Routes = [
   {
     path: '',
     pathMatch: 'full',
@@ -28,7 +28,7 @@ const pages: Routes = [
     loadComponent: () => import('./pages/privacy.page').then((m) => m.PrivacyPage)
   },
   {
-    // The shell (header + sidebar) stays mounted across pages so the sidebar keeps its scroll.
+    // The docs frame (sidebar) stays mounted across pages so the sidebar keeps its scroll.
     path: 'docs',
     loadComponent: () => import('./pages/docs/docs.page').then((m) => m.DocsPage),
     children: [
@@ -43,6 +43,16 @@ const pages: Routes = [
     path: '**',
     data: { robots: 'noindex, nofollow' },
     loadComponent: () => import('./pages/not-found.page').then((m) => m.NotFoundPage)
+  }
+];
+
+/** One shell (header, skip link) around every public page, mounted once per locale. */
+const pages: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./components/public-shell.component').then((m) => m.PublicShellComponent),
+    children: content
   }
 ];
 

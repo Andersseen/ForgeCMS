@@ -7,6 +7,46 @@
 html {
   scroll-behavior: smooth;
 }
+/* A page that is still filling in must not move everything sideways when its scrollbar appears. */
+html:has(.forge-public) {
+  scrollbar-gutter: stable;
+}
+
+/*
+ * Moving between pages (`withViewTransitions` in app.config.ts): the header and the analytics choice
+ * hold still, the page cross-fades under them, and the current-section line slides to its new link.
+ * A browser without view transitions simply changes page.
+ */
+.forge-public .forge-header {
+  view-transition-name: site-header;
+}
+.forge-analytics-consent {
+  view-transition-name: site-consent;
+}
+.forge-nav-link.is-active .forge-nav-indicator {
+  view-transition-name: site-nav-indicator;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-new(root) {
+  animation-name: -ua-view-transition-fade-in, forge-page-rise;
+}
+@keyframes forge-page-rise {
+  from {
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
 
 body {
   min-width: 320px;
@@ -77,8 +117,31 @@ body {
 .forge-public .forge-header .forge-mobile-link.is-active {
   background: var(--forge-raised);
   color: var(--foreground);
+}
+.forge-public .forge-header .forge-mobile-link.is-active {
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--ring);
+}
+/* Volt buttons transition every property; animating their padding would push the navigation sideways. */
+.forge-public .forge-header :is(a, button) {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+}
+/* Same weight as its neighbours, so the row never changes width; the line is its own element to slide. */
+.forge-nav-link {
+  position: relative;
+}
+.forge-nav-indicator {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ring);
+  opacity: 0;
+}
+.forge-nav-link.is-active .forge-nav-indicator {
+  opacity: 1;
 }
 
 .forge-nav-link:focus-visible,

@@ -1,5 +1,10 @@
 import { provideZonelessChangeDetection, type ApplicationConfig } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+  withViewTransitions
+} from '@angular/router';
 import { provideContent, withMarkdownRenderer } from '@analogjs/content';
 import { provideVoltTheme } from '@voltui/components';
 import {
@@ -13,6 +18,7 @@ import { provideEtyma } from '@etyma/angular';
 import { i18n } from './i18n/i18n';
 import { provideLocaleSwitch } from './i18n/locale-routing';
 import { routes } from './app.routes';
+import { onViewTransitionCreated, providePageLanding } from './page-transitions';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -22,8 +28,10 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       // `/docs/*` is long-form prose: land at the top on navigation, and honour `#heading` links.
-      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' })
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
+      withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated })
     ),
+    providePageLanding(),
     provideContent(withMarkdownRenderer()),
     // Spec 101: the URL decides the locale (see i18n/locale-routing.ts); catalogs are transferred to
     // the browser with the prerendered HTML, so hydration never fetches the locale again.

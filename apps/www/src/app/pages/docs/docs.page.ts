@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { injectContentFiles } from '@analogjs/content';
-import { HeaderComponent } from '../../components/header.component';
 import { SiteLocaleService } from '../../i18n/site-locale.service';
 import { localizePath } from '../../i18n/site-locales.mjs';
 import {
@@ -24,16 +23,15 @@ import { DocsSidebarComponent } from './docs-sidebar.component';
 @Component({
   selector: 'forge-cms-docs',
   standalone: true,
-  imports: [RouterOutlet, HeaderComponent, DocsSidebarComponent],
+  imports: [RouterOutlet, DocsSidebarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public min-h-screen bg-background">
-      <forge-cms-header />
+    <div class="forge-public bg-background">
       <div
         class="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-8 md:flex-row md:gap-12 md:px-8 md:py-12"
       >
         <forge-cms-docs-sidebar [groups]="groups()" />
-        <main class="min-w-0 flex-1">
+        <main id="main-content" tabindex="-1" class="min-w-0 flex-1">
           <router-outlet />
         </main>
       </div>
