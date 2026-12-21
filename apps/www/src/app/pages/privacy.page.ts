@@ -10,7 +10,7 @@ import { SiteLocaleService } from '../i18n/site-locale.service';
   imports: [FooterComponent, RichMessageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public">
+    <div>
       <main
         id="main-content"
         tabindex="-1"

@@ -64,7 +64,12 @@ export function providePageLanding(): EnvironmentProviders {
       const root = document.documentElement;
       const router = inject(Router);
       inject(ViewportScroller).setOffset([0, HEADER_HEIGHT]);
-      const smoothAgain = (): void => void root.style.removeProperty('scroll-behavior');
+      let pending: number | undefined;
+      // One timer at a time: a leftover from the previous page must not cut this one's change short.
+      const smoothAgainIn = (delay: number): void => {
+        view?.clearTimeout(pending);
+        pending = view?.setTimeout(() => root.style.removeProperty('scroll-behavior'), delay);
+      };
       let previous = '';
       let restoring = false;
       router.events
@@ -83,7 +88,7 @@ export function providePageLanding(): EnvironmentProviders {
           }
           if (event instanceof Scroll) {
             // The router scrolls on this same event; hand smooth scrolling back once it has.
-            view?.setTimeout(smoothAgain);
+            smoothAgainIn(0);
             if (view && event.position) holdPosition(view, event.position[1]);
             return;
           }
@@ -92,7 +97,7 @@ export function providePageLanding(): EnvironmentProviders {
           if (previous !== '' && path !== previous) {
             root.style.setProperty('scroll-behavior', 'auto');
             // The router skips its scroll while the app is hydrating, so do not rely on it alone.
-            view?.setTimeout(smoothAgain, 1000);
+            smoothAgainIn(1000);
             if (!restoring) view?.scrollTo({ top: 0, left: 0 });
           }
           previous = path;

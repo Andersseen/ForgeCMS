@@ -29,7 +29,7 @@ import { RoadmapSectionComponent } from '../components/roadmap-section.component
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public forge-marketing landing-bg">
+    <div class="forge-marketing landing-bg">
       <main id="main-content" tabindex="-1">
         <forge-cms-hero-section />
         <forge-cms-story-section />

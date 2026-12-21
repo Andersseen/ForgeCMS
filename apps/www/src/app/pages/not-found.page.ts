@@ -12,7 +12,7 @@ import { FooterComponent } from '../components/footer.component';
   imports: [RouterLink, FooterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public landing-bg">
+    <div class="landing-bg">
       <main
         id="main-content"
         tabindex="-1"

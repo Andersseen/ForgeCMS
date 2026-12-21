@@ -36,7 +36,7 @@ import { i18n, textOf, type SiteText } from '../i18n/i18n';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public landing-bg">
+    <div class="landing-bg">
       <main id="main-content" tabindex="-1">
         <section class="mx-auto w-full max-w-7xl px-5 pb-16 pt-14 md:px-8 md:pb-22 md:pt-20">
           <volt-badge variant="secondary">{{ t('demo.badge') }}</volt-badge>

@@ -3,6 +3,15 @@ import type { Page } from '@playwright/test';
 
 const primary = (page: Page) => page.getByRole('navigation', { name: 'Primary' });
 
+/**
+ * Follows a header link without Playwright's own scrolling: when an animation covers the link, `click()`
+ * scrolls the page to retry, which is exactly the movement these tests look for.
+ */
+const follow = (page: Page, name: string) =>
+  primary(page)
+    .getByRole('link', { name, exact: true })
+    .evaluate((link: HTMLElement) => link.click());
+
 const pages = [
   { link: 'Demo', path: '/demo' },
   { link: 'Docs', path: '/docs/introduction' },
@@ -10,11 +19,12 @@ const pages = [
 ] as const;
 
 test('moving between Product, Demo and Docs never moves the header', async ({ page }) => {
-  await page.goto('/');
+  // Until the app runs, a click on these links is an ordinary page load, not a page change.
+  await page.goto('/', { waitUntil: 'networkidle' });
   await expect(primary(page)).toBeVisible();
   // Once per run on a cold dev server, so lazy chunks are compiled before anything is measured.
   for (const { link, path } of pages) {
-    await primary(page).getByRole('link', { name: link, exact: true }).click();
+    await follow(page, link);
     await expect(page).toHaveURL((url) => url.pathname === path);
   }
 
@@ -32,7 +42,7 @@ test('moving between Product, Demo and Docs never moves the header', async ({ pa
 
   for (const { link, path } of pages) {
     await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
-    await primary(page).getByRole('link', { name: link, exact: true }).click();
+    await follow(page, link);
     await expect(page).toHaveURL((url) => url.pathname === path);
     await expect(primary(page).getByRole('link', { name: link, exact: true })).toHaveAttribute(
       'aria-current',
@@ -60,7 +70,7 @@ test('going back restores the scroll position of the previous page', async ({ pa
   // The outline only exists in the browser: once it shows, the article is in its final place.
   await expect(page.locator('.forge-docs-outline')).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
-  await primary(page).getByRole('link', { name: 'Demo', exact: true }).click();
+  await follow(page, 'Demo');
   await expect(page).toHaveURL(/\/demo$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await page.goBack();
@@ -97,7 +107,7 @@ test('a heading link lands below the sticky header', async ({ page }) => {
 });
 
 test('the skip link moves focus to the content of the current page', async ({ page }) => {
-  await page.goto('/demo');
+  await page.goto('/demo', { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await skip.focus();

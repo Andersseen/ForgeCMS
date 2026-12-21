@@ -8,8 +8,10 @@ html {
   scroll-behavior: smooth;
 }
 /* A page that is still filling in must not move everything sideways when its scrollbar appears. */
-html:has(.forge-public) {
-  scrollbar-gutter: stable;
+@media (min-width: 48rem) {
+  html:has(.forge-public) {
+    scrollbar-gutter: stable;
+  }
 }
 
 /*
@@ -25,6 +27,10 @@ html:has(.forge-public) {
 }
 .forge-nav-link.is-active .forge-nav-indicator {
   view-transition-name: site-nav-indicator;
+}
+/* The animation is only a picture on top: a quick second click still reaches the page. */
+::view-transition {
+  pointer-events: none;
 }
 ::view-transition-group(*),
 ::view-transition-old(*),
@@ -125,6 +131,27 @@ body {
 /* Volt buttons transition every property; animating their padding would push the navigation sideways. */
 .forge-public .forge-header :is(a, button) {
   transition-property: color, background-color, border-color, box-shadow, opacity;
+}
+/*
+ * Volt sizes its buttons once Angular runs. These hold the same box from the first frame, so the
+ * navigation is not re-centred while the page loads.
+ */
+.forge-public .forge-header button {
+  flex: none;
+  border: 1px solid transparent;
+}
+.forge-public .forge-header .forge-language-trigger {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+}
+.forge-public .forge-header .forge-theme-toggle {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+/* Nothing on a public page scrolls sideways. `clip`, unlike `hidden`, keeps the header sticky. */
+.forge-shell {
+  overflow-x: clip;
 }
 /* Same weight as its neighbours, so the row never changes width; the line is its own element to slide. */
 .forge-nav-link {
@@ -273,7 +300,7 @@ html.dark:has(.forge-public) {
   --accent-foreground: #f3f3f5;
   --ring: #b39afa;
 }
-.forge-public.landing-bg {
+.forge-public .landing-bg {
   background-color: var(--background);
   background-image: none;
 }

@@ -15,7 +15,7 @@ import { HeaderComponent } from './header.component';
   imports: [RouterOutlet, HeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public min-h-screen">
+    <div class="forge-public forge-shell min-h-screen">
       <a class="forge-skip-link" href="#main-content" (click)="skip($event)">{{
         t('common.skipToContent')
       }}</a>
