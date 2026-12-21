@@ -1,5 +1,13 @@
 # @forge-cms/auth
 
+## 1.11.0
+
+### Patch Changes
+
+- Updated dependencies [d821478]
+  - @forge-cms/core@1.11.0
+  - @forge-cms/db@1.11.0
+
 ## 1.10.0
 
 ### Patch Changes
