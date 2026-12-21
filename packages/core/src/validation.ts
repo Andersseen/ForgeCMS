@@ -10,6 +10,7 @@ import type {
   SelectFieldOptions,
   TextFieldOptions
 } from './index.js';
+import { isRichTextContent } from './richtext.js';
 
 export interface ValidationError {
   field: string;
@@ -125,21 +126,8 @@ function validateTextLike(
   return errors;
 }
 
-/**
- * Structural check only: a node needs a string `type`, and — if present — `text` must be a string and
- * `children` must be an array of valid nodes. No fixed vocabulary of node types or marks is enforced.
- */
-function isValidRichTextNode(node: unknown): boolean {
-  if (typeof node !== 'object' || node === null || Array.isArray(node)) return false;
-  const candidate = node as Record<string, unknown>;
-
-  if (typeof candidate.type !== 'string') return false;
-  if (candidate.text !== undefined && typeof candidate.text !== 'string') return false;
-  if (candidate.children !== undefined) {
-    return Array.isArray(candidate.children) && candidate.children.every(isValidRichTextNode);
-  }
-  return true;
-}
+// Structural rich-text check (spec 015): `isRichTextContent` in `./richtext.js`, iterative since spec 119
+// so a hostile, very deep tree is rejected or accepted without overflowing the stack.
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -385,7 +373,7 @@ export function validateField(
     }
 
     case 'richtext': {
-      if (!Array.isArray(value) || !value.every(isValidRichTextNode)) {
+      if (!isRichTextContent(value)) {
         errors.push(
           createError(
             fieldName,

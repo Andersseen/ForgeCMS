@@ -73,6 +73,8 @@ export interface FieldMeta {
   localized?: boolean;
   /** Show this field only while the rule holds (spec 118). Editor presentation only; never authorization. */
   visibleWhen?: FieldVisibilityCondition;
+  /** `richtext` fields only: the upload collection the editor may insert images from (spec 119). */
+  media?: { collection: string };
 }
 
 export interface CollectionMeta {

@@ -398,6 +398,75 @@ export interface AdminMessages extends AdminAuthMessages {
   richTextOf: (name: string) => string;
   richNoContent: string;
   richJsonNote: string;
+  /** Rich-text editor (spec 119). */
+  richToolbar: (label: string) => string;
+  richBlockType: string;
+  richHeadingLevel: (level: number) => string;
+  richMixed: string;
+  richBold: string;
+  richItalic: string;
+  richUnderline: string;
+  richCode: string;
+  richLink: string;
+  richBulletList: string;
+  richNumberList: string;
+  richIndent: string;
+  richOutdent: string;
+  richClear: string;
+  richUndo: string;
+  richRedo: string;
+  richInsertImage: string;
+  richEditImage: string;
+  richMoveUp: string;
+  richMoveDown: string;
+  richRemoveBlock: string;
+  richKeyboardHint: string;
+  richLoading: string;
+  richLoadFailed: string;
+  richEditJson: string;
+  richUseEditor: string;
+  richJsonNotDocument: string;
+  richLinkInsert: string;
+  richLinkEdit: string;
+  richLinkUrl: string;
+  richLinkText: string;
+  richLinkHint: string;
+  richLinkNewTab: string;
+  richLinkErrors: {
+    empty: string;
+    unsafe_scheme: string;
+    invalid: string;
+    relative_not_allowed: string;
+  };
+  richApply: string;
+  richCancel: string;
+  richRemoveLink: string;
+  richImageInsertTitle: string;
+  richImageEditTitle: string;
+  richAlt: string;
+  richAltHint: string;
+  richDecorative: string;
+  richUploadImage: string;
+  richChooseImage: string;
+  richHideImages: string;
+  richSelectedImage: (label: string) => string;
+  richNoImageSelected: string;
+  richInsert: string;
+  richSave: string;
+  richNoImages: string;
+  richImagesLoading: string;
+  richUploading: string;
+  richImageLabel: string;
+  richImageDescription: (alt: string) => string;
+  richImageDecorative: string;
+  richImageNoDescription: string;
+  richImageUnavailable: string;
+  richImageLoading: string;
+  richPreserved: (type: string) => string;
+  richPreservedHint: string;
+  richPreservedSelected: (type: string) => string;
+  richImageSelected: (label: string) => string;
+  richAltRequired: string;
   /** Users workspace. */
   usersTitle: string;
   usersSubtitle: string;
@@ -841,7 +910,78 @@ const en: AdminMessages = {
   richTextOf: (name) => `${name} text`,
   richNoContent: 'No content yet.',
   richJsonNote:
-    'This document uses nodes the block editor cannot represent, so it is shown as JSON.',
+    'This value is not a rich-text document the editor can open, so it is shown as JSON.',
+  richToolbar: (label) => `${label} formatting`,
+  richBlockType: 'Text style',
+  richHeadingLevel: (level) => `Heading ${level}`,
+  richMixed: 'Mixed',
+  richBold: 'Bold',
+  richItalic: 'Italic',
+  richUnderline: 'Underline',
+  richCode: 'Inline code',
+  richLink: 'Link',
+  richBulletList: 'Bulleted list',
+  richNumberList: 'Numbered list',
+  richIndent: 'Indent list item',
+  richOutdent: 'Outdent list item',
+  richClear: 'Clear formatting',
+  richUndo: 'Undo',
+  richRedo: 'Redo',
+  richInsertImage: 'Insert image',
+  richEditImage: 'Edit image',
+  richMoveUp: 'Move block up',
+  richMoveDown: 'Move block down',
+  richRemoveBlock: 'Remove selected block',
+  richKeyboardHint:
+    'Shortcuts: Ctrl+B bold, Ctrl+I italic, Ctrl+U underline, Ctrl+K link, Ctrl+Z undo (Cmd on Mac). Shift+Enter adds a line break. Inside a list, Tab and Shift+Tab change the indent. Alt+F10 moves to the toolbar.',
+  richLoading: 'Loading editor…',
+  richLoadFailed: 'The editor could not be loaded. You can still edit this content as JSON.',
+  richEditJson: 'Edit as JSON',
+  richUseEditor: 'Use the rich text editor',
+  richJsonNotDocument: 'This JSON is not a rich-text document, so it can only be edited as JSON.',
+  richLinkInsert: 'Insert link',
+  richLinkEdit: 'Edit link',
+  richLinkUrl: 'Link address',
+  richLinkText: 'Link text',
+  richLinkHint: 'Use https://, mailto:, tel: or a path such as /about.',
+  richLinkNewTab: 'Open in a new tab',
+  richLinkErrors: {
+    empty: 'Enter a link address.',
+    unsafe_scheme: 'This kind of link is not allowed. Use https://, mailto: or tel:.',
+    invalid: 'This link address is not valid.',
+    relative_not_allowed: 'Use a full address starting with https://.'
+  },
+  richApply: 'Apply',
+  richCancel: 'Cancel',
+  richRemoveLink: 'Remove link',
+  richImageInsertTitle: 'Insert image',
+  richImageEditTitle: 'Edit image',
+  richAlt: 'Alternative text',
+  richAltHint:
+    'Describe what the image shows for people who cannot see it. Leave it empty only for a decorative image.',
+  richDecorative: 'Decorative image (no description needed)',
+  richUploadImage: 'Upload an image',
+  richChooseImage: 'Choose an existing image',
+  richHideImages: 'Hide existing images',
+  richSelectedImage: (label) => `Selected image: ${label}`,
+  richNoImageSelected: 'No image selected yet.',
+  richInsert: 'Insert',
+  richSave: 'Save',
+  richNoImages: 'No images in the library yet.',
+  richImagesLoading: 'Loading images…',
+  richUploading: 'Uploading…',
+  richImageLabel: 'Image',
+  richImageDescription: (alt) => `Description: ${alt}`,
+  richImageDecorative: 'Decorative',
+  richImageNoDescription: 'No description yet',
+  richImageUnavailable: 'Image unavailable (deleted or not accessible)',
+  richImageLoading: 'Loading image…',
+  richPreserved: (type) => `Preserved content: ${type}`,
+  richPreservedHint:
+    'This block was not created by this editor and is kept exactly as stored. Move or remove it here, or change it with Edit as JSON.',
+  richPreservedSelected: (type) => `Preserved block "${type}" selected.`,
+  richImageSelected: (label) => `Image ${label} selected.`,
+  richAltRequired: 'Describe the image or mark it as decorative.',
   usersTitle: 'Users',
   usersSubtitle: 'Manage team members and their roles.',
   newUser: 'New User',
@@ -1325,7 +1465,79 @@ const es: AdminMessages = {
   richTextOf: (name) => `Texto de ${name}`,
   richNoContent: 'Aún no hay contenido.',
   richJsonNote:
-    'Este documento usa nodos que el editor de bloques no puede representar, así que se muestra como JSON.',
+    'Este valor no es un documento de texto enriquecido que el editor pueda abrir, así que se muestra como JSON.',
+  richToolbar: (label) => `Formato de ${label}`,
+  richBlockType: 'Estilo de texto',
+  richHeadingLevel: (level) => `Encabezado ${level}`,
+  richMixed: 'Mixto',
+  richBold: 'Negrita',
+  richItalic: 'Cursiva',
+  richUnderline: 'Subrayado',
+  richCode: 'Código en línea',
+  richLink: 'Enlace',
+  richBulletList: 'Lista con viñetas',
+  richNumberList: 'Lista numerada',
+  richIndent: 'Aumentar sangría del elemento',
+  richOutdent: 'Reducir sangría del elemento',
+  richClear: 'Quitar formato',
+  richUndo: 'Deshacer',
+  richRedo: 'Rehacer',
+  richInsertImage: 'Insertar imagen',
+  richEditImage: 'Editar imagen',
+  richMoveUp: 'Subir bloque',
+  richMoveDown: 'Bajar bloque',
+  richRemoveBlock: 'Eliminar el bloque seleccionado',
+  richKeyboardHint:
+    'Atajos: Ctrl+B negrita, Ctrl+I cursiva, Ctrl+U subrayado, Ctrl+K enlace, Ctrl+Z deshacer (Cmd en Mac). Mayús+Intro añade un salto de línea. Dentro de una lista, Tab y Mayús+Tab cambian la sangría. Alt+F10 lleva a la barra de herramientas.',
+  richLoading: 'Cargando el editor…',
+  richLoadFailed: 'No se pudo cargar el editor. Puedes seguir editando este contenido como JSON.',
+  richEditJson: 'Editar como JSON',
+  richUseEditor: 'Usar el editor de texto enriquecido',
+  richJsonNotDocument:
+    'Este JSON no es un documento de texto enriquecido, así que solo se puede editar como JSON.',
+  richLinkInsert: 'Insertar enlace',
+  richLinkEdit: 'Editar enlace',
+  richLinkUrl: 'Dirección del enlace',
+  richLinkText: 'Texto del enlace',
+  richLinkHint: 'Usa https://, mailto:, tel: o una ruta como /contacto.',
+  richLinkNewTab: 'Abrir en una pestaña nueva',
+  richLinkErrors: {
+    empty: 'Escribe la dirección del enlace.',
+    unsafe_scheme: 'Este tipo de enlace no está permitido. Usa https://, mailto: o tel:.',
+    invalid: 'La dirección del enlace no es válida.',
+    relative_not_allowed: 'Usa una dirección completa que empiece por https://.'
+  },
+  richApply: 'Aplicar',
+  richCancel: 'Cancelar',
+  richRemoveLink: 'Quitar enlace',
+  richImageInsertTitle: 'Insertar imagen',
+  richImageEditTitle: 'Editar imagen',
+  richAlt: 'Texto alternativo',
+  richAltHint:
+    'Describe lo que muestra la imagen para quien no puede verla. Déjalo vacío solo si la imagen es decorativa.',
+  richDecorative: 'Imagen decorativa (no necesita descripción)',
+  richUploadImage: 'Subir una imagen',
+  richChooseImage: 'Elegir una imagen existente',
+  richHideImages: 'Ocultar imágenes existentes',
+  richSelectedImage: (label) => `Imagen seleccionada: ${label}`,
+  richNoImageSelected: 'Todavía no has elegido una imagen.',
+  richInsert: 'Insertar',
+  richSave: 'Guardar',
+  richNoImages: 'Todavía no hay imágenes en la biblioteca.',
+  richImagesLoading: 'Cargando imágenes…',
+  richUploading: 'Subiendo…',
+  richImageLabel: 'Imagen',
+  richImageDescription: (alt) => `Descripción: ${alt}`,
+  richImageDecorative: 'Decorativa',
+  richImageNoDescription: 'Sin descripción todavía',
+  richImageUnavailable: 'Imagen no disponible (eliminada o sin acceso)',
+  richImageLoading: 'Cargando imagen…',
+  richPreserved: (type) => `Contenido conservado: ${type}`,
+  richPreservedHint:
+    'Este bloque no se creó con este editor y se conserva tal como está guardado. Muévelo o elimínalo aquí, o cámbialo con Editar como JSON.',
+  richPreservedSelected: (type) => `Bloque conservado "${type}" seleccionado.`,
+  richImageSelected: (label) => `Imagen ${label} seleccionada.`,
+  richAltRequired: 'Describe la imagen o márcala como decorativa.',
   usersTitle: 'Usuarios',
   usersSubtitle: 'Gestiona a los miembros del equipo y sus roles.',
   newUser: 'Nuevo usuario',

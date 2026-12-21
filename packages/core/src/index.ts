@@ -213,7 +213,14 @@ export interface RichTextNode {
 /** A rich text document: an array of top-level block nodes. */
 export type RichTextContent = RichTextNode[];
 
-export type RichTextFieldOptions = BaseFieldOptions;
+export interface RichTextFieldOptions extends BaseFieldOptions {
+  /**
+   * Lets the official editor insert images from this upload-enabled collection (spec 119). The stored node
+   * is a reference (`{ type: 'image', collection, id, alt? | decorative? }`), never a URL. Omit it and the
+   * editor offers no image action. The runtime refuses a collection that is not upload-enabled.
+   */
+  media?: { collection: string };
+}
 
 /** A fixed set of nested fields, stored as one JSON object. */
 export interface GroupFieldOptions extends BaseFieldOptions {
@@ -927,3 +934,35 @@ export type {
   LoginCodeEmailTemplate
 } from './email.js';
 export { defaultLoginCodeEmail } from './email.js';
+
+// Rich-text authoring profile, link policy, inspection and safe render model (spec 119)
+export {
+  RICHTEXT_PROFILE,
+  RICHTEXT_MARKS,
+  RICHTEXT_HEADING_LEVELS,
+  RICHTEXT_MAX_LIST_DEPTH,
+  RICHTEXT_INSPECT_LIMIT,
+  checkRichTextHref,
+  isRichTextContent,
+  canonicalRichTextBlock,
+  parseRichTextProfile,
+  inspectRichText,
+  toRichTextRenderModel,
+  richTextPlainText,
+  type RichTextNodeLike,
+  type RichTextMark,
+  type RichTextHeadingLevel,
+  type RichTextListType,
+  type RichTextHrefPolicy,
+  type RichTextHrefRejection,
+  type RichTextHrefCheck,
+  type RichTextBlockStatus,
+  type RichTextProfileParse,
+  type RichTextImageReference,
+  type RichTextInspection,
+  type RichTextRenderInline,
+  type RichTextRenderListItem,
+  type RichTextRenderList,
+  type RichTextRenderBlock,
+  type RichTextRenderOptions
+} from './richtext.js';

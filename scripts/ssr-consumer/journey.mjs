@@ -335,8 +335,14 @@ function build(dir, profile) {
   run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'warn'], dir);
   checkBundles(dir, outDir, profile);
   // The admin's content list ships a label no other chunk has; the chunk holding it is the admin's route chunk.
+  // The rich-text editor (spec 119) is two lazy chunks: its component (marked by its scoped styles) and the
+  // ProseMirror engine (marked by a class name only prosemirror-view emits). Neither may be in the initial load.
   if (profile.id === 'node') {
-    recordBundle('admin', join(dir, outDir, 'client'), { adminList: 'Filter by status' });
+    recordBundle('admin', join(dir, outDir, 'client'), {
+      adminList: 'Filter by status',
+      richtextEditor: 'forge-rt-tool[aria-pressed',
+      richtextEngine: 'ProseMirror-hideselection'
+    });
   }
   return outDir;
 }
@@ -889,8 +895,10 @@ async function journey({ profile, dir, outDir, s3 }) {
     await adminPage
       .getByRole('button', { name: new RegExp(ADMIN.email.replace('.', '\\.')) })
       .click();
-    await adminPage.getByRole('button', { name: 'Add block' }).click();
-    await adminPage.locator('volt-textarea textarea').first().fill(POST.body);
+    // The rich-text editor (spec 119): a named textbox, typed into like a person would.
+    const body = adminPage.getByRole('textbox', { name: 'Body', exact: true });
+    await body.click();
+    await adminPage.keyboard.type(POST.body);
     await adminPage.getByRole('button', { name: 'Create' }).click();
     await adminPage.waitForURL(/\/studio\/collections\/posts$/);
     const row = () => adminPage.locator('volt-table-row', { hasText: POST.title });
@@ -952,7 +960,10 @@ async function journey({ profile, dir, outDir, s3 }) {
       .getByRole('button', { name: 'Edit' })
       .click();
     await adminPage.locator('input#title').fill(EDITED.title);
-    await adminPage.locator('volt-textarea textarea').first().fill(EDITED.body);
+    const editedBody = adminPage.getByRole('textbox', { name: 'Body', exact: true });
+    await editedBody.click();
+    await adminPage.keyboard.press('ControlOrMeta+a');
+    await adminPage.keyboard.type(EDITED.body);
     await adminPage.getByRole('button', { name: 'Save' }).click();
     await adminPage.locator('volt-table-row', { hasText: EDITED.title }).waitFor();
     await clearObserved(origin());

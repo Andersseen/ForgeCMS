@@ -101,3 +101,4 @@ export {
   type EditorialRuntime,
   type EditorialUser
 } from './editorial-query.js';
+export { RICHTEXT_FIXTURES, type RichTextFixture } from './richtext-fixtures.js';
