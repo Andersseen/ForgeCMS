@@ -58,7 +58,7 @@
     "installCommand": "Install command",
     "copyInstall": "Copy install command",
     "copyFallback": "Select and copy the command",
-    "note": "MIT licensed. ForgeCMS {$version} is published. The {$candidate} candidate remains in release history; Agent Kit and Analytics are experimental."
+    "note": "MIT licensed. ForgeCMS {$version} is published; Agent Kit and Analytics are experimental."
   },
   "showcase": {
     "label": "Explore the ForgeCMS product",
@@ -111,7 +111,7 @@
   "story": {
     "mark": "How ForgeCMS fits together",
     "title": "Everything between your schema and your client’s editor.",
-    "lede": "Five steps from a TypeScript file to a site your client runs. Each one is part of the published 1.0 release.",
+    "lede": "Five steps from a TypeScript file to a site your client runs. Each one is part of the published release.",
     "stages": "Story stages",
     "illustration": "{$stage} illustration",
     "schema": {
@@ -230,7 +230,7 @@
       },
       "link": "See the Agent Kit"
     },
-    "surface": "The ForgeCMS 1.0 surface"
+    "surface": "What ForgeCMS gives you today"
   },
   "capabilities": {
     "content": {
@@ -241,7 +241,9 @@
         "2": "Drafts, versions and live preview",
         "3": "Relations populated by depth",
         "4": "Localization of text fields",
-        "5": "Uploads to R2 or S3"
+        "5": "Uploads to R2 or S3",
+        "6": "Rich text with links and images, in a portable format",
+        "7": "Fields that appear only when they apply"
       }
     },
     "backend": {
@@ -252,7 +254,9 @@
         "2": "Hooks on every write",
         "3": "Row- and field-level access functions",
         "4": "Browser sessions with CSRF",
-        "5": "API keys for machine clients"
+        "5": "API keys for machine clients",
+        "6": "Stale-edit protection: no silent overwrites",
+        "7": "Sign-in with a one-time email code"
       }
     },
     "angular": {
@@ -262,7 +266,10 @@
         "1": "Signal resources",
         "2": "SSR and hydration for Analog",
         "3": "A reusable admin you mount under your own routes",
-        "4": "Custom admin navigation and mount path"
+        "4": "Custom admin navigation and mount path",
+        "5": "Dashboard, media, API key and settings pages",
+        "6": "Filters, saved views and bulk publishing",
+        "7": "Version history with comparison and restore"
       }
     },
     "operations": {
@@ -338,7 +345,7 @@
     "mark": "For real client sites",
     "title": "Spanish and English, side by side.",
     "lede": "Declare the locales in the schema. Top-level text and textarea fields keep a separate value per language; slugs, images and relations stay shared.",
-    "limits": "Rich text, blocks, arrays, uploads and relations are not localized in 1.0.",
+    "limits": "Rich text, blocks, arrays, uploads and relations are not localized yet.",
     "guide": "Localization guide",
     "notices": "Notices /",
     "editingLocale": "Editing locale",
@@ -477,7 +484,7 @@
       "runtime": "Local API, access, hooks, drafts, HTTP handlers",
       "cloudflare": "D1 database and R2 storage adapters",
       "angular": "Typed client, signal resources, auth session and guard",
-      "admin": "Embeddable Angular admin: content, users, sign-in",
+      "admin": "Embeddable Angular admin: content, media, users, settings, sign-in",
       "testing": "Adapter contract test suites",
       "agent": "Read-only MCP server and official skills for coding agents"
     },
@@ -488,36 +495,43 @@
   "roadmap": {
     "mark": "ForgeCMS 1.0 → 2.0",
     "title": "A shipped foundation. A clear next direction.",
-    "lede": "ForgeCMS 1.0.0 is shipped. The V2 roadmap focuses on stronger editorial workflows, developer experience, and production operations.",
-    "note": "These are product milestones, not npm versions or delivery dates. V2 features are roadmap intentions until shipped and documented.",
+    "lede": "ForgeCMS {$version} is published, and the first V2 milestones are already in it. Content modeling, editorial workflows and production operations come next.",
+    "note": "These are product milestones, not npm versions or delivery dates. Available means you can use it today while its last items are finished; Planned is a direction, not a promise.",
     "count": ".input {$count :integer}\n.match $count\none {{{$count} milestone · {$next} is next}}\n* {{{$count} milestones · {$next} is next}}",
     "previous": "Previous milestones",
     "next": "Next milestones",
     "track": "ForgeCMS 2.0 milestones",
     "status": {
       "Next": "Next",
-      "Planned": "Planned"
+      "Planned": "Planned",
+      "Shipped": "Shipped",
+      "Available": "Available"
     },
     "milestones": {
       "V2-01": {
         "title": "Foundation, Security & Release Governance",
-        "summary": "Close 1.0 certification follow-up and strengthen release, security, and accessibility governance."
+        "summary": "Close 1.0 certification follow-up and strengthen release, security, and accessibility governance.",
+        "delivered": "Stronger password hashing, sign-in throttles, session revocation and an accessible admin on Angular 21 and 22."
       },
       "V2-02": {
         "title": "Developer Experience & Project Bootstrap",
-        "summary": "Make it faster to start, configure, diagnose, and build a first collection."
+        "summary": "Make it faster to start, configure, diagnose, and build a first collection.",
+        "delivered": "One catch-all API route, a guarded first administrator and a tested Analog 3 + Cloudflare path."
       },
       "V2-03": {
         "title": "Forge Admin Platform",
-        "summary": "Grow the reusable Angular admin into a coherent default backoffice."
+        "summary": "Grow the reusable Angular admin into a coherent default backoffice.",
+        "delivered": "Dashboard, media library, API keys and settings pages you mount under your own routes."
       },
       "V2-04": {
         "title": "Professional Content Management UX",
-        "summary": "Improve collection management, recovery, and editor workflows."
+        "summary": "Improve collection management, recovery, and editor workflows.",
+        "delivered": "Filters, saved views, bulk publishing, version history with restore, conditional fields and preview."
       },
       "V2-05": {
         "title": "Rich Text, Media & Authoring",
-        "summary": "Support everyday editorial authoring with portable rich text and usable media tools."
+        "summary": "Support everyday editorial authoring with portable rich text and usable media tools.",
+        "delivered": "A real rich-text editor with links and images, stored in a portable format and rendered safely."
       },
       "V2-06": {
         "title": "Advanced Content Modeling & Localization",
@@ -540,7 +554,8 @@
         "summary": "Validate the product with independent consumers and a certified migration and release."
       }
     },
-    "readFull": "Read the full roadmap"
+    "readFull": "Read the full roadmap",
+    "since": "In ForgeCMS {$versions}"
   },
   "demo": {
     "badge": "Live demo",
@@ -705,7 +720,7 @@
   "seo": {
     "landing": {
       "title": "ForgeCMS — the Angular-native headless CMS",
-      "description": "ForgeCMS is the Angular-native, TypeScript code-first headless CMS. Model content in code, use the Local API, and give editors a reusable Angular admin. Stable 1.0.0."
+      "description": "ForgeCMS is the Angular-native, TypeScript code-first headless CMS. Model content in code, use the Local API, and give editors a reusable Angular admin. Open source and stable."
     },
     "demo": {
       "title": "Demo — ForgeCMS",

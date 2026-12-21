@@ -58,7 +58,7 @@
     "installCommand": "Comando de instalación",
     "copyInstall": "Copiar el comando de instalación",
     "copyFallback": "Selecciona y copia el comando",
-    "note": "Licencia MIT. ForgeCMS {$version} está publicado. La versión candidata {$candidate} sigue en el historial de versiones; Agent Kit y Analytics son experimentales."
+    "note": "Licencia MIT. ForgeCMS {$version} está publicado; Agent Kit y Analytics son experimentales."
   },
   "showcase": {
     "label": "Explora el producto ForgeCMS",
@@ -111,7 +111,7 @@
   "story": {
     "mark": "Cómo encaja ForgeCMS",
     "title": "Todo lo que hay entre tu esquema y el editor de tu cliente.",
-    "lede": "Cinco pasos desde un archivo TypeScript hasta un sitio que gestiona tu cliente. Cada uno forma parte de la versión 1.0 publicada.",
+    "lede": "Cinco pasos desde un archivo TypeScript hasta un sitio que gestiona tu cliente. Cada uno forma parte de la versión publicada.",
     "stages": "Etapas del recorrido",
     "illustration": "Ilustración: {$stage}",
     "schema": {
@@ -230,7 +230,7 @@
       },
       "link": "Ver el Agent Kit"
     },
-    "surface": "La superficie de ForgeCMS 1.0"
+    "surface": "Lo que ForgeCMS te ofrece hoy"
   },
   "capabilities": {
     "content": {
@@ -241,7 +241,9 @@
         "2": "Borradores, versiones y vista previa en vivo",
         "3": "Relaciones pobladas por profundidad",
         "4": "Localización de campos de texto",
-        "5": "Subidas a R2 o S3"
+        "5": "Subidas a R2 o S3",
+        "6": "Texto enriquecido con enlaces e imágenes, en un formato portable",
+        "7": "Campos que aparecen solo cuando corresponden"
       }
     },
     "backend": {
@@ -252,7 +254,9 @@
         "2": "Hooks en cada escritura",
         "3": "Funciones de acceso por fila y por campo",
         "4": "Sesiones de navegador con CSRF",
-        "5": "Claves de API para clientes de máquina"
+        "5": "Claves de API para clientes de máquina",
+        "6": "Protección de ediciones obsoletas: nada se sobrescribe en silencio",
+        "7": "Inicio de sesión con un código de un solo uso por correo"
       }
     },
     "angular": {
@@ -262,7 +266,10 @@
         "1": "Recursos basados en signals",
         "2": "SSR e hidratación para Analog",
         "3": "Un panel de administración reutilizable que montas bajo tus propias rutas",
-        "4": "Navegación y ruta de montaje del panel personalizables"
+        "4": "Navegación y ruta de montaje del panel personalizables",
+        "5": "Páginas de resumen, medios, claves de API y ajustes",
+        "6": "Filtros, vistas guardadas y publicación en lote",
+        "7": "Historial de versiones con comparación y restauración"
       }
     },
     "operations": {
@@ -338,7 +345,7 @@
     "mark": "Para sitios reales de clientes",
     "title": "Español e inglés, uno al lado del otro.",
     "lede": "Declara los idiomas en el esquema. Los campos text y textarea de primer nivel guardan un valor distinto por idioma; los slugs, las imágenes y las relaciones se comparten.",
-    "limits": "El texto enriquecido, los bloques, los arrays, las subidas y las relaciones no se localizan en 1.0.",
+    "limits": "El texto enriquecido, los bloques, los arrays, las subidas y las relaciones todavía no se localizan.",
     "guide": "Guía de localización",
     "notices": "Avisos /",
     "editingLocale": "Idioma de edición",
@@ -477,7 +484,7 @@
       "runtime": "Local API, acceso, hooks, borradores, manejadores HTTP",
       "cloudflare": "Adaptadores de base de datos D1 y de almacenamiento R2",
       "angular": "Cliente tipado, recursos de signals, sesión de autenticación y guard",
-      "admin": "Panel de administración Angular integrable: contenido, usuarios, inicio de sesión",
+      "admin": "Panel de administración Angular integrable: contenido, medios, usuarios, ajustes, inicio de sesión",
       "testing": "Conjuntos de pruebas de contrato para adaptadores",
       "agent": "Servidor MCP de solo lectura y skills oficiales para agentes de programación"
     },
@@ -488,36 +495,43 @@
   "roadmap": {
     "mark": "ForgeCMS 1.0 → 2.0",
     "title": "Una base ya publicada. Una dirección clara para lo siguiente.",
-    "lede": "ForgeCMS 1.0.0 ya está publicado. La hoja de ruta V2 se centra en flujos editoriales más sólidos, la experiencia de desarrollo y las operaciones en producción.",
-    "note": "Son hitos de producto, no versiones de npm ni fechas de entrega. Las funcionalidades de V2 son intenciones de la hoja de ruta hasta que se publiquen y documenten.",
+    "lede": "ForgeCMS {$version} está publicado y ya incluye los primeros hitos de V2. Lo siguiente es el modelado de contenido, los flujos editoriales y las operaciones en producción.",
+    "note": "Son hitos de producto, no versiones de npm ni fechas de entrega. Disponible significa que ya puedes usarlo mientras se completan sus últimos puntos; Planificado es una dirección, no una promesa.",
     "count": ".input {$count :integer}\n.match $count\none {{{$count} hito · el siguiente es {$next}}}\n* {{{$count} hitos · el siguiente es {$next}}}",
     "previous": "Hitos anteriores",
     "next": "Hitos siguientes",
     "track": "Hitos de ForgeCMS 2.0",
     "status": {
       "Next": "Siguiente",
-      "Planned": "Planificado"
+      "Planned": "Planificado",
+      "Shipped": "Completado",
+      "Available": "Disponible"
     },
     "milestones": {
       "V2-01": {
         "title": "Base, seguridad y gobernanza de versiones",
-        "summary": "Cerrar el seguimiento de la certificación 1.0 y reforzar la gobernanza de versiones, seguridad y accesibilidad."
+        "summary": "Cerrar el seguimiento de la certificación 1.0 y reforzar la gobernanza de versiones, seguridad y accesibilidad.",
+        "delivered": "Hash de contraseñas más fuerte, límites de inicio de sesión, revocación de sesiones y un panel accesible en Angular 21 y 22."
       },
       "V2-02": {
         "title": "Experiencia de desarrollo y arranque de proyectos",
-        "summary": "Hacer más rápido empezar, configurar, diagnosticar y construir una primera colección."
+        "summary": "Hacer más rápido empezar, configurar, diagnosticar y construir una primera colección.",
+        "delivered": "Una única ruta para toda la API, un primer administrador protegido y un camino probado con Analog 3 + Cloudflare."
       },
       "V2-03": {
         "title": "Plataforma Forge Admin",
-        "summary": "Convertir el panel de administración Angular reutilizable en un backoffice predeterminado coherente."
+        "summary": "Convertir el panel de administración Angular reutilizable en un backoffice predeterminado coherente.",
+        "delivered": "Páginas de resumen, biblioteca de medios, claves de API y ajustes que montas bajo tus propias rutas."
       },
       "V2-04": {
         "title": "UX profesional de gestión de contenidos",
-        "summary": "Mejorar la gestión de colecciones, la recuperación y los flujos de trabajo de los editores."
+        "summary": "Mejorar la gestión de colecciones, la recuperación y los flujos de trabajo de los editores.",
+        "delivered": "Filtros, vistas guardadas, publicación en lote, historial con restauración, campos condicionales y vista previa."
       },
       "V2-05": {
         "title": "Texto enriquecido, medios y autoría",
-        "summary": "Dar soporte a la autoría editorial diaria con texto enriquecido portable y herramientas de medios útiles."
+        "summary": "Dar soporte a la autoría editorial diaria con texto enriquecido portable y herramientas de medios útiles.",
+        "delivered": "Un editor de texto enriquecido de verdad, con enlaces e imágenes, guardado en un formato portable y mostrado de forma segura."
       },
       "V2-06": {
         "title": "Modelado de contenido avanzado y localización",
@@ -540,7 +554,8 @@
         "summary": "Validar el producto con consumidores independientes y una migración y una versión certificadas."
       }
     },
-    "readFull": "Leer la hoja de ruta completa"
+    "readFull": "Leer la hoja de ruta completa",
+    "since": "En ForgeCMS {$versions}"
   },
   "demo": {
     "badge": "Demo en vivo",
@@ -705,7 +720,7 @@
   "seo": {
     "landing": {
       "title": "ForgeCMS — el CMS headless nativo de Angular",
-      "description": "ForgeCMS es el CMS headless nativo de Angular y code-first en TypeScript. Modela el contenido en código, usa la Local API y ofrece a los editores un panel de administración Angular reutilizable. Versión estable 1.0.0."
+      "description": "ForgeCMS es el CMS headless nativo de Angular y code-first en TypeScript. Modela el contenido en código, usa la Local API y ofrece a los editores un panel de administración Angular reutilizable. Código abierto y estable."
     },
     "demo": {
       "title": "Demo — ForgeCMS",

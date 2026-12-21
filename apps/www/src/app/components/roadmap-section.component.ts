@@ -12,9 +12,11 @@ import type { ElementRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VoltNativeButton } from '@voltui/components';
 import { LmnArrowRightIcon } from 'lumen-icons/arrow-right';
+import { LmnCheckIcon } from 'lumen-icons/check';
 import { LmnChevronLeftIcon } from 'lumen-icons/chevron-left';
 import { LmnChevronRightIcon } from 'lumen-icons/chevron-right';
 import { injectT } from '@etyma/angular';
+import { CURRENT_FORGE_VERSION } from '../forge-release';
 import { i18n } from '../i18n/i18n';
 import { SiteLocaleService } from '../i18n/site-locale.service';
 import { ROADMAP_CARDS, V2_MILESTONES } from '../roadmap-data';
@@ -36,6 +38,7 @@ const DAMPING = 17;
     RouterLink,
     VoltNativeButton,
     LmnArrowRightIcon,
+    LmnCheckIcon,
     LmnChevronLeftIcon,
     LmnChevronRightIcon
   ],
@@ -50,7 +53,7 @@ const DAMPING = 17;
             {{ t('roadmap.title') }}
           </h2>
           <p class="mt-5 max-w-[56ch] leading-7 text-muted-foreground">
-            {{ t('roadmap.lede') }}
+            {{ t('roadmap.lede', { version }) }}
           </p>
           <p class="mt-3 max-w-[56ch] text-sm leading-6 text-muted-foreground">
             {{ t('roadmap.note') }}
@@ -105,6 +108,15 @@ const DAMPING = 17;
               </div>
               <h3>{{ t(milestone.titleKey) }}</h3>
               <p>{{ t(milestone.summaryKey) }}</p>
+              @if (milestone.deliveredKey; as deliveredKey) {
+                <div class="forge-milestone-delivered">
+                  <p>
+                    <lmn-check [size]="14" />
+                    {{ t('roadmap.since', { versions: milestone.versions ?? '' }) }}
+                  </p>
+                  <p>{{ t(deliveredKey) }}</p>
+                </div>
+              }
             </li>
           }
         </ol>
@@ -125,6 +137,7 @@ export class RoadmapSectionComponent {
 
   protected readonly t = injectT(i18n);
   protected readonly site = inject(SiteLocaleService);
+  protected readonly version = CURRENT_FORGE_VERSION;
   protected readonly milestones = ROADMAP_CARDS;
   protected readonly nextMilestone = V2_MILESTONES.find((m) => m.status === 'Next');
   protected readonly atStart = signal(true);

@@ -10,6 +10,7 @@ test('accepts any progression that keeps product order', () => {
     ['Next', 'Planned', 'Planned'],
     ['Shipped', 'Next', 'Planned'],
     ['Shipped', 'In Progress', 'Next'],
+    ['Shipped', 'Available', 'In Progress', 'Next', 'Planned'],
     ['Shipped', 'Shipped', 'Planned']
   ]) {
     assert.deepEqual(statusOrderFailures(inventory(...statuses)), []);
@@ -20,4 +21,5 @@ test('refuses a milestone ahead of its predecessor and two Next milestones', () 
   assert.equal(statusOrderFailures(inventory('Next', 'Shipped')).length, 1);
   assert.equal(statusOrderFailures(inventory('Planned', 'Next')).length, 1);
   assert.equal(statusOrderFailures(inventory('Next', 'Next')).length, 1);
+  assert.equal(statusOrderFailures(inventory('Available', 'Shipped')).length, 1);
 });

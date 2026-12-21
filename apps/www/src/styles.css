@@ -463,15 +463,27 @@ html.dark:has(.forge-public) {
 .forge-skip-link:focus {
   top: 1rem;
 }
+/*
+ * The first screen. The stage is exactly the viewport minus the sticky header, so the base of the fire
+ * always sits on the fold, and the copy is centred in the space between the header and the flames.
+ * Everything inside scales with the viewport height as well as its width; `min-height` lets the stage
+ * grow (never clip) when the copy cannot fit. `--forge-fold-inset` is how much of the viewport's
+ * bottom the analytics choice covers while it is open.
+ */
 .forge-product-hero {
+  --hero-header: 73px;
+  --hero-gap: clamp(0.8rem, 3.1svh, 2.5rem);
+  --hero-fire: clamp(9rem, 38svh, 30rem);
+  --hero-clear: clamp(3.25rem, 19svh, 16rem);
   background: var(--background);
   color: var(--foreground);
-  padding: 40px 32px 48px;
-  scroll-margin-top: 90px;
+  padding: 0 32px 48px;
+  overflow-x: clip;
+  scroll-margin-top: var(--hero-header);
 }
 .forge-hero-intro {
   text-align: center;
-  max-width: 1100px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 .forge-product-hero .forge-release-badge {
@@ -486,29 +498,29 @@ html.dark:has(.forge-public) {
   padding: 7px 10px;
 }
 .forge-hero-intro h1 {
-  font-size: clamp(2.65rem, min(6.5vw, 10.5vh), 6.4rem);
+  font-size: clamp(2.5rem, min(8vw, 10.5svh), 7.25rem);
   letter-spacing: -0.065em;
   font-weight: 620;
   line-height: 1.04;
-  margin: 26px 0 24px;
+  margin: var(--hero-gap) 0;
   text-wrap: balance;
 }
 .forge-hero-mobile-break {
   display: none;
 }
 .forge-hero-intro > p {
-  max-width: 610px;
+  max-width: 34em;
   margin: 0 auto;
   color: var(--muted-foreground);
-  font-size: 18px;
-  line-height: 1.7;
+  font-size: clamp(1rem, 2.1svh, 1.375rem);
+  line-height: 1.65;
   text-wrap: pretty;
 }
 .forge-hero-actions {
   display: flex;
   justify-content: center;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: var(--hero-gap);
 }
 .forge-product-hero .forge-brand-button {
   background: var(--primary);
@@ -522,7 +534,7 @@ html.dark:has(.forge-public) {
   border-color: var(--forge-primary-hover);
 }
 .forge-product-hero .forge-dark-outline {
-  background: transparent;
+  background: var(--background);
   border-color: var(--border);
   color: var(--foreground);
   border-radius: 9px;
@@ -535,7 +547,9 @@ html.dark:has(.forge-public) {
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  min-height: calc(100svh - 73px - 40px - 24px);
+  justify-content: center;
+  min-height: calc(100svh - var(--hero-header));
+  padding: clamp(1rem, 3svh, 2.5rem) 0 var(--hero-clear);
 }
 .forge-hero-stage > :not(forge-cms-hero-ember) {
   position: relative;
@@ -546,9 +560,9 @@ html.dark:has(.forge-public) {
   z-index: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: min(100%, 1216px);
+  width: 100vw;
   bottom: 0;
-  height: min(46%, 380px);
+  height: calc(var(--hero-fire) + var(--forge-fold-inset, 0px));
   pointer-events: none;
   background:
     radial-gradient(
@@ -579,15 +593,19 @@ html.dark:has(.forge-public) {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 28px 0 0;
+  gap: 8px 14px;
+  margin: var(--hero-gap) 0 0;
   font-size: 12px;
   color: var(--muted-foreground);
 }
+/* Opaque, so a flame behind the words never makes them harder to read. */
 .forge-hero-platforms span {
   display: inline-flex;
   align-items: center;
   gap: 9px;
+  border-radius: 4px;
+  background: var(--background);
+  padding-inline: 5px;
 }
 .forge-hero-platforms span::before {
   content: '';
@@ -994,31 +1012,21 @@ html.dark:has(.forge-public) {
 }
 @media (max-width: 767px) {
   .forge-product-hero {
-    padding: 42px 20px 38px;
-  }
-  .forge-hero-intro {
-    margin-bottom: 0;
-  }
-  .forge-hero-intro > p {
-    font-size: 16px;
+    padding: 0 20px 38px;
   }
   .forge-hero-intro h1 {
-    margin-top: 24px;
+    font-size: clamp(1.9rem, min(10vw, 5.2svh), 3.75rem);
+  }
+  .forge-hero-intro > p {
+    font-size: clamp(0.95rem, 1.9svh, 1.125rem);
+    line-height: 1.55;
   }
   .forge-hero-mobile-break {
     display: initial;
   }
   .forge-hero-platforms {
     font-size: 10px;
-    gap: 8px 14px;
-    margin-bottom: 34px;
-  }
-  .forge-hero-stage {
-    min-height: 0;
-    padding-bottom: 150px;
-  }
-  .forge-hero-ember {
-    height: 200px;
+    gap: 8px 4px;
   }
   .forge-showcase-toolbar {
     flex-direction: column;
@@ -1153,6 +1161,38 @@ html.dark:has(.forge-public) {
   }
   .forge-hero-actions a {
     width: 100%;
+  }
+}
+@media (max-width: 767px) and (max-height: 740px) {
+  .forge-product-hero {
+    --hero-gap: 0.85rem;
+  }
+  .forge-hero-platforms {
+    display: none;
+  }
+  .forge-hero-intro > p {
+    line-height: 1.45;
+  }
+}
+@media (min-width: 560px) and (max-height: 600px) {
+  .forge-hero-mobile-break {
+    display: none;
+  }
+}
+/* Short screens (landscape phones, small windows): only the essentials share the first screen with the fire. */
+@media (max-height: 600px) {
+  .forge-product-hero .forge-release-badge,
+  .forge-hero-platforms {
+    display: none;
+  }
+  .forge-hero-intro h1 {
+    font-size: clamp(1.75rem, min(6.5vw, 10svh), 4rem);
+    margin-top: 0;
+  }
+  .forge-hero-intro > p {
+    max-width: 46em;
+    font-size: 0.9rem;
+    line-height: 1.45;
   }
 }
 
@@ -1703,7 +1743,8 @@ html.dark:has(.forge-public) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
   border-bottom: 1px solid var(--border);
   padding: 0.7rem 0;
 }
@@ -2677,6 +2718,29 @@ html.dark:has(.forge-public) {
   color: var(--muted-foreground);
   font-size: 0.85rem;
   line-height: 1.45;
+}
+/* What is already released, pinned to the foot of the card so the row of cards lines up. */
+.forge-milestone-delivered {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding-top: 0.85rem;
+}
+.forge-milestone-delivered > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--forge-ok);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+.forge-milestone:is([data-status='Shipped'], [data-status='Available']) .forge-milestone-version {
+  color: color-mix(in srgb, var(--forge-ok) 78%, var(--foreground));
+}
+.forge-milestone:is([data-status='Shipped'], [data-status='Available']) .forge-milestone-status {
+  background: color-mix(in srgb, var(--forge-ok) 14%, transparent);
+  color: var(--forge-ok);
 }
 .forge-milestone[data-status='Next'] {
   border-color: transparent;

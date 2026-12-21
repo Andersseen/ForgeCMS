@@ -3,9 +3,12 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
-  signal
+  signal,
+  viewChild
 } from '@angular/core';
+import type { ElementRef } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -25,6 +28,7 @@ import { RichMessageComponent } from './rich-message.component';
   template: `
     @if (showChoices()) {
       <aside
+        #choices
         class="forge-public forge-analytics-consent"
         aria-labelledby="analytics-consent-title"
         aria-describedby="analytics-consent-description"
@@ -62,8 +66,24 @@ export class AnalyticsConsentComponent {
     const path = this.currentUrl().split(/[?#]/, 1)[0] ?? '/';
     return shouldShowAnalyticsChoices(this.analytics.consent(), this.host, path);
   });
+  private readonly choices = viewChild<ElementRef<HTMLElement>>('choices');
 
   constructor() {
+    // Publishes how much of the viewport's bottom the open choice covers, so the landing hero can keep
+    // its fire above it (`--forge-fold-inset` in styles.css). Its height depends on width and language.
+    effect((onCleanup) => {
+      const bar = this.choices()?.nativeElement;
+      if (!bar || typeof ResizeObserver === 'undefined') return;
+      const root = this.document.documentElement;
+      const observer = new ResizeObserver(() =>
+        root.style.setProperty('--forge-fold-inset', `${bar.offsetHeight}px`)
+      );
+      observer.observe(bar);
+      onCleanup(() => {
+        observer.disconnect();
+        root.style.removeProperty('--forge-fold-inset');
+      });
+    });
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),

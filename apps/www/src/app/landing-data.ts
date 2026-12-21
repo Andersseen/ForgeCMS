@@ -3,7 +3,7 @@ import type { SiteMessageKey } from './i18n/i18n';
 
 /**
  * What already works, grouped by what it gives you. Nothing here is planned work; every item is
- * implemented in released 1.0 (docs/STATE.md). Localization is deliberately worded as exactly
+ * implemented in the current release (docs/STATE.md). Localization is deliberately worded as exactly
  * what exists: top-level `text` / `textarea` fields. The words are catalog keys (spec 101).
  */
 export interface CapabilityGroup {
@@ -22,7 +22,9 @@ export const capabilityGroups: readonly CapabilityGroup[] = [
       'capabilities.content.items.2',
       'capabilities.content.items.3',
       'capabilities.content.items.4',
-      'capabilities.content.items.5'
+      'capabilities.content.items.5',
+      'capabilities.content.items.6',
+      'capabilities.content.items.7'
     ]
   },
   {
@@ -34,7 +36,9 @@ export const capabilityGroups: readonly CapabilityGroup[] = [
       'capabilities.backend.items.2',
       'capabilities.backend.items.3',
       'capabilities.backend.items.4',
-      'capabilities.backend.items.5'
+      'capabilities.backend.items.5',
+      'capabilities.backend.items.6',
+      'capabilities.backend.items.7'
     ]
   },
   {
@@ -45,7 +49,10 @@ export const capabilityGroups: readonly CapabilityGroup[] = [
       'capabilities.angular.items.1',
       'capabilities.angular.items.2',
       'capabilities.angular.items.3',
-      'capabilities.angular.items.4'
+      'capabilities.angular.items.4',
+      'capabilities.angular.items.5',
+      'capabilities.angular.items.6',
+      'capabilities.angular.items.7'
     ]
   },
   {

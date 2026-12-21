@@ -25,11 +25,12 @@ Change a product commitment only through a reviewed documentation change that ex
 ## Status meanings
 
 - **Shipped** — released and supported by evidence. The 1.0 baseline is shipped.
+- **Available** — the milestone's main capabilities are in a published release and usable today, but some acceptance items or evidence remain open; [MILESTONES.md](MILESTONES.md) lists both, and `releases` in the inventory names the versions.
 - **In Progress** — implementation has started on an approved, active spec and the status is backed by branch evidence.
 - **Next** — the next bounded product checkpoint; no claim that implementation has started.
 - **Planned** — accepted direction with no active implementation commitment.
 
-Status is not a percentage. Move a milestone to In Progress only with an approved feature spec and active implementation. Mark it Shipped only after its acceptance criteria and required evidence pass. V2-01's work was published in 1.1.0; it stays Next only until the public site has a translated `Shipped` label (see [MILESTONES.md](MILESTONES.md)). V2-02 through V2-10 are Planned.
+Status is not a percentage. Move a milestone to In Progress only with an approved feature spec and active implementation. Mark it Shipped only after its acceptance criteria and required evidence pass. V2-01 is Shipped (1.1.0), V2-02 through V2-05 are Available, V2-06 is Next and V2-07 through V2-10 are Planned.
 
 ## Definition of done
 
