@@ -1,6 +1,6 @@
 # 119 — Rich-text and media authoring (1.11)
 
-- **Status:** in-progress
+- **Status:** implemented (unmerged and unpublished; awaiting the maintainer's review and release decision)
 - **Author:** agent draft (implementation instructed by the maintainer's 1.11 brief, which counts as approval)
 - **Date:** 2026-12-20
 - **Branch:** feat/forge-1-11-richtext-media-authoring
@@ -179,4 +179,30 @@ None blocking. Image variants and media reference integrity are follow-ups (see 
 
 ## Outcome
 
-_(filled at close-out)_
+Implemented on `feat/forge-1-11-richtext-media-authoring`; nothing merged or published. Acceptance criteria 1–6 hold
+(criterion 1 through `RICHTEXT_FIXTURES` in `@forge-cms/testing/contracts`).
+
+**Verified locally** (Linux arm64, Node 22.24, pnpm 10.11): format, lint, typecheck, unit/rendered tests, `check:api`
+(additions only), `docs:verify`, `audit:published`, `test:cloudflare`, `test:libsql`, `test:s3`, `test:upgrade`,
+`test:coverage` (every class floor met, none lowered), `test:performance` (71 metrics), `test:stability --profile ci`,
+`e2e:tiny-project` (also on Firefox), `e2e:www`, `e2e:www:prod`, `e2e:demo`, `e2e:demo:public`, and
+`release:certify` — **CERTIFIED** on commit `5695cad` (consumers, agent, release, compat, ssr, analog3, admin-22, s3,
+upgrade). A disposable clone of the Estética PM consumer (`43c4a34`, never modified upstream) typechecks, passes its 18
+unit tests and builds with its locked 1.3.0 and with the packed candidate.
+
+**Found and fixed while verifying:** a toolbar `aria-controls` pointing at a not-yet-mounted element (axe); toolbar
+glyphs squeezed to 6 px in a styled host (screenshots); the packed-consumer journey still drove the old block editor;
+angular's copy of the module was compared but never executed (coverage); the coverage harness left fixtures empty for
+Angular-plugin packages; a repository path in a shipped comment (`release:certify`); the editor pulled into the list
+route chunk (bundle).
+
+**Performance:** initial admin JS +9 B against `main`, list route chunk smaller, editor (30.8 KB) and engine (231.7 KB)
+lazy and separately gated; the admin total-JS budgets were re-baselined with this evidence (spec 089 procedure). The
+`apps/www` production build peaks 3.5 % higher than on `main` and exceeds V8's default 2,240 MB heap on a 9.9 GB host;
+it builds with `--max-old-space-size=4096` (recorded, not hidden; the build script is unchanged).
+
+**Not verified:** WebKit (cannot start on the Linux host used), a human screen-reader pass, the Estética PM consumer's
+own browser e2e, and the earlier certification gaps for the 1.8 Media/API-key/Settings pages and 1.9 list/history browser
+journeys (out of this spec's reach; V2-03 and V2-04 stay Planned). V2-05 stays **Planned** with partial delivery recorded
+in the roadmap. Follow-ups: image variants, asset metadata beyond alt text, media search in the editor, reference
+integrity for deleted uploads, direct uploads.

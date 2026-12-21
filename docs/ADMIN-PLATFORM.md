@@ -238,5 +238,4 @@ escaped text, refused links as plain text, images as labelled placeholders.
 `RICHTEXT_FIXTURES` document round-trips byte-for-byte through create, the Local API, REST, preview, update and
 version restore on InMemory and libSQL, and on local D1 with R2 in workerd; image references survive an S3 (Garage)
 restart in `apps/tiny-project`; a keyboard journey in `apps/tiny-project` (headings, marks, lists, a link, an image with alt
-text, save, reload) passes on Chromium and Firefox with axe (WCAG 2 A/AA) and a no-overflow check at 390/768/1440/1920 in
-light and dark. **Not verified:** WebKit (the browser cannot start on the Linux host used), a human screen-reader pass.
+text, save, reload) passes on Chromium and Firefox with axe (WCAG 2 A/AA) on two editor states (link panel with an error, editor with content; default viewport, light), a no-overflow check at 390/768/1440/1920, and screenshots at those widths in light and dark. **Not verified:** WebKit (the browser cannot start on the Linux host used), a human screen-reader pass.
