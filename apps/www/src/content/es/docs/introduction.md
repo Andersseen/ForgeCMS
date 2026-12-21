@@ -68,14 +68,13 @@ contenido.
   para el almacenamiento; todos sujetos a un conjunto común de pruebas de contrato.
 - **Un cliente Angular y un panel de administración**: `CmsApiService` más recursos basados en
   signals, una sesión con cookies y un guard de ruta, y un panel que montas bajo tus propias rutas
-  (contenido, usuarios, inicio de sesión).
+  (contenido, medios, usuarios, ajustes, inicio de sesión).
 
 ## Qué es experimental
 
 Sé honesto contigo mismo sobre esta lista antes de adoptarlo para algo importante:
 
-- **1.0 estable.** La familia fija de doce paquetes está publicada en `1.0.0`. La versión aceptada
-  `1.0.0-rc.2` sigue formando parte del historial de versiones. Instala los paquetes estables con
+- **1.x estable.** Los doce paquetes son estables desde `1.0.0` y siempre comparten versión. Instala los paquetes estables con
   versiones coincidentes; el Agent Kit experimental y Cloudflare Analytics quedan fuera de la promesa
   de compatibilidad 1.x. Consulta
   [Support and compatibility](https://github.com/Andersseen/ForgeCMS/blob/main/docs/SUPPORT.md) (en
@@ -95,7 +94,8 @@ Sé honesto contigo mismo sobre esta lista antes de adoptarlo para algo importan
 - **El almacenamiento duradero es R2 o S3.** `@forge-cms/s3` cubre los servicios compatibles con S3
   (Garage está certificado en CI; AWS S3, B2 y Wasabi son configurables, no certificados). El
   almacenamiento en memoria es solo para desarrollo.
-- **No hay adaptador de correo electrónico, sistema de plugins ni CLI.**
+- **No hay proveedor de correo incluido, sistema de plugins ni CLI.** Los códigos de inicio de sesión usan
+  el transporte de correo que tú aportes.
 
 ## Cómo encajan las piezas
 
@@ -111,9 +111,8 @@ panorama completo.
 
 ## Adónde ir después
 
-- [Hoja de ruta de ForgeCMS 2.0](/docs/roadmap) (en inglés): la dirección del producto más allá de la
-  base 1.0 ya publicada.
-
+- [What's new since 1.0](/docs/whats-new) (en inglés): las funciones añadidas en cada versión.
+- [Hoja de ruta de ForgeCMS](/docs/roadmap) (en inglés): lo que ya está disponible y lo que viene después.
 - [Server quickstart](/docs/server-quickstart) y [Angular/Analog quickstart](/docs/angular-quickstart)
   (en inglés): los dos caminos de inicio verificados.
 - [Guía para un proyecto pequeño](/es/docs/small-project-guide): usuarios, autenticación con cookies,

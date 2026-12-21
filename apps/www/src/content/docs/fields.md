@@ -106,8 +106,8 @@ const body: RichTextContent = [
 ];
 ```
 
-The admin ships a block-level editor (`ForgeRichTextEditorComponent`) with a JSON fallback — not a
-full WYSIWYG.
+The admin edits it with a real editor, and `<forge-rich-text>` renders it in Angular. Add
+`media: { collection: 'media' }` to allow images. See [Rich text](/docs/rich-text).
 
 ### `relation`
 
@@ -214,6 +214,11 @@ for (const block of page.layout as BlockValue[]) {
 
 Nesting is arbitrary — a `group` inside an `array` inside a `blocks` row validates, and the admin's
 `ForgeFieldControlComponent` recurses into itself to render it.
+
+## Showing a field conditionally
+
+Any field accepts `admin.visibleWhen`, which shows it in the admin only when a sibling field matches. It changes the form,
+not permissions or validation. See [Conditional fields](/docs/editorial-workspace#conditional-fields).
 
 ## Validation
 

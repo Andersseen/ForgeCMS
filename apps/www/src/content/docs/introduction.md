@@ -60,14 +60,13 @@ hop between your Analog route and your content.
 - **Adapters** — in-memory, LibSQL/Turso and Cloudflare D1 for the database; in-memory and R2 for
   storage; all held to a shared contract test suite.
 - **An Angular client and admin UI** — `CmsApiService` plus signal-based resources, a cookie session
-  and route guard, and an admin you mount under your own routes (content, users, sign-in).
+  and route guard, and an admin you mount under your own routes (content, media, users, settings, sign-in).
 
 ## What is experimental
 
 Be honest with yourself about this list before adopting it for something that matters:
 
-- **Stable 1.0.** The twelve-package fixed family is published at `1.0.0`. The accepted `1.0.0-rc.2`
-  remains part of release history. Install stable packages at matching versions; the experimental Agent Kit
+- **Stable 1.x.** The twelve packages have been stable since `1.0.0` and always share one version. Install stable packages at matching versions; the experimental Agent Kit
   and Cloudflare Analytics remain outside the 1.x compatibility promise. See
   [Support and compatibility](https://github.com/Andersseen/ForgeCMS/blob/main/docs/SUPPORT.md).
 - **Schema upgrades are explicit.** Schema sync applies safe additive changes and refuses drift that
@@ -82,7 +81,7 @@ Be honest with yourself about this list before adopting it for something that ma
   `credentials: 'omit'` client (see [SSR](/docs/ssr)); server routes can still call the Local API directly.
 - **Durable storage is R2 or S3.** `@forge-cms/s3` covers S3-compatible services (Garage is CI-certified; AWS S3,
   B2 and Wasabi are configurable, not certified). In-memory storage is development-only.
-- **No email adapter, plugin system, or CLI.**
+- **No bundled email provider, plugin system, or CLI.** Sign-in codes use an email transport you provide.
 
 ## How the pieces fit
 
@@ -97,8 +96,8 @@ packages talk to the outside world. Read [Core concepts](/docs/concepts) for the
 
 ## Where to go next
 
-- [ForgeCMS 2.0 roadmap](/docs/roadmap) — the product direction beyond the shipped 1.0 foundation.
-
+- [What's new since 1.0](/docs/whats-new) — the features added in each release.
+- [ForgeCMS roadmap](/docs/roadmap) — what is already available and what comes next.
 - [Server quickstart](/docs/server-quickstart) and [Angular/Analog quickstart](/docs/angular-quickstart) — the two verified starting paths.
 - [Small project guide](/docs/small-project-guide) — users, cookie auth, posts, and a working admin.
 - [Quickstart](/docs/quickstart) — the bare Local API path with in-memory adapters.

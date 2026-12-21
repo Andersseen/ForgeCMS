@@ -322,9 +322,10 @@ the 24-hour token lifetime; logout sends the same attributes with `Max-Age=0`. O
 supported.
 
 **Password hashing.** PBKDF2-HMAC-SHA256, 100,000 iterations, 16-byte salt — about 7 ms of CPU per
-verification (measured in Node 22). That is below OWASP's current 600,000 recommendation; it is kept for 1.0 because every
-login pays it in CPU time (Workers' Free plan allows 10 ms of CPU per request), and raising it needs a
-versioned hash format with rehash-on-login, which is planned after 1.0. Throttling is what bounds
+verification (measured in Node 22). That is below OWASP's current 600,000 recommendation; it is the default because every
+login pays it in CPU time (Workers' Free plan allows 10 ms of CPU per request). Since 1.1 you can raise it with
+`passwordHashing`, and older hashes are upgraded at the next login: see
+[Password hashing cost per profile](/docs/deployment#password-hashing-cost-per-profile). Throttling is what bounds
 guessing.
 
 ## Sign in with a one-time code (opt-in)

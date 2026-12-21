@@ -1,6 +1,6 @@
 ---
 title: Admin UI
-description: The admin components you import, how to configure the sidebar, and what is still app-local.
+description: The admin components you import, how to configure the sidebar, and the optional pages you can mount.
 group: Client & deploy
 order: 2
 ---
@@ -127,8 +127,8 @@ const adminConfig: ForgeAdminConfig = {
 | `logo`, `features` | —                   | **Deprecated, no effect.** Kept for compatibility; removed after 1.0.          |
 
 The default nav lists only what the package itself mounts: **Collections** and an admin-only **Users**.
-A dashboard, media library, API or settings page is yours — add it to `nav` (the `dashboard`, `media`,
-`api`, `settings` and `analytics` icons are drawn by the package). `adminOnly: true` hides an item from
+[Optional pages](#optional-admin-pages) add their own link when you mount them. For a page of your own, add it to `nav`
+(the `dashboard`, `media`, `api`, `settings` and `analytics` icons are drawn by the package). `adminOnly: true` hides an item from
 non-admins.
 
 ## Document list
@@ -151,7 +151,8 @@ non-admins.
 
 Schema-driven: it renders columns from the collection metadata, with per-kind cells (dates, booleans,
 relations, uploads as thumbnails, richtext as plain text), sorting, pagination, and — on a
-`drafts: true` collection — a status column with publish-in-place.
+`drafts: true` collection — a status column with publish-in-place. Filters, saved views, bulk
+actions and history are in [Editorial workspace](/docs/editorial-workspace).
 
 ## Schema-driven form
 
@@ -172,7 +173,7 @@ Values flow strictly upward: a nested control emits, the owning branch merges in
 re-emits, so the form value stays immutable.
 
 Widgets: `ForgeRelationPickerComponent` (server-side search), `ForgeUploadPickerComponent` (preview,
-upload, library), `ForgeRichTextEditorComponent` (block editor with a JSON fallback).
+upload, library), `ForgeRichTextEditorComponent` ([rich text](/docs/rich-text) with links and images).
 
 `fieldErrors` takes `{ fieldName: message }` — map it from an `ApiValidationError`'s `details` to
 show server-side validation inline.
@@ -206,15 +207,49 @@ import {
 `documentLabel(doc)` picks a human label from a document (title, name, filename, …) — useful in
 relation pickers and breadcrumbs.
 
-## What is still app-local
+## Optional admin pages
 
-Dashboards and the media, API and settings **pages** are not in the package — `apps/www` and
-`apps/demo-aesthetics` have their own to copy as a starting point. The reusable **users workspace**
-(`ForgeUsersWorkspaceComponent`) _is_ in the package and needs only the auth-API routes. Forge Analytics
-(`forgeAdminAnalyticsRoutes()`) is public but **experimental** and outside the 1.0 stability guarantee.
+Each page is a lazy route you add next to the content routes. A page you do not mount costs nothing, and the default
+navigation shows only the ones mounted directly under the layout.
 
-Still missing in the package: a WYSIWYG richtext editor, saved filters, bulk actions, configurable
-columns, conditional fields and live preview.
+```ts
+import {
+  forgeAdminApiKeyRoutes,
+  forgeAdminContentRoutes,
+  forgeAdminDashboardRoutes,
+  forgeAdminMediaRoutes,
+  forgeAdminSettingsRoutes
+} from '@forge-cms/admin';
+
+children: [
+  ...forgeAdminContentRoutes(),
+  ...forgeAdminDashboardRoutes(),
+  ...forgeAdminMediaRoutes({ collections: ['media'] }),
+  ...forgeAdminApiKeyRoutes(),
+  ...forgeAdminSettingsRoutes({ global: 'site-settings' })
+];
+```
+
+| Page      | Since | What it needs                                                                                                                                     |
+| --------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard | 1.7   | Nothing else. It shows document counts for what the signed-in user can read.                                                                      |
+| Media     | 1.8   | A collection with `upload: true` and a storage adapter. See [Uploads](/docs/uploads).                                                             |
+| API keys  | 1.8   | `routes.apiKeys` in `createForgeRouter`, and an administrator. The key is shown once, when it is created. See [Machine auth](/docs/machine-auth). |
+| Settings  | 1.8   | A global that holds your settings. Keep secrets in server configuration, never in a global.                                                       |
+
+The [admin platform guide](https://github.com/Andersseen/ForgeCMS/blob/main/docs/ADMIN-PLATFORM.md) has the server options
+of each page. Forge Analytics (`forgeAdminAnalyticsRoutes()`) is public but **experimental** and outside the 1.x stability
+guarantee.
+
+## Language
+
+The admin is in English by default. Set `locale: 'es'` in `ForgeAdminConfig` and in `forgeAdminAuthRoutes()` for Spanish,
+or pass `messages` to change individual texts.
+
+## What is not included
+
+Shared saved views, bulk delete, scheduled publishing and approval workflows are not in the package yet. The
+[roadmap](/docs/roadmap) shows what comes next.
 
 ## Building against it
 
