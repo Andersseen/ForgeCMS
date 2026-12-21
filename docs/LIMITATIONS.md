@@ -51,3 +51,15 @@ See [MATRICES.md](MATRICES.md) for the per-capability status and [SUPPORT.md](SU
   document from one the user may not read.
 - Preview needs update (existing) or create (new) access, shows ForgeCMS data rather than a rendered website, is
   requested only on Open/Refresh (no live typing updates), and the built-in view is a plain field list.
+
+## Rich text and media authoring (1.11 candidate)
+
+- The editor writes the `forge-richtext-1` profile only: no tables, colours, fonts, alignment, embeds, code blocks or
+  heading 1. Other node types stay as protected blocks (kept and written back unchanged) and can be edited only as JSON;
+  they cannot be copied and pasted as rich content.
+- Image references are not integrity-checked: deleting the upload leaves the reference, which the admin shows as
+  unavailable and the renderer leaves to the host's `resolveImage`. There are no image variants, crops or captions, and
+  the library panel shows the first 24 images with no search.
+- Pasted or dropped files are ignored; images are added through the image panel only.
+- The editor is not localised per locale (`richtext` cannot be `localized`, as before).
+- No human screen-reader test has been run; keyboard and axe checks are automated only.

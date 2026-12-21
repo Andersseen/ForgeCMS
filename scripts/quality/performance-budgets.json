@@ -1,5 +1,5 @@
 {
-  "$comment": "Frozen regression budgets (spec 089). Every number below was MEASURED first (3 runs on the baseline environment), then given headroom \u2014 never the other way round. 'hard' metrics fail 'pnpm test:performance'; 'report' metrics are recorded and printed only. Change a budget only in a PR that explains the evidence, edits docs/specs/089 and \u2014 for bundle/DOM numbers \u2014 names the dependency or template change behind it. 'ciObserved' is the value from the first CI run on a GitHub-hosted runner (provenance only; budgets are not derived from it except the labelled release-blocker ceilings).",
+  "$comment": "Frozen regression budgets (spec 089). Every number below was MEASURED first (3 runs on the baseline environment), then given headroom — never the other way round. 'hard' metrics fail 'pnpm test:performance'; 'report' metrics are recorded and printed only. Change a budget only in a PR that explains the evidence, edits docs/specs/089 and — for bundle/DOM numbers — names the dependency or template change behind it. 'ciObserved' is the value from the first CI run on a GitHub-hosted runner (provenance only; budgets are not derived from it except the labelled release-blocker ceilings).",
   "fixtureVersion": "r02-1",
   "baselineEnvironment": {
     "node": "v22.23.1",
@@ -317,7 +317,7 @@
       "budget": 1024,
       "review": 700,
       "gate": "hard",
-      "rationale": "Process RSS after the workload (baseline ~395 MB, dominated by the native libSQL driver and allocator behaviour: RSS moves up AND down between identical runs and with the raw adapter alone \u2014 spec 089). Only a 1 GB ceiling is gated; 700 MB is a review signal. Never use RSS deltas as a trend.",
+      "rationale": "Process RSS after the workload (baseline ~395 MB, dominated by the native libSQL driver and allocator behaviour: RSS moves up AND down between identical runs and with the raw adapter alone — spec 089). Only a 1 GB ceiling is gated; 700 MB is a review signal. Never use RSS deltas as a trend.",
       "sensitivity": "high (allocator, OS, driver)",
       "ciObserved": 401.6
     },
@@ -329,7 +329,7 @@
       "budget": 253000,
       "gate": "hard",
       "rationale": "All JavaScript of the packed SDK-only Analog consumer's production browser build (@forge-cms/angular + Angular). Budget = baseline +5% rounded up to the next 1,000 B.",
-      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)",
       "ciObserved": 240676
     },
     {
@@ -340,29 +340,29 @@
       "budget": 77000,
       "gate": "hard",
       "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B.",
-      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)",
       "ciObserved": 73036
     },
     {
       "id": "bundle.admin.total-js.bytes",
       "path": ["bundle", "consumers", "admin", "totalJs", "bytes"],
       "unit": "bytes",
-      "baseline": 929709,
-      "budget": 977000,
+      "baseline": 1231681,
+      "budget": 1294000,
       "gate": "hard",
-      "rationale": "All JavaScript of the packed tiny-project consumer (reusable admin) production browser build. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-19 (spec 117, was 851,339 B; CI run 50512765404 measured 929,709 B, +9.2%): the editorial workspace (filters, saved views, column chooser, bulk publish, history/compare/restore) and its en/es messages are a deliberate feature in the lazily loaded list route; the initial load is unchanged and still inside its budget; budget = new baseline +5% rounded up to the next 1,000 B.",
-      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
+      "rationale": "All JavaScript of the packed tiny-project consumer (reusable admin) production browser build. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-19 (spec 117, was 851,339 B; CI run 50512765404 measured 929,709 B, +9.2%): the editorial workspace (filters, saved views, column chooser, bulk publish, history/compare/restore) and its en/es messages are a deliberate feature in the lazily loaded list route; the initial load is unchanged and still inside its budget; budget = new baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-20 (spec 119, was 929,709 B; measured 1,231,681 B on the branch with the same lockfile, Node 22.24 linux arm64; main 3a85b1e measured 952,203 B with the same script): the rich-text editor (its component and the ProseMirror engine, ~262 KB raw / ~82 KB gzip) is a deliberate feature shipped as two lazily loaded chunks, each now hard-gated on its own below; the initial load (+9 B) and the list route chunk (smaller than main) did not grow; budget = new baseline +5% rounded up to the next 1,000 B.",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)",
       "ciObserved": 929709
     },
     {
       "id": "bundle.admin.total-js.gzip",
       "path": ["bundle", "consumers", "admin", "totalJs", "gzip"],
       "unit": "bytes",
-      "baseline": 256574,
-      "budget": 270000,
+      "baseline": 352625,
+      "budget": 371000,
       "gate": "hard",
-      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-19 (spec 117, was 235,505 B; CI run 50512765404 measured 256,574 B, +8.9%): the editorial workspace (filters, saved views, column chooser, bulk publish, history/compare/restore) and its en/es messages are a deliberate feature in the lazily loaded list route; the initial load is unchanged and still inside its budget; budget = new baseline +5% rounded up to the next 1,000 B.",
-      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
+      "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-19 (spec 117, was 235,505 B; CI run 50512765404 measured 256,574 B, +8.9%): the editorial workspace (filters, saved views, column chooser, bulk publish, history/compare/restore) and its en/es messages are a deliberate feature in the lazily loaded list route; the initial load is unchanged and still inside its budget; budget = new baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-20 (spec 119, was 256,574 B; measured 352,625 B on the branch with the same lockfile, Node 22.24 linux arm64; main 3a85b1e measured 265,292 B with the same script): the rich-text editor (its component and the ProseMirror engine, ~262 KB raw / ~82 KB gzip) is a deliberate feature shipped as two lazily loaded chunks, each now hard-gated on its own below; the initial load (+9 B) and the list route chunk (smaller than main) did not grow; budget = new baseline +5% rounded up to the next 1,000 B.",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)",
       "ciObserved": 256574
     },
     {
@@ -373,7 +373,7 @@
       "budget": 641000,
       "gate": "hard",
       "rationale": "JavaScript the admin consumer's entry HTML loads eagerly (script + modulepreload). Budget = baseline +5% rounded up to the next 1,000 B.",
-      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)",
       "ciObserved": 610445
     },
     {
@@ -384,7 +384,7 @@
       "budget": 641000,
       "gate": "hard",
       "rationale": "Largest eagerly loaded chunk. Budget = baseline +5% rounded up to the next 1,000 B.",
-      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)",
       "ciObserved": 610445
     },
     {
@@ -394,8 +394,8 @@
       "baseline": 297838,
       "budget": 313000,
       "gate": "hard",
-      "rationale": "The lazily loaded chunk holding the admin content list (found by its 'Filter by status' label) \u2014 the admin's own route cost, not in the initial load. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 181,154 B): the sign-in-with-a-code flow and its en/es messages live in this chunk. Re-frozen in spec 113 (was 196,807 B): the typed en/es admin message catalog, keyboard row reordering and compact rows ship in this chunk (CI run 50036943036 measured 206,546 B). Re-baselined 2026-12-19 (spec 117, was 221,097 B; CI run 50512765404 measured 297,838 B, +34.7%): the editorial workspace (filters, saved views, column chooser, bulk publish, history/compare/restore) and its en/es messages are a deliberate feature in the lazily loaded list route; the initial load is unchanged and still inside its budget; budget = new baseline +5% rounded up to the next 1,000 B.",
-      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
+      "rationale": "The lazily loaded chunk holding the admin content list (found by its 'Filter by status' label) — the admin's own route cost, not in the initial load. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 181,154 B): the sign-in-with-a-code flow and its en/es messages live in this chunk. Re-frozen in spec 113 (was 196,807 B): the typed en/es admin message catalog, keyboard row reordering and compact rows ship in this chunk (CI run 50036943036 measured 206,546 B). Re-baselined 2026-12-19 (spec 117, was 221,097 B; CI run 50512765404 measured 297,838 B, +34.7%): the editorial workspace (filters, saved views, column chooser, bulk publish, history/compare/restore) and its en/es messages are a deliberate feature in the lazily loaded list route; the initial load is unchanged and still inside its budget; budget = new baseline +5% rounded up to the next 1,000 B.",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)",
       "ciObserved": 297838
     },
     {
@@ -406,8 +406,48 @@
       "budget": 75000,
       "gate": "hard",
       "rationale": "Same, gzip level 9. Budget = baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-17 (spec 114): the complete English and Spanish admin catalogue (~+6% of admin JS) is a deliberate feature, not bloat; budget = new baseline +5% rounded up to the next 1,000 B. Re-baselined 2026-12-18 (spec 116, was 50,230 B; CI run 50351621801 measured 53,622 B, +6.7%): the admin platform screens (media library, API keys, settings) and platform navigation share code with this chunk; budget = new baseline +5% rounded up to the next 1,000 B. Re-frozen in spec 112 (was 39,431 B). Re-frozen in spec 113 (was 43,610 B; CI run 50036943036 measured 46,389 B, +6.4%: the en/es catalog and reorder controls). Re-baselined 2026-12-19 (spec 117, was 53,622 B; CI run 50512765404 measured 71,013 B, +32.4%): the editorial workspace (filters, saved views, column chooser, bulk publish, history/compare/restore) and its en/es messages are a deliberate feature in the lazily loaded list route; the initial load is unchanged and still inside its budget; budget = new baseline +5% rounded up to the next 1,000 B.",
-      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it \u2014 update the budget in that PR)",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)",
       "ciObserved": 71013
+    },
+    {
+      "id": "bundle.admin.richtext-editor.bytes",
+      "path": ["bundle", "consumers", "admin", "markerChunks", "richtextEditor", "bytes"],
+      "unit": "bytes",
+      "baseline": 30760,
+      "budget": 33000,
+      "gate": "hard",
+      "rationale": "The lazily loaded rich-text editor component chunk (toolbar, link and image panels, inline toolbar glyphs) (raw bytes). Introduced 2026-12-20 (spec 119), measured on the branch (Node 22.24 linux arm64, same lockfile). Found by a string only that chunk ships; it must stay out of the initial load (initial-js would catch it). Budget = baseline +5% rounded up to the next 1,000 B.",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)"
+    },
+    {
+      "id": "bundle.admin.richtext-editor.gzip",
+      "path": ["bundle", "consumers", "admin", "markerChunks", "richtextEditor", "gzip"],
+      "unit": "bytes",
+      "baseline": 9564,
+      "budget": 11000,
+      "gate": "hard",
+      "rationale": "Same (gzip level 9). Introduced 2026-12-20 (spec 119), measured on the branch (Node 22.24 linux arm64, same lockfile). Found by a string only that chunk ships; it must stay out of the initial load (initial-js would catch it). Budget = baseline +5% rounded up to the next 1,000 B.",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)"
+    },
+    {
+      "id": "bundle.admin.richtext-engine.bytes",
+      "path": ["bundle", "consumers", "admin", "markerChunks", "richtextEngine", "bytes"],
+      "unit": "bytes",
+      "baseline": 231707,
+      "budget": 244000,
+      "gate": "hard",
+      "rationale": "The lazily loaded ProseMirror engine chunk (prosemirror-model/state/view/transform/commands/history/keymap/schema-list plus the ForgeCMS schema and serializer), imported only when an editor mounts (raw bytes). Introduced 2026-12-20 (spec 119), measured on the branch (Node 22.24 linux arm64, same lockfile). Found by a string only that chunk ships; it must stay out of the initial load (initial-js would catch it). Budget = baseline +5% rounded up to the next 1,000 B.",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)"
+    },
+    {
+      "id": "bundle.admin.richtext-engine.gzip",
+      "path": ["bundle", "consumers", "admin", "markerChunks", "richtextEngine", "gzip"],
+      "unit": "bytes",
+      "baseline": 72631,
+      "budget": 77000,
+      "gate": "hard",
+      "rationale": "Same (gzip level 9). Introduced 2026-12-20 (spec 119), measured on the branch (Node 22.24 linux arm64, same lockfile). Found by a string only that chunk ships; it must stay out of the initial load (initial-js would catch it). Budget = baseline +5% rounded up to the next 1,000 B.",
+      "sensitivity": "low (same lockfile and toolchain give the same output; a dependency or toolchain bump legitimately moves it — update the budget in that PR)"
     },
     {
       "id": "latency.query.first_page.p50",

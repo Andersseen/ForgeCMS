@@ -234,6 +234,20 @@ export function stubLayout(): void {
   };
 }
 
+/** jsdom has no layout for ranges; ProseMirror's scrollIntoView/coordsAtPos need these (spec 119). */
+export function stubRangeLayout(): void {
+  const rect = { x: 0, y: 0, top: 0, left: 0, right: 10, bottom: 10, width: 10, height: 10 };
+  Range.prototype.getClientRects = function getClientRects() {
+    return [rect] as unknown as DOMRectList;
+  };
+  Range.prototype.getBoundingClientRect = function getBoundingClientRect() {
+    return rect as DOMRect;
+  };
+  if (!('elementFromPoint' in document)) {
+    (document as unknown as { elementFromPoint: () => null }).elementFromPoint = () => null;
+  }
+}
+
 /** The element that currently has focus. */
 export function active(): Element | null {
   return document.activeElement;

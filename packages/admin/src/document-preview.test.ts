@@ -10,7 +10,8 @@ import { TestBed } from '@angular/core/testing';
 import { convertToParamMap } from '@angular/router';
 import type { CollectionMeta } from '@forge-cms/angular';
 import { ForgeDocumentEditorComponent } from './document-editor.component.js';
-import { FORGE_ADMIN_PREVIEW, previewRows } from './document-preview.js';
+import { FORGE_ADMIN_PREVIEW } from './document-preview.js';
+import { previewRows } from './document-preview-rows.js';
 import * as h from './reliability.test-helpers.js';
 
 const ARTICLES: CollectionMeta = {
@@ -155,6 +156,48 @@ describe('editor preview', () => {
     expect(h.text(f)).toContain('<b>bold</b>');
   });
 
+  it('renders a rich-text document with the safe renderer (spec 119)', async () => {
+    const f = await open({ preview: {} });
+    await click(button(f, 'data-forge-preview-open'));
+    previews()[0]?.resolve({
+      data: {
+        title: 'T',
+        body: [
+          { type: 'heading', level: 3, children: [{ type: 'text', text: 'Unsaved heading' }] },
+          {
+            type: 'paragraph',
+            children: [
+              { type: 'text', text: '<script>x()</script>', bold: true },
+              {
+                type: 'link',
+                href: 'javascript:alert(1)',
+                children: [{ type: 'text', text: 'bad' }]
+              },
+              { type: 'link', href: 'https://ok.example', children: [{ type: 'text', text: 'ok' }] }
+            ]
+          },
+          { type: 'image', collection: 'media', id: 'i1', alt: 'A room' },
+          { type: 'callout', children: [{ type: 'text', text: 'custom' }] }
+        ]
+      }
+    });
+    await h.settle();
+    const root = f.nativeElement as HTMLElement;
+    const rendered = root.querySelector('[data-forge-preview-structured] forge-rich-text')!;
+    expect(rendered.querySelector('h3')?.textContent?.trim()).toBe('Unsaved heading');
+    expect(rendered.querySelector('strong')?.textContent?.trim()).toBe('<script>x()</script>');
+    expect(rendered.querySelector('script')).toBeNull();
+    expect(Array.from(rendered.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
+      'https://ok.example'
+    ]);
+    // The preview loads no media: an honest placeholder carrying the description.
+    expect(rendered.querySelector('img')).toBeNull();
+    expect(rendered.querySelector('[data-forge-image-unavailable]')?.textContent).toContain(
+      'A room'
+    );
+    expect(rendered.querySelector('[data-forge-unknown]')?.textContent?.trim()).toBe('custom');
+  });
+
   it('latest request wins: refresh aborts the first, and a late old answer is ignored', async () => {
     const f = await open({ preview: {} });
     await h.typeInto(field(f, 'title'), 'one');
@@ -266,5 +309,14 @@ describe('previewRows', () => {
       labels
     );
     expect(rows.length).toBeLessThanOrEqual(500);
+  });
+
+  it('hands valid rich text to the renderer and keeps plain text for anything else', () => {
+    const body = [{ type: 'paragraph', children: [{ type: 'text', text: 'Hi' }] }];
+    const fields = [{ name: 'body', kind: 'richtext', label: 'Body', required: false }];
+    expect(previewRows(fields, { body }, labels)[0]).toMatchObject({ text: '', richtext: body });
+    const invalid = previewRows(fields, { body: [{ children: [{ text: 'raw' }] }] }, labels)[0];
+    expect(invalid?.richtext).toBeUndefined();
+    expect(invalid?.text).toBe('raw');
   });
 });

@@ -11,11 +11,12 @@ import {
   signal,
   untracked
 } from '@angular/core';
-import { CmsApiService, type CollectionMeta } from '@forge-cms/angular';
+import { CmsApiService, ForgeRichTextComponent, type CollectionMeta } from '@forge-cms/angular';
 import { VoltButton, VoltCard } from '@voltui/components';
 import { describeAdminError } from './admin-error.js';
 import { ForgeAdminI18n } from './admin-i18n.js';
-import { FORGE_ADMIN_PREVIEW, previewRows } from './document-preview.js';
+import { FORGE_ADMIN_PREVIEW } from './document-preview.js';
+import { previewRows } from './document-preview-rows.js';
 import { ForgeModalFocusDirective } from './modal-focus.directive.js';
 
 /**
@@ -29,7 +30,13 @@ import { ForgeModalFocusDirective } from './modal-focus.directive.js';
 @Component({
   selector: 'forge-document-preview',
   standalone: true,
-  imports: [NgComponentOutlet, VoltButton, VoltCard, ForgeModalFocusDirective],
+  imports: [
+    NgComponentOutlet,
+    VoltButton,
+    VoltCard,
+    ForgeModalFocusDirective,
+    ForgeRichTextComponent
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -97,7 +104,14 @@ import { ForgeModalFocusDirective } from './modal-focus.directive.js';
                   @for (row of rows(); track row.key) {
                     <div [style.padding-left.rem]="row.depth * 1">
                       <dt class="text-xs font-medium text-muted-foreground">{{ row.label }}</dt>
-                      @if (row.empty) {
+                      @if (row.richtext !== undefined) {
+                        <dd class="forge-preview-richtext space-y-2 break-words text-sm">
+                          <forge-rich-text
+                            [content]="row.richtext"
+                            [unavailableLabel]="m().richImageLabel"
+                          />
+                        </dd>
+                      } @else if (row.empty) {
                         <dd class="text-sm text-muted-foreground">{{ m().previewEmptyValue }}</dd>
                       } @else if (row.text !== '') {
                         <dd class="whitespace-pre-wrap break-words text-sm">{{ row.text }}</dd>

@@ -23,6 +23,8 @@ runDatabaseAdapterContractTests(() => new MyDatabaseAdapter());
   constraint, conditional-write and atomic-write suites), `runAuthAdapterContractTests`, `runStorageAdapterContractTests`,
   `runAnalyticsWriterContractTests`, and the behavioural suites for schema drift, migrations, version history, relation
   lifecycle, locale merge, write access, global lifecycle, first-admin bootstrap, last-admin concurrency and auth-managed delete.
+  It also exports `RICHTEXT_FIXTURES` (1.11): legacy, modern, unknown-node, unsafe-link and malformed rich-text documents
+  with their expected classification, for adapter and renderer round-trip tests.
 
 The suites use Vitest's globals. Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmstesting) · adapters guide:
 <https://forge-cms.pages.dev/docs/adapters#writing-your-own>

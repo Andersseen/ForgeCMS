@@ -302,6 +302,11 @@ must be typed by hand) and there is no renderer for the front end.
 - **Half fixed (spec 042).** `ForgeRichTextEditorComponent` edits the tree as text blocks, so nobody
   types JSON any more. **Still open:** no renderer for the front end, so the demo still flattens
   richtext to plain paragraphs.
+- **Package side fixed (spec 119, 1.11 candidate, unpublished).** The admin editor now keeps marks,
+  links, lists and images, and `@forge-cms/angular` ships `<forge-rich-text>`, a renderer that
+  escapes text and refuses unsafe links. **The demo itself was not changed** (spec 119 kept its scope
+  to the packages): `toParagraphs()` is still the workaround, so the public demo still drops marks.
+  This finding closes when the demo renders its rich text with `<forge-rich-text>`.
 
 <a id="f16"></a>
 

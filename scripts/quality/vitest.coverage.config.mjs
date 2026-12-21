@@ -25,15 +25,24 @@ const own = await loadConfigFromFile(
   path.join(pkgDir, 'vitest.config.ts')
 ).catch(() => null);
 
+// A package compiled by the Angular plugin (admin) only transforms files in its own tsconfig program, so the
+// testing sources would arrive as untransformed TypeScript (empty exports). It imports only fixture data from
+// `@forge-cms/testing/contracts`, so it resolves the built entry point, exactly as its own `pnpm test` does.
+const usesAngularPlugin = (own?.config?.plugins ?? [])
+  .flat(Infinity)
+  .some((plugin) => typeof plugin?.name === 'string' && plugin.name.includes('analogjs'));
+
 const overrides = {
   resolve: {
-    alias: [
-      {
-        find: /^@forge-cms\/testing\/contracts$/,
-        replacement: path.join(testingSrc, 'contracts', 'index.ts')
-      },
-      { find: /^@forge-cms\/testing$/, replacement: path.join(testingSrc, 'index.ts') }
-    ]
+    alias: usesAngularPlugin
+      ? []
+      : [
+          {
+            find: /^@forge-cms\/testing\/contracts$/,
+            replacement: path.join(testingSrc, 'contracts', 'index.ts')
+          },
+          { find: /^@forge-cms\/testing$/, replacement: path.join(testingSrc, 'index.ts') }
+        ]
   },
   test: {
     coverage: {
