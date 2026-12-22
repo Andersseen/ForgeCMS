@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { unstable_readConfig } from 'wrangler';
 import {
   PROFILES,
   describeFailure,
@@ -7,6 +10,7 @@ import {
   isHealthyDemoStatus,
   isPublicDemoPolicy,
   isHealthyWwwStatus,
+  isIsolatedPreviewStatus,
   isPopulatedDemoHome,
   isPopulatedDemoSettings,
   verifyDeployment
@@ -158,4 +162,33 @@ test('reports a timeout or network failure by name only', async () => {
     assert.doesNotMatch(error.message, /10\.0\.0\.1/);
     return true;
   });
+});
+
+test('a preview is healthy only without a real database', () => {
+  const preview = { data: { ...wwwStatus.data, database: { name: 'in-memory', records: 12 } } };
+  assert.equal(isIsolatedPreviewStatus(preview), true);
+  assert.equal(isIsolatedPreviewStatus(wwwStatus), false);
+  assert.equal(isIsolatedPreviewStatus({ data: { database: { name: 'in-memory' } } }), false);
+});
+
+test('wrangler gives previews no database and leaves production with its own', () => {
+  const config = fileURLToPath(new URL('../wrangler.toml', import.meta.url));
+  const databases = (env) =>
+    unstable_readConfig({ config, env }, { hideWarnings: true }).d1_databases;
+  assert.deepEqual(databases('preview'), []);
+  assert.deepEqual(
+    databases(undefined).map((database) => database.binding),
+    ['DB']
+  );
+});
+
+test('the preview workflow can only reach the preview environment', () => {
+  const yml = readFileSync(new URL('../.github/workflows/preview.yml', import.meta.url), 'utf8');
+  assert.match(yml, /head\.repo\.full_name == github\.repository/);
+  assert.match(yml, /PREVIEW_BRANCH: pr-\$\{\{ github\.event\.pull_request\.number \}\}/);
+  assert.match(yml, /--branch="\$PREVIEW_BRANCH"/);
+  assert.doesNotMatch(yml, /pull_request_target|--branch=main|environment: production|NPM_TOKEN/);
+  for (const [command] of yml.matchAll(/wrangler pages secret .*/g)) {
+    assert.match(command, /--env=preview/);
+  }
 });

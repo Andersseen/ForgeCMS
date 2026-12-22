@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
  * demo-only `verify-demo-deployment.mjs`). Repository tooling only — not a Forge package API.
  *
  *   node scripts/verify-deployment.mjs www|demo
+ *   DEPLOY_HEALTH_ORIGIN=https://pr-1.forge-cms.pages.dev node scripts/verify-deployment.mjs www-preview
  *
  * Each endpoint is polled with a bounded number of attempts and a per-request timeout, and must return
  * the expected status with a payload its validator accepts. A static site that uploaded but whose API
@@ -78,6 +79,11 @@ export function isHealthyWwwStatus(body) {
   );
 }
 
+/** A pull request preview: healthy, and not bound to a real (production) database. */
+export function isIsolatedPreviewStatus(body) {
+  return isHealthyWwwStatus(body) && body.data.database.name === 'in-memory';
+}
+
 /** `/api/site/home`: real content, not an empty shell. */
 export function isPopulatedDemoHome(body) {
   const data = isObject(body) ? body.data : undefined;
@@ -107,6 +113,15 @@ export const PROFILES = {
     origin: 'https://forge-cms.pages.dev',
     endpoints: [
       { path: '/api/status', validate: isHealthyWwwStatus },
+      { path: '/api/v1/collections', validate: isCollectionList }
+    ]
+  },
+  // One per pull request, so its origin always comes from DEPLOY_HEALTH_ORIGIN.
+  'www-preview': {
+    name: 'pull request preview (forge-cms)',
+    origin: undefined,
+    endpoints: [
+      { path: '/api/status', validate: isIsolatedPreviewStatus },
       { path: '/api/v1/collections', validate: isCollectionList }
     ]
   },
@@ -244,10 +259,15 @@ if (isMain) {
     console.error(`Usage: node scripts/verify-deployment.mjs <${Object.keys(PROFILES).join('|')}>`);
     process.exit(2);
   }
+  const origin = process.env.DEPLOY_HEALTH_ORIGIN || profile.origin;
+  if (origin === undefined) {
+    console.error(`${key} needs DEPLOY_HEALTH_ORIGIN.`);
+    process.exit(2);
+  }
   try {
     await verifyDeployment({
       ...profile,
-      ...(process.env.DEPLOY_HEALTH_ORIGIN && { origin: process.env.DEPLOY_HEALTH_ORIGIN }),
+      origin,
       ...(process.env.DEPLOY_HEALTH_ATTEMPTS && {
         attempts: Number(process.env.DEPLOY_HEALTH_ATTEMPTS)
       })
