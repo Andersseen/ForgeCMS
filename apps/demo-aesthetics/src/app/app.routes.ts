@@ -84,7 +84,14 @@ export const routes: Routes = [
               },
               { label: 'Media', routerLink: '/admin/media', icon: 'media', exact: true },
               // Forge Analytics (spec 057, experimental) — opt-in, not part of DEFAULT_ADMIN_NAV.
-              { label: 'Analytics', routerLink: '/admin/analytics', icon: 'analytics', exact: true }
+              // Its endpoint is admin-only, so the link is too.
+              {
+                label: 'Analytics',
+                routerLink: '/admin/analytics',
+                icon: 'analytics',
+                adminOnly: true,
+                exact: true
+              }
             ]
           },
           {

@@ -123,6 +123,19 @@ where: {
 }
 ```
 
+What the operators mean, identically on every adapter:
+
+- **`null` is "no value".** `field: null` and `eq: null` match a stored `null` and a value never set;
+  `ne: null` matches every document that has one.
+- **`ne` is the exact opposite of `eq`**: `ne: 'news'` includes documents without a category. The same goes
+  for `null` inside `in`.
+- **Ordering** (`gt`, `gte`, `lt`, `lte`) never matches a missing value. Text compares by character code.
+- **`contains` is literal text.** `%` and `_` are ordinary characters. Case is ignored for A–Z only. On a
+  localized field it searches every translation.
+- **Mistakes are refused**, not ignored: an unknown field or operator, `in` without a list, a value of the
+  wrong type, `contains` on something that is not text. You get an `InvalidQueryError`/`UnknownFieldError`
+  (`400` over HTTP).
+
 ### Nested `and`/`or`
 
 `and`/`or` compose recursively and combine with the field operators above — an implicit `and` across

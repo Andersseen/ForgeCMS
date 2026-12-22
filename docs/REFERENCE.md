@@ -154,6 +154,9 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 **1.5 additions (all additive).** `createForgeRouter` (framework-neutral `(Request, env) → Response` router), `handleBootstrapAdmin` (first administrator behind an installation secret in `x-forge-setup-secret`; `409` once
 initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDeleteUser` (admin only), and `AdapterSetInput` (`adapters.storage` is optional without upload collections).
 
+**1.11.1 additions (spec 120).** `handleSignup`'s `requireInitialized` (`404` until a user exists; `createForgeRouter` sets it when `routes.bootstrap` is configured), backed by the optional `AuthAdapter.hasUsers()`, and
+`writeRoles` on the version handlers (who may see draft versions when the collection has no `access.update` rule; default `admin`, `editor`).
+
 **Main exports.**
 
 - Class: `ForgeCmsRuntime` — `init()`, `syncSchema()`, `planSchema()`, `runMigrations()`, `reconcileStorage()`, `find`, `findOne`, `findByID`, `count`, `create`, `update`, `delete`,

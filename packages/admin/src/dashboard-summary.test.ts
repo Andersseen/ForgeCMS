@@ -109,5 +109,9 @@ describe('capability-aware navigation', () => {
     ]);
     // Users stays admin-only: hiding a link is presentation, the server still authorizes.
     expect(groups.flatMap((g) => g.items).find((i) => i.icon === 'users')?.adminOnly).toBe(true);
+    // So is Analytics (spec 120): its endpoint answers administrators only.
+    expect(groups.flatMap((g) => g.items).find((i) => i.icon === 'analytics')?.adminOnly).toBe(
+      true
+    );
   });
 });

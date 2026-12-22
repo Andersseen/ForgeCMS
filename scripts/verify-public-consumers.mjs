@@ -62,6 +62,7 @@ function writeProject(dir, { name, tarballs, dependencies, devDependencies, file
         dependencies: { ...tarballs, ...dependencies },
         devDependencies,
         // Forge's internal dependencies must resolve to the tarballs as well.
+        packageManager: 'pnpm@10.11.0',
         pnpm: { overrides: tarballs }
       },
       null,
@@ -235,7 +236,14 @@ function verifyServerOnly(workDir, allTarballs) {
     tarballs,
     dependencies: {},
     devDependencies: { typescript: VERSIONS.typescript, '@types/node': '22.15.3' },
-    files: { 'src/index.ts': SERVER_INDEX, 'tsconfig.json': TSCONFIG(['src/**/*.ts']) }
+    files: {
+      'src/index.ts': SERVER_INDEX,
+      'src/security.ts': readFileSync(
+        join(repoRoot, 'scripts/registry/fixtures/security/security.ts'),
+        'utf8'
+      ),
+      'tsconfig.json': TSCONFIG(['src/**/*.ts'])
+    }
   });
   assertCleanConsumer(dir, 'server-only consumer');
   run('pnpm', ['install', '--prefer-offline'], dir);
@@ -249,6 +257,9 @@ function verifyServerOnly(workDir, allTarballs) {
   process.stdout.write(output);
   if (!output.includes('server-only consumer journey ok'))
     fail('server-only journey did not finish');
+  const security = run('node', ['dist/security.js'], dir);
+  if (!security.includes('security journey ok')) fail('the security journey did not finish');
+  console.log('  ✓ packed access, bootstrap and query security journey (InMemory and libSQL)');
   console.log(
     '  ✓ server-only consumer: no Angular/admin installed, strict tsc, built Node output ran'
   );

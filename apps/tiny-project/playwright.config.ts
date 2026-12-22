@@ -27,6 +27,6 @@ export default defineConfig({
     url: 'http://127.0.0.1:5175',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { FORGE_ENABLE_SIGNUP: '1' }
+    env: { FORGE_ENABLE_SIGNUP: '1', SETUP_TOKEN: 'tiny-e2e-setup-token-0123456789' }
   }
 });

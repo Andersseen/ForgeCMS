@@ -293,6 +293,7 @@ try {
         dependencies: tarballs,
         devDependencies: { typescript: '5.9.2', '@types/node': '22.15.3' },
         // Forge's internal dependencies (runtime → db …) must resolve to the tarballs too.
+        packageManager: 'pnpm@10.11.0',
         pnpm: { overrides: tarballs }
       },
       null,

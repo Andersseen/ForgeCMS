@@ -4,27 +4,76 @@
  */
 const LABEL_FIELDS = ['title', 'name', 'label', 'filename', 'heading', 'email', 'author', 'slug'];
 
+/** `en`, `pt-BR`, `zh_Hans`: what a key of a localized value looks like. */
+const LOCALE_KEY = /^[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*$/i;
+
+/** `value` as a localized field's stored form (`{ en: 'Hi', es: 'Hola' }`), or `null` for anything else. */
+function localeMap(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const entries = Object.entries(value);
+  return entries.length > 0 &&
+    entries.every(
+      ([key, text]) =>
+        LOCALE_KEY.test(key) && (typeof text === 'string' || text === null || text === undefined)
+    )
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/**
+ * The text to show for a field that may be localized (spec 120): the admin reads documents without a
+ * `locale`, so a localized field arrives as one value per locale. A plain string is itself. Otherwise the
+ * first non-blank translation wins, trying `locales` in order — each exactly, then by language (`es-MX` →
+ * `es`, `es` → `es-MX`) — and then whatever translation exists. `null` when there is no text at all.
+ *
+ * Callers pass the admin's language first, then the collection's `locales` (its default first).
+ */
+export function localizedText(value: unknown, locales: readonly string[] = []): string | null {
+  if (typeof value === 'string') return value.trim() === '' ? null : value;
+  const map = localeMap(value);
+  if (map === null) return null;
+  const language = (locale: string) => locale.toLowerCase().split(/[-_]/)[0];
+  const keys = Object.keys(map);
+  const order = locales.flatMap((locale) => [
+    ...keys.filter((key) => key === locale),
+    ...keys.filter((key) => key.toLowerCase() === language(locale)),
+    ...keys.filter((key) => language(key) === language(locale))
+  ]);
+  for (const key of [...order, ...keys]) {
+    const text = map[key];
+    if (typeof text === 'string' && text.trim() !== '') return text;
+  }
+  return null;
+}
+
+/** The order {@link localizedText} tries: the admin's language, then the collection's own locales. */
+export function labelLocales(
+  adminLocale: string | undefined,
+  collectionLocales?: readonly string[]
+): string[] {
+  return [adminLocale ?? 'en', ...(collectionLocales ?? [])];
+}
+
 /**
  * Extracts something human from a document, falling back to a shortened id.
  *
  * `useAsTitle` (a collection's `admin.useAsTitle`, spec 052) wins over the heuristic field list
  * when it names a field the document actually has a non-empty string value for — an explicit config
- * beats a guess.
+ * beats a guess. A localized title is resolved by {@link localizedText} with `locales`.
  */
-export function documentLabel(doc: unknown, useAsTitle?: string): string {
+export function documentLabel(
+  doc: unknown,
+  useAsTitle?: string,
+  locales?: readonly string[]
+): string {
   if (typeof doc === 'string') return shortId(doc);
   if (typeof doc !== 'object' || doc === null) return '—';
 
   const record = doc as Record<string, unknown>;
-
-  if (useAsTitle !== undefined) {
-    const value = record[useAsTitle];
-    if (typeof value === 'string' && value.trim() !== '') return value;
-  }
-
-  for (const field of LABEL_FIELDS) {
-    const value = record[field];
-    if (typeof value === 'string' && value.trim() !== '') return value;
+  const fields = useAsTitle === undefined ? LABEL_FIELDS : [useAsTitle, ...LABEL_FIELDS];
+  for (const field of fields) {
+    const text = localizedText(record[field], locales);
+    if (text !== null) return text;
   }
 
   return shortId(String(record.id ?? ''));

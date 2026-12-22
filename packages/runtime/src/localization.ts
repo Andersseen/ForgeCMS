@@ -1,4 +1,5 @@
 import type { AnyField, CollectionDefinition, FieldMap } from '@forge-cms/core';
+import { fieldOf } from './field-access.js';
 
 /**
  * Localization utilities for handling localized fields and locale resolution.
@@ -176,7 +177,7 @@ export function resolveLocalizedDocument(
   const resolved: Record<string, unknown> = {};
 
   for (const [fieldName, value] of Object.entries(document)) {
-    const field = collection.fields[fieldName];
+    const field = fieldOf(collection, fieldName);
     if (field && isLocalizedField(field)) {
       resolved[fieldName] = getLocalizedValue(value, locale, collection.locales!);
     } else {
@@ -203,7 +204,7 @@ export function storeLocalizedDocument(
   const stored: Record<string, unknown> = {};
 
   for (const [fieldName, value] of Object.entries(data)) {
-    const field = collection.fields[fieldName];
+    const field = fieldOf(collection, fieldName);
     if (field && isLocalizedField(field)) {
       const existingValue = existing?.[fieldName];
       stored[fieldName] = setLocalizedValue(existingValue, locale, value);

@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Router } from '@angular/router';
 
 /**
- * First-run admin bootstrap — the UI half of `POST /api/bootstrap-admin` (see that route's own
- * comment for why this is app-local, not a new Forge capability). Once an admin exists, the route
+ * First-run admin bootstrap — the UI half of `POST /api/bootstrap-admin`. The person setting the site up
+ * types the deployment's `SETUP_TOKEN`; it is sent once and never stored. Once an admin exists, the route
  * answers 409 and this page shows a message instead of a form — there is no separate "is this
  * installation already initialized?" check to keep in sync with the create route's own guard.
  */
@@ -32,9 +32,22 @@ import { Router } from '@angular/router';
             autocomplete="new-password"
           />
         </label>
+        <label>
+          Setup secret
+          <input
+            type="password"
+            name="setupSecret"
+            autocomplete="off"
+            aria-describedby="tiny-setup-hint"
+          />
+        </label>
+        <p id="tiny-setup-hint">
+          The <code>SETUP_TOKEN</code> of this deployment. Leave empty only on a local dev server
+          without one.
+        </p>
         <button type="submit" [disabled]="submitting()">Create admin</button>
         @if (error(); as message) {
-          <p class="tiny-error">{{ message }}</p>
+          <p class="tiny-error" role="alert">{{ message }}</p>
         }
       </form>
     }
@@ -51,13 +64,17 @@ export class SetupPage {
     event.preventDefault();
     const form = event.target as HTMLFormElement;
     const data = new FormData(form);
+    const setupSecret = String(data.get('setupSecret') ?? '');
     this.submitting.set(true);
     this.error.set(null);
 
     try {
       const res = await fetch('/api/bootstrap-admin', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(setupSecret !== '' && { 'x-forge-setup-secret': setupSecret })
+        },
         credentials: 'include',
         body: JSON.stringify({
           email: String(data.get('email') ?? ''),

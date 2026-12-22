@@ -20,6 +20,8 @@ export interface ServerEnv extends S3Env, ProfileEnv {
   /** A libSQL URL (`file:/data/forge.db`, `libsql://…`): with S3, selects the portable profile (libSQL + S3). */
   DATABASE_URL?: string;
   AUTH_SECRET?: string;
+  /** What `POST /api/bootstrap-admin` demands of whoever creates the first administrator (at least 16 characters). */
+  SETUP_TOKEN?: string;
   /** Opt-in flag for `POST /api/account/signup` — unset (disabled) by default, matching apps/www. */
   FORGE_ENABLE_SIGNUP?: string;
 }
@@ -30,7 +32,7 @@ export interface ServerEnv extends S3Env, ProfileEnv {
  * build — deployed, or previewed with `wrangler pages dev`. A build without `AUTH_SECRET` (at least 32
  * bytes) therefore refuses to start instead of signing sessions with Forge's public dev secret.
  */
-const AUTH_DEV_MODE = import.meta.dev === true;
+export const AUTH_DEV_MODE = import.meta.dev === true;
 
 /**
  * Spec 084: only development may use the in-memory adapters. Every other build must select a complete durable
@@ -46,8 +48,8 @@ let runtimePromise: Promise<ForgeCmsRuntime<ServerEnv>> | undefined;
  * Lazily builds the runtime on first request (Cloudflare Workers forbids async I/O at module
  * scope). Deliberately, unlike every other app in this repo, **this never seeds a user** — the
  * whole point of this fixture is that first-run means zero rows, zero users, so the first-admin
- * bootstrap path (`POST /api/bootstrap-admin`, an app-local route documented in the small-project
- * guide, not a new Forge capability) is exercised for real, not simulated by a seed script.
+ * bootstrap path (`POST /api/bootstrap-admin`, Forge's `handleBootstrapAdmin` behind `SETUP_TOKEN`) is
+ * exercised for real, not simulated by a seed script.
  */
 export function getServerRuntime(env?: ServerEnv): Promise<ForgeCmsRuntime<ServerEnv>> {
   if (!runtimePromise) {
@@ -66,6 +68,7 @@ function nodeEnv(): ServerEnv | undefined {
   if (!processEnv) return undefined;
   const env: ServerEnv = {};
   if (processEnv['AUTH_SECRET'] !== undefined) env.AUTH_SECRET = processEnv['AUTH_SECRET'];
+  if (processEnv['SETUP_TOKEN'] !== undefined) env.SETUP_TOKEN = processEnv['SETUP_TOKEN'];
   if (processEnv['DATABASE_URL'] !== undefined) env.DATABASE_URL = processEnv['DATABASE_URL'];
   if (processEnv['FORGE_ENABLE_SIGNUP'] !== undefined) {
     env.FORGE_ENABLE_SIGNUP = processEnv['FORGE_ENABLE_SIGNUP'];
@@ -74,6 +77,11 @@ function nodeEnv(): ServerEnv | undefined {
     if (processEnv[key] !== undefined) env[key] = processEnv[key];
   }
   return env;
+}
+
+/** The installation secret: the Cloudflare binding, or the process environment on Node. */
+export function setupToken(env?: ServerEnv): string | undefined {
+  return (env ?? nodeEnv())?.SETUP_TOKEN || undefined;
 }
 
 /** The content database of the deployment, as decided by its profile. */

@@ -16,6 +16,7 @@ import { VoltButton, VoltCard } from '@voltui/components';
 import { describeAdminError } from './admin-error.js';
 import { ForgeAdminI18n } from './admin-i18n.js';
 import { FORGE_ADMIN_PREVIEW } from './document-preview.js';
+import { labelLocales } from './document-label.js';
 import { previewRows } from './document-preview-rows.js';
 import { ForgeModalFocusDirective } from './modal-focus.directive.js';
 
@@ -133,7 +134,8 @@ export class ForgeDocumentPreviewComponent {
   private readonly api = inject(CmsApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly config = inject(FORGE_ADMIN_PREVIEW, { optional: true });
-  protected readonly m = inject(ForgeAdminI18n).m;
+  private readonly i18n = inject(ForgeAdminI18n);
+  protected readonly m = this.i18n.m;
 
   collection = input.required<CollectionMeta>();
   /** `undefined` previews a new document (the create endpoint). */
@@ -160,7 +162,8 @@ export class ForgeDocumentPreviewComponent {
     return previewRows(this.collection().fieldDefinitions, doc, {
       yes: m.filterBoolTrue,
       no: m.previewNo,
-      block: m.previewBlockLabel
+      block: m.previewBlockLabel,
+      locales: labelLocales(this.i18n.locale(), this.collection().locales)
     });
   });
 

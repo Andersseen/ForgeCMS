@@ -34,7 +34,7 @@ import {
 import { ForgeConfirmDialogComponent } from './confirm-dialog.component.js';
 import { LoadingStateComponent } from './loading-state.component.js';
 import { ErrorStateComponent } from './error-state.component.js';
-import { documentLabel, shortId } from './document-label.js';
+import { documentLabel, labelLocales, shortId } from './document-label.js';
 import { buildListQuery, findSearchableField, pageAfterDelete } from './content-query.js';
 import { debounce } from './debounce.js';
 import { describeAdminError, isForbiddenError } from './admin-error.js';
@@ -345,7 +345,8 @@ const STATUS_OPTIONS: StatusFilter[] = ['all', 'published', 'draft'];
 })
 export class ForgeCollectionWorkspaceComponent {
   private readonly api = inject(CmsApiService);
-  protected readonly m = inject(ForgeAdminI18n).m;
+  private readonly i18n = inject(ForgeAdminI18n);
+  protected readonly m = this.i18n.m;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly refresh = inject(ForgeContentRefresh, { optional: true });
@@ -520,11 +521,16 @@ export class ForgeCollectionWorkspaceComponent {
    *  not one per workspace instance (spec 054). */
   protected readonly readOnly = computed(() => !canWriteContent(this.session.user()));
 
+  private titleOf(doc: Record<string, unknown>): string {
+    const meta = this.meta();
+    return documentLabel(doc, meta?.useAsTitle, labelLocales(this.i18n.locale(), meta?.locales));
+  }
+
   protected readonly deleteMessage = computed(() => {
     const doc = this.deleteTarget();
     if (doc === null) return '';
     const id = String(doc['id'] ?? '');
-    const label = documentLabel(doc, this.meta()?.useAsTitle);
+    const label = this.titleOf(doc);
     return label === shortId(id) || label === '—'
       ? 'This document will be permanently deleted. This action cannot be undone.'
       : `"${label}" will be permanently deleted. This action cannot be undone.`;
@@ -856,9 +862,7 @@ export class ForgeCollectionWorkspaceComponent {
     const docs = this.docsById();
     this.lastBulkAction = action;
     this.bulkCancelled = false;
-    this.bulkLabels.set(
-      new Map(ids.map((id) => [id, documentLabel(docs.get(id) ?? { id }, this.meta()?.useAsTitle)]))
-    );
+    this.bulkLabels.set(new Map(ids.map((id) => [id, this.titleOf(docs.get(id) ?? { id })])));
     this.bulkSummary.set(null);
     this.actionError.set(null);
     this.bulkProgress.set({ done: 0, total: ids.length });

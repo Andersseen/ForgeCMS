@@ -35,6 +35,7 @@ const QUICKSTART_PACKAGES = [
 ];
 
 const AUTH_SECRET = 'docs-quickstart-secret-0123456789abcdef-0123';
+const SETUP_TOKEN = 'docs-quickstart-setup-token-0123456789';
 const ADMIN = { email: 'admin@example.test', password: 'a-long-passphrase' };
 
 function fail(message) {
@@ -63,6 +64,7 @@ function manifest(tarballs) {
       'zone.js': VERSIONS.zone
     },
     devDependencies: { ...buildTools(), '@types/node': '22.15.3' },
+    packageManager: 'pnpm@10.11.0',
     pnpm: { overrides: forge }
   };
 }
@@ -80,7 +82,8 @@ async function startServer(dir) {
       PORT: String(port),
       HOST: '127.0.0.1',
       NODE_ENV: 'production',
-      AUTH_SECRET
+      AUTH_SECRET,
+      SETUP_TOKEN
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -115,10 +118,19 @@ async function exercise(origin) {
     if (metadata.includes(secret)) fail(`anonymous metadata lists ${secret}`);
   }
 
-  // First admin.
+  // First admin: never for a visitor without the installation secret.
+  const setup = { ...json, 'x-forge-setup-secret': SETUP_TOKEN };
+  for (const headers of [json, { ...json, 'x-forge-setup-secret': 'not-the-setup-token-123' }]) {
+    const refused = await fetch(`${origin}/api/bootstrap-admin`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(ADMIN)
+    });
+    if (refused.status !== 401) fail(`bootstrap without the setup token: ${refused.status}`);
+  }
   const bootstrap = await fetch(`${origin}/api/bootstrap-admin`, {
     method: 'POST',
-    headers: json,
+    headers: setup,
     body: JSON.stringify(ADMIN)
   });
   if (bootstrap.status !== 201) fail(`bootstrap-admin: ${bootstrap.status}`);
@@ -132,7 +144,7 @@ async function exercise(origin) {
     (
       await fetch(`${origin}/api/bootstrap-admin`, {
         method: 'POST',
-        headers: json,
+        headers: setup,
         body: JSON.stringify(ADMIN)
       })
     ).status !== 409

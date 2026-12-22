@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineBlock, defineCollection, defineField } from '@forge-cms/core';
 import type { CmsUser } from '@forge-cms/core';
 import { InMemoryDatabaseAdapter, LibSqlDatabaseAdapter } from '@forge-cms/db';
-import type { DatabaseAdapter } from '@forge-cms/db';
+import type { DatabaseAdapter, DatabaseWhere } from '@forge-cms/db';
 import { InMemoryAuthAdapter } from '@forge-cms/auth';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
 import { ForgeCmsRuntime } from './runtime.js';
@@ -473,6 +473,7 @@ describe('Query completeness (spec 050)', () => {
       status: defineField.text(),
       featured: defineField.boolean(),
       views: defineField.number(),
+      metadata: defineField.json(),
       tags: defineField.relation({ collection: 'tags', many: true })
     }
   });
@@ -660,8 +661,43 @@ describe('Query completeness (spec 050)', () => {
     // No key in the condition looks like a where-operator, so it is a literal value comparison, not
     // a malformed operator object — must not be rejected as "unknown operator".
     await expect(
-      runtime.find({ collection: 'articles', where: { category: { notAnOperator: 'x' } } })
+      runtime.find({ collection: 'articles', where: { metadata: { notAnOperator: 'x' } } })
     ).resolves.toBeTruthy();
+    // On a field that can never hold an object it can only be a mistyped operator (spec 120).
+    await expect(
+      runtime.find({ collection: 'articles', where: { category: { notAnOperator: 'x' } } })
+    ).rejects.toThrow(InvalidQueryError);
+  });
+
+  it.each<[string, unknown]>([
+    ['`in` without a list', { category: { in: 'news' } }],
+    ['`in` with a value of the wrong type', { category: { in: ['news', 3] } }],
+    ['an unknown operator', { category: { regex: '.*' } }],
+    ['an unknown operator next to a known one', { category: { eq: 'news', regex: '.*' } }],
+    ['no operator at all', { category: {} }],
+    ['an inherited operator name', { category: { constructor: 'x' } }],
+    ['`constructor` as a field', { constructor: 'x' }],
+    ['`toString` as a field', { toString: 'x' }],
+    ['`__proto__` as a field', JSON.parse('{"__proto__":"x"}')],
+    ['`hasOwnProperty` nested in a group', { or: [{ hasOwnProperty: { eq: 'x' } }] }],
+    ['a value of the wrong type', { views: 'many' }],
+    ['a non-finite number', { views: { gt: Number.NaN } }],
+    ['`contains` on a number', { views: { contains: '1' } }],
+    ['`contains` with a number', { title: { contains: 1 } }],
+    ['`containsValue` on text', { title: { containsValue: 'a' } }],
+    ['ordering against null', { views: { gt: null } }]
+  ])('refuses %s with a typed 400 (spec 120)', async (_name, where) => {
+    await expect(
+      runtime.find({ collection: 'articles', where: where as DatabaseWhere })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('refuses inherited names in a sort (spec 120)', async () => {
+    for (const sort of ['constructor', '__proto__', 'toString']) {
+      await expect(runtime.find({ collection: 'articles', sort })).rejects.toMatchObject({
+        status: 400
+      });
+    }
   });
 
   it('ANDs a flat key with a sibling `or` group instead of silently dropping the flat key', async () => {

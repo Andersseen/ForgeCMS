@@ -7,6 +7,8 @@ import { freePort } from '../ssr-consumer/shared.mjs';
 const ADMIN = { email: 'admin@example.test', password: 'registry-consumer-passphrase' };
 const VIEWER = { email: 'viewer@example.test', password: ADMIN.password };
 const AUTH_SECRET = 'registry-consumer-secret-0123456789abcdef-0123';
+const SETUP_TOKEN = 'registry-consumer-setup-token-0123456789';
+const SETUP = { 'x-forge-setup-secret': SETUP_TOKEN };
 
 const fail = (message) => {
   throw new Error(message);
@@ -24,6 +26,7 @@ async function start(dir, databaseUrl) {
       ...process.env,
       PORT: String(port),
       AUTH_SECRET,
+      SETUP_TOKEN,
       DATABASE_URL: databaseUrl,
       NODE_ENV: 'production'
     },
@@ -113,10 +116,16 @@ async function firstRun(server) {
   );
   envelope(await call('GET', '/api/v1/nope'), 404, 'NOT_FOUND', 'unknown collection');
 
-  // First-admin bootstrap, once.
+  // First-admin bootstrap: only with the installation secret, once.
+  envelope(
+    await call('POST', '/api/bootstrap-admin', { body: ADMIN }),
+    401,
+    'UNAUTHORIZED',
+    'bootstrap without the setup secret'
+  );
   const boot = await fetch(`${server.origin}/api/bootstrap-admin`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...SETUP },
     body: JSON.stringify(ADMIN)
   });
   expect(boot.status === 201, `bootstrap: ${boot.status}`);
@@ -126,7 +135,7 @@ async function firstRun(server) {
   );
   expect((await boot.json()).data.user.role === 'admin', 'the first user is not an admin');
   envelope(
-    await call('POST', '/api/bootstrap-admin', { body: ADMIN }),
+    await call('POST', '/api/bootstrap-admin', { body: ADMIN, headers: SETUP }),
     409,
     undefined,
     'second bootstrap'
@@ -341,7 +350,7 @@ async function secondRun(server, { cookie, postId }) {
     'the global did not survive'
   );
   envelope(
-    await call('POST', '/api/bootstrap-admin', { body: ADMIN }),
+    await call('POST', '/api/bootstrap-admin', { body: ADMIN, headers: SETUP }),
     409,
     undefined,
     'bootstrap after restart'

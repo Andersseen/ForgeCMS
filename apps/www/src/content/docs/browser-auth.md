@@ -120,6 +120,12 @@ The very first user ever created — via `signup()` **or** the trusted `createUs
 `admin`, regardless of any requested role. A fresh install can never end up with a non-admin as its
 only user. Every signup after that gets `viewer`.
 
+That makes the first request to a fresh public deployment security-sensitive. Create the first administrator
+with `handleBootstrapAdmin` (or the router's `bootstrap` route), which requires your installation secret in
+`x-forge-setup-secret`, and keep public signup closed until then: `handleSignup`'s `requireInitialized: true`
+answers `404` while no user exists. `createForgeRouter` sets it whenever `bootstrap` is configured; with
+`signup: true` and no `bootstrap`, the first visitor to sign up is the administrator.
+
 The first administrator is provisioned as **one atomic database write**: the bootstrap claim (a unique row
 in the internal `_forge_bootstrap` collection, keyed by the users collection) and the admin user commit
 together or not at all. Of several concurrent first signups exactly one becomes admin; a first signup that

@@ -483,7 +483,7 @@ export function validateCollection<TSlug extends string, TFields extends Record<
   const errors = validateFieldMap(collection.fields, data);
 
   for (const key of Object.keys(data)) {
-    if (!collection.fields[key] && !SYSTEM_FIELDS.has(key)) {
+    if (!Object.hasOwn(collection.fields, key) && !SYSTEM_FIELDS.has(key)) {
       errors.push(
         createError(
           key,

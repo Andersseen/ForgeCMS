@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { defineField, defineCollection } from '@forge-cms/core';
+import type { CmsUser } from '@forge-cms/core';
 import { InMemoryDatabaseAdapter } from '@forge-cms/db';
 import { InMemoryAuthAdapter } from '@forge-cms/auth';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
@@ -359,14 +360,17 @@ describe('Version access control (spec 058)', () => {
       })
     ).rejects.toThrow();
 
-    // Any authenticated caller may see a draft's history, same as findByID would let them read it.
-    const versions = await draftsRuntime.listVersions({
-      collection: 'articles',
-      documentId: doc.id as string,
-      user: OWNER,
-      overrideAccess: false
-    });
-    expect(versions).toHaveLength(1);
+    // Being signed in is not enough to read unpublished snapshots (spec 120)…
+    const historyFor = (user: CmsUser) =>
+      draftsRuntime.listVersions({
+        collection: 'articles',
+        documentId: doc.id as string,
+        user,
+        overrideAccess: false
+      });
+    expect(await historyFor({ id: 'reader', role: 'viewer' })).toEqual([]);
+    // …being able to edit the document is.
+    expect(await historyFor({ id: 'editor', role: 'editor' })).toHaveLength(1);
   });
 
   it('projects a field-level hidden value out of a version snapshot for an untrusted caller', async () => {

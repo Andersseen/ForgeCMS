@@ -40,12 +40,14 @@ All mutating steps are dry runs unless `--apply` is given. Generated evidence li
 2. **Provision** — `pnpm staging run provision --apply` (D1, R2, Pages project). Note the D1 id, then bind `DB`/`BUCKET` to the Pages project
    in the dashboard or a staging-only wrangler config (never edit `apps/tiny-project/wrangler.toml`, which is the local fixture).
 3. **Secrets** — `pnpm staging run secrets --apply` generates a fresh `AUTH_SECRET`, pipes it to `wrangler pages secret put`, and prints nothing.
+   Set a `SETUP_TOKEN` of your own the same way (`wrangler pages secret put SETUP_TOKEN`, at least 16 characters): creating the first
+   admin needs it, and `journey.mjs write` reads it from the `SETUP_TOKEN` environment variable.
    Set `FORGE_SSR_ORIGIN` to the project's real `https://<project>.pages.dev` origin (a variable, not a secret), then redeploy.
 4. **Build and deploy** — `pnpm --filter @forge-cms/tiny-project build`, then `pnpm staging run deploy --apply --commit <sha>`.
 5. **Health (read-only, rerunnable)** — `pnpm staging verify --origin https://<project>.pages.dev`. Checks collection metadata, the public
    post list, anonymous `401`/`404` bodies, `/studio/login` and `/`, and fails on any status mismatch or on `passwordHash`,
    `_sessionVersion`, `D1_ERROR`, `too many SQL variables` or a supplied `--secret` marker in a body.
-6. **Journey** — bootstrap the first admin (`POST /api/bootstrap-admin`), sign in at `/studio/login`, create a draft with a relation,
+6. **Journey** — bootstrap the first admin (`POST /api/bootstrap-admin` with `x-forge-setup-secret`), sign in at `/studio/login`, create a draft with a relation,
    confirm it is invisible anonymously, publish, edit, upload a file, fetch it via `/api/media/…`, delete it; check the CSRF denial of a
    cookie-authenticated cross-origin write. Then **redeploy the same commit** and repeat the reads (D1 and R2 state must survive).
 7. **K3** — against the staging D1, run `GET /api/content/posts?title[in]=…` with 80, 99, 100, 120 and 400 values; expect `200` for all.

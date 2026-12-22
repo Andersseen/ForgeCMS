@@ -1,5 +1,14 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-22 (spec 120 — security, reliability and production hardening, branch `fix/security-hardening-1.11.1`, 1.11.1 candidate; nothing pushed, merged or published).**
+> Audit of 1.11.0 (`61fbf64`). **Fixed, each with a regression test that fails on 1.11.0:** nested field access (group/array/blocks, globals, relations, versions); version history confidentiality; `access.create`
+> queries enforced on the final document; first-administrator bootstrap in every guide, example and fixture through `handleBootstrapAdmin`, and public signup kept closed until it has happened when the router has both;
+> one query semantics on InMemory, libSQL and D1 with typed `400`s; localized titles in the admin; Analytics link only for administrators. Regression suites: `access-hardening.test.ts` (InMemory + libSQL),
+> `packages/cloudflare/test/workers/access-hardening.test.ts` (local D1), the shared query contract suite, demo and tiny-project browser tests. **Known and documented, not changed:** an `access.update` query is
+> checked against the stored document only; `null` sorts last on InMemory but first (ascending) on SQLite. **Not verified:** real Cloudflare D1/R2 (local workerd only) and human screen-reader tests.
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-22 (pull request previews, branch `ci/pr-previews`).** `preview.yml` deploys `apps/www` for each same-repository pull request to `https://pr-<number>.forge-cms.pages.dev`; `[env.preview]` in `wrangler.toml` keeps previews off the production D1 (in-memory data). No `packages/*` change. See docs/DEPLOYMENT-HEALTH.md.
 >
 > _Previous updates (history kept as written):_

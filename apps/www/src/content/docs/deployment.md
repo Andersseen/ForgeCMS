@@ -196,7 +196,7 @@ Login and signup throttling belongs to the platform: a WAF rate limiting rule on
 
 ## 7. Verify the deploy
 
-Create the first admin (`POST /api/bootstrap-admin` in the small-project guide), upload one file, restart or
+Set `SETUP_TOKEN`, create the first admin with it ([small-project guide](/docs/small-project-guide#6-create-the-first-admin)), upload one file, restart or
 redeploy, and fetch the file's `/api/media/…` URL again. A correctly written profile factory already refuses
 to start when a binding is missing; this check proves that data and files really persist.
 

@@ -229,6 +229,7 @@ function installConsumer(name, forgeTarballs, extraDependencies) {
       build: 'tsc -p tsconfig.json'
     },
     dependencies,
+    packageManager: 'pnpm@10.11.0',
     pnpm: {
       overrides: forgeDependencies
     }

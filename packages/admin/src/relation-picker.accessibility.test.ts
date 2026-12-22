@@ -178,3 +178,35 @@ describe('relation picker status and failures', () => {
     expect(results(fixture)[0]?.textContent).not.toContain('Joan');
   });
 });
+
+describe('relation picker, localized titles (spec 120)', () => {
+  it('names the selection and the results in the target collection’s default language', async () => {
+    const fixture = TestBed.createComponent(ForgeRelationPickerComponent);
+    fixture.componentRef.setInput('collection', 'users');
+    fixture.componentRef.setInput('inputId', 'author');
+    fixture.componentRef.setInput('many', true);
+    fixture.componentRef.setInput('value', [
+      { id: 'user-jo-000000001', name: { fr: 'Jo (fr)', de: 'Jo (de)' } }
+    ]);
+    await h.settle();
+    await h.answer(ctx.transport, '/collections', {
+      data: [
+        {
+          ...USERS,
+          locales: ['de', 'fr'],
+          fieldDefinitions: [{ ...USERS.fieldDefinitions[0], localized: true }]
+        }
+      ]
+    });
+    expect(h.q(fixture, 'li')?.textContent).toContain('Jo (de)');
+
+    await search(fixture, 'jo');
+    await h.answer(
+      ctx.transport,
+      '/users?',
+      h.listPage('users', [{ id: 'user-joan-00000002', name: { fr: 'Joan (fr)' } }])
+    );
+    expect(results(fixture)[0]?.textContent).toContain('Joan (fr)');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('[object');
+  });
+});

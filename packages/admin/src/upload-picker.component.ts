@@ -14,7 +14,7 @@ import { afterNextRenderIfAlive } from './after-render.js';
 import type { OnInit, ElementRef } from '@angular/core';
 import { CmsApiService } from '@forge-cms/angular';
 import { VoltButton, buttonVariants } from '@voltui/components';
-import { documentImageUrl, documentLabel } from './document-label.js';
+import { documentImageUrl, documentLabel, labelLocales } from './document-label.js';
 import { describeAdminError } from './admin-error.js';
 import { ForgeAdminI18n } from './admin-i18n.js';
 
@@ -124,7 +124,8 @@ let nextPickerId = 0;
 })
 export class ForgeUploadPickerComponent implements OnInit {
   private readonly api = inject(CmsApiService);
-  protected readonly m = inject(ForgeAdminI18n).m;
+  private readonly i18n = inject(ForgeAdminI18n);
+  protected readonly m = this.i18n.m;
 
   /** The upload-enabled collection this field points at (`media`, usually). */
   collection = input.required<string>();
@@ -170,7 +171,9 @@ export class ForgeUploadPickerComponent implements OnInit {
   });
 
   protected readonly previewUrl = computed(() => documentImageUrl(this.document()));
-  protected readonly fileLabel = computed(() => documentLabel(this.document() ?? this.current()));
+  protected readonly fileLabel = computed(() =>
+    documentLabel(this.document() ?? this.current(), undefined, labelLocales(this.i18n.locale()))
+  );
 
   ngOnInit(): void {
     void this.resolveCurrent();
@@ -198,7 +201,7 @@ export class ForgeUploadPickerComponent implements OnInit {
       this.library.set(
         docs.map((doc) => ({
           id: String((doc as Record<string, unknown>).id),
-          label: documentLabel(doc),
+          label: documentLabel(doc, undefined, labelLocales(this.i18n.locale())),
           url: documentImageUrl(doc)
         }))
       );
@@ -226,7 +229,11 @@ export class ForgeUploadPickerComponent implements OnInit {
       const record = doc as Record<string, unknown>;
       this.fetched.set(record);
       this.library.update((items) => [
-        { id: String(record.id), label: documentLabel(record), url: documentImageUrl(record) },
+        {
+          id: String(record.id),
+          label: documentLabel(record, undefined, labelLocales(this.i18n.locale())),
+          url: documentImageUrl(record)
+        },
         ...items
       ]);
       this.valueChange.emit(String(record.id));

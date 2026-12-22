@@ -177,6 +177,8 @@ What you can rely on:
   fields the restore actually changes), validation and hooks, then writes one version labelled
   `Restored from version N`. A snapshot from before a field became required fails validation. Old
   versions stay readable, but they are not automatically valid documents today.
+- **Who sees which version** follows [access control](/docs/access-control#version-history): draft versions
+  need update access, and your read and field rules apply to every version.
 - **History is kept indefinitely.** Deleting a document does not delete its versions. Over HTTP the
   history of a deleted document answers `404`, and a restore of it answers `404`. You can't create a
   new document with the id of a deleted document that still has history.

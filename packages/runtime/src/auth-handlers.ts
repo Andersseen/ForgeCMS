@@ -155,6 +155,12 @@ function canonicalIdentifier(email: string): string {
 export interface SignupHandlerOptions<TEnv = unknown> extends AuthHandlerOptions<TEnv> {
   /** Public signup is opt-in — no implicit default-on. */
   enabled: boolean;
+  /**
+   * Keep signup closed (`404`) until the installation has a user (spec 120). The first user of an empty
+   * installation is its administrator, so set this wherever `handleBootstrapAdmin` guards that step with a
+   * secret; `createForgeRouter` does. Needs an adapter with `hasUsers` (`UsersCollectionAuthAdapter`).
+   */
+  requireInitialized?: boolean;
 }
 
 /**
@@ -339,6 +345,10 @@ export async function handleSignup<TEnv = unknown>(
       identifier: canonicalIdentifier(email),
       request: context.request
     });
+    // Users are only ever added to an empty installation, so a `true` here cannot go stale before `signup`.
+    if (options.requireInitialized === true && auth.hasUsers && !(await auth.hasUsers())) {
+      return errorResponse('NOT_FOUND', 'Signup is disabled', 404);
+    }
     const result = await auth.signup({ email, password, ...(name !== undefined && { name }) });
     if (!result.ok) return authFailureResponse(result.reason);
 

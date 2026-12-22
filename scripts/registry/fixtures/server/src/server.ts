@@ -3,8 +3,8 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ApiContext } from '@forge-cms/api';
-import { buildSessionCookie } from '@forge-cms/auth';
 import {
+  handleBootstrapAdmin,
   handleCreate,
   handleDelete,
   handleGlobalRead,
@@ -48,10 +48,10 @@ async function send(res: ServerResponse, response: Response): Promise<void> {
   res.end(Buffer.from(await response.arrayBuffer()));
 }
 
-function json(status: number, body: unknown, extra: Record<string, string> = {}): Response {
+function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json', ...extra }
+    headers: { 'content-type': 'application/json' }
   });
 }
 
@@ -62,21 +62,18 @@ async function route(request: Request): Promise<Response> {
   const method = request.method;
 
   if (url.pathname === '/api/bootstrap-admin' && method === 'POST') {
-    if ((await auth.listUsers()).length > 0) {
-      return json(409, { error: { code: 'CONFLICT', message: 'Already initialized' } });
-    }
-    const input = (await request.json()) as { email: string; password: string };
-    const admin = await auth.createUser(input);
-    if (!admin.ok) return json(400, { error: { code: 'INVALID_INPUT', message: admin.reason } });
-    // A second, least-privileged account so the access-control checks have a real "viewer".
-    await auth.createUser({
-      email: 'viewer@example.test',
-      password: input.password,
-      role: 'viewer'
+    const { password } = (await request.clone().json()) as { password: string };
+    const response = await handleBootstrapAdmin(ctx(), {
+      runtime,
+      secret: () => process.env['SETUP_TOKEN'],
+      startSession: true,
+      cookie
     });
-    const login = await auth.login(input.email, input.password);
-    const setCookie = login.ok ? { 'set-cookie': buildSessionCookie(login.token, cookie) } : {};
-    return json(201, { data: { user: admin.user } }, setCookie);
+    // A second, least-privileged account so the access-control checks have a real "viewer".
+    if (response.status === 201) {
+      await auth.createUser({ email: 'viewer@example.test', password, role: 'viewer' });
+    }
+    return response;
   }
   if (url.pathname === '/api/auth/login' && method === 'POST')
     return handleLogin(ctx(), { runtime, cookie });

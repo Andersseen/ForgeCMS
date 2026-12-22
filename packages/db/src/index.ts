@@ -126,9 +126,8 @@ export interface FindManyOptions {
 export interface WriteCondition {
   /**
    * The target row, as it is right now, must match (per-row compare-and-set). Uses the ordinary
-   * `DatabaseWhere` language, so it inherits its one known cross-adapter gap: `ne` against a NULL/unset
-   * column matches on InMemory but not on SQL adapters (`NULL != x` is unknown). Prefer `eq`/`in` for
-   * compare-and-set.
+   * `DatabaseWhere` language, with the semantics `matchesWhere` defines on every adapter (`ne` includes
+   * rows with no value, `null` matches a missing one).
    */
   targetMatches?: DatabaseWhere;
   /**

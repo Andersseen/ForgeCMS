@@ -15,6 +15,8 @@ test.describe.configure({ mode: 'serial' });
 
 const ADMIN_EMAIL = 'admin@tiny.e2e.test';
 const ADMIN_PASSWORD = 'admin-password-123';
+/** The `SETUP_TOKEN` playwright.config.ts starts the dev server with. */
+const SETUP_TOKEN = 'tiny-e2e-setup-token-0123456789';
 const EDITOR_EMAIL = 'editor@tiny.e2e.test';
 const EDITOR_PASSWORD = 'editor-password-123';
 const SECOND_ADMIN_EMAIL = 'second-admin@tiny.e2e.test';
@@ -109,11 +111,30 @@ test('hydration (spec 080): the browser reuses the server-rendered public read â
   expect(html).not.toMatch(/forge_session|authorization|bearer/i);
 });
 
+test('a visitor without the setup secret cannot become administrator', async ({ page }) => {
+  const data = { email: 'intruder@tiny.e2e.test', password: 'whatever-password' };
+  for (const headers of [{}, { 'x-forge-setup-secret': 'not-the-setup-secret-123' }]) {
+    const response = await page.request.post('/api/bootstrap-admin', { data, headers });
+    expect(response.status()).toBe(401);
+  }
+  // Nor by being the first to use public signup, which this server has enabled.
+  expect((await page.request.post('/api/account/signup', { data })).status()).toBe(404);
+
+  await page.goto('/setup');
+  await hydrated(page);
+  await page.locator('input[name="email"]').fill(data.email);
+  await page.locator('input[name="password"]').fill(data.password);
+  await page.getByRole('button', { name: 'Create admin' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Invalid setup credentials');
+  await expect(page).toHaveURL(/\/setup$/);
+});
+
 test('first-run bootstrap creates the admin and signs them straight in', async ({ page }) => {
   await page.goto('/setup');
   await hydrated(page);
   await page.locator('input[name="email"]').fill(ADMIN_EMAIL);
   await page.locator('input[name="password"]').fill(ADMIN_PASSWORD);
+  await page.getByLabel('Setup secret').fill(SETUP_TOKEN);
   await page.getByRole('button', { name: 'Create admin' }).click();
 
   await page.waitForURL('**/studio/collections**');
@@ -130,7 +151,7 @@ test('first-run bootstrap creates the admin and signs them straight in', async (
 test('a second bootstrap attempt is refused once an admin exists', async ({ page }) => {
   const response = await page.request.post('/api/bootstrap-admin', {
     data: { email: 'someone-else@tiny.e2e.test', password: 'whatever-password' },
-    headers: { 'content-type': 'application/json' }
+    headers: { 'content-type': 'application/json', 'x-forge-setup-secret': SETUP_TOKEN }
   });
   expect(response.status()).toBe(409);
 });

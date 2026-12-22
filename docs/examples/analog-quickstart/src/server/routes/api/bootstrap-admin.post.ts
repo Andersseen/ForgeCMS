@@ -1,35 +1,16 @@
-import {
-  createError,
-  defineEventHandler,
-  readBody,
-  setResponseHeader,
-  setResponseStatus
-} from 'h3';
-import { buildSessionCookie, type UsersCollectionAuthAdapter } from '@forge-cms/auth';
-import { sessionCookie } from '../../context';
+import { defineEventHandler } from 'h3';
+import { handleBootstrapAdmin } from '@forge-cms/runtime';
+import { apiContext, sessionCookie } from '../../context';
 import { getServerRuntime } from '../../runtime';
 
-// Creates the FIRST user, who is always an admin, and signs them in. Refuses once any user exists.
+// Creates the FIRST administrator and signs them in. The caller must send SETUP_TOKEN in the
+// `x-forge-setup-secret` header; without that setting nobody can create one. 409 once any user exists.
 export default defineEventHandler(async (event) => {
   const runtime = await getServerRuntime();
-  const auth = runtime.adapters.auth as UsersCollectionAuthAdapter;
-
-  if ((await auth.listUsers()).length > 0) {
-    throw createError({ statusCode: 409, statusMessage: 'Already initialized' });
-  }
-
-  const body = (await readBody<{ email?: string; password?: string }>(event)) ?? {};
-  if (!body.email || !body.password) {
-    throw createError({ statusCode: 400, statusMessage: 'Missing email or password' });
-  }
-
-  const created = await auth.createUser({ email: body.email, password: body.password });
-  if (!created.ok) throw createError({ statusCode: 400, statusMessage: created.reason });
-
-  const login = await auth.login(body.email, body.password);
-  if (login.ok)
-    setResponseHeader(event, 'set-cookie', buildSessionCookie(login.token, sessionCookie));
-
-  setResponseStatus(event, 201);
-  return { data: { user: created.user } };
+  return handleBootstrapAdmin(apiContext(event), {
+    runtime,
+    secret: () => process.env['SETUP_TOKEN'],
+    startSession: true,
+    cookie: sessionCookie
+  });
 });

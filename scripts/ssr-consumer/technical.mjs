@@ -87,6 +87,7 @@ function manifest(tarballs) {
     },
     devDependencies: buildTools(),
     // Forge's internal dependencies (runtime → db/auth/…) must resolve to the tarballs too.
+    packageManager: 'pnpm@10.11.0',
     pnpm: { overrides: tarballs, ...peerRules() }
   };
 }

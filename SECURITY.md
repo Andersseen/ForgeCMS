@@ -3,7 +3,7 @@
 ## Supported versions
 
 ForgeCMS is published as twelve `@forge-cms/*` packages that always share one version. Security fixes are made against, and released on, the **latest `1.x`**
-(currently `1.1.x`); see [docs/SUPPORT.md](docs/SUPPORT.md) for the semver and deprecation rules. Older lines are not patched — upgrade to the latest release.
+(currently `1.11.x`); see [docs/SUPPORT.md](docs/SUPPORT.md) for the semver and deprecation rules. Older lines are not patched — upgrade to the latest release.
 `0.x` and release candidates are unsupported.
 
 ## Reporting a vulnerability
@@ -36,5 +36,13 @@ The auth, access-control, CSRF, upload-ownership and secret-handling guarantees 
 [access control](apps/www/src/content/docs/access-control.md) and [uploads](apps/www/src/content/docs/uploads.md) guides, and the evidence for them is in the
 [release dossier](docs/1.0-RELEASE-DOSSIER.md#g-security). Known design bounds (for example stateless-token logout and the password-hash cost) are listed there
 and in [docs/LIMITATIONS.md](docs/LIMITATIONS.md); they are documented limits, not undisclosed issues.
+
+Three responsibilities stay with the host application:
+
+- **Rules apply only where they are asked for.** The HTTP handlers always enforce access; the Local API does so when you pass `overrideAccess: false`. Direct adapter calls never do.
+- **Tenant isolation is what your rules say.** ForgeCMS evaluates the queries your `access` functions return (on reads, versions, creates, updates and deletes); it has no built-in notion
+  of a tenant. Protect the tenant field itself against updates, as [access control](apps/www/src/content/docs/access-control.md) shows.
+- **The first administrator.** Until one exists, whoever creates the first user becomes administrator. Use `handleBootstrapAdmin` with an installation secret on anything reachable from
+  the internet, and keep public signup off (or `requireInitialized: true`) until then.
 
 Upload defaults deserve a deliberate choice: Forge sets no size cap unless the host does. See [uploads](apps/www/src/content/docs/uploads.md#limits-and-delivery).

@@ -116,3 +116,14 @@ test('the admin works at phone width: lists scroll in place, controls have names
   await expect(page.getByRole('button', { name: 'Toggle sidebar' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Switch to (dark|light) mode/ })).toBeVisible();
 });
+
+test('a localized collection is listed by its translated titles, never [object Object] (spec 120)', async ({
+  page
+}) => {
+  await signIn(page);
+  await page.goto('/admin/collections/notices');
+  const row = page.getByRole('row', { name: /Free skin consultation this month/ });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('button', { name: /^Edit Free skin consultation/ })).toBeVisible();
+  await expect(page.getByRole('table')).not.toContainText('[object');
+});

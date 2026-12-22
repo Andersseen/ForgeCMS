@@ -690,6 +690,61 @@ export function runDatabaseAdapterQueryContractTests(
       });
       expect(results.map((r) => r.id).sort()).toEqual(['q3', 'q4']);
     });
+
+    // Spec 120: where SQL's NULL and LIKE used to answer differently from the in-memory reference.
+    describe('values, missing values and literal text', () => {
+      const ids = async (where: QueryWhere): Promise<unknown[]> => {
+        const found = await adapter.findMany({ collection: 'articles', where });
+        expect(await adapter.count('articles', where)).toBe(found.length);
+        return found.map((r) => r.id).sort();
+      };
+
+      beforeEach(async () => {
+        await adapter.create('articles', { id: 'n1', title: '100% wool_mix', category: null });
+        await adapter.create('articles', { id: 'n2', title: '1000 woolXmix É' });
+      });
+
+      it.each<[string, QueryWhere, string[]]>([
+        ['null matches a null and a missing value', { category: null }, ['n1', 'n2']],
+        ['eq null is the same', { category: { eq: null } }, ['n1', 'n2']],
+        ['ne null is every value', { category: { ne: null } }, ['q1', 'q2', 'q3', 'q4']],
+        [
+          'ne a value includes rows without one',
+          { category: { ne: 'news' } },
+          ['n1', 'n2', 'q2', 'q4']
+        ],
+        ['ne on a boolean column', { featured: { ne: true } }, ['n1', 'n2', 'q1', 'q3']],
+        ['in with null', { category: { in: ['news', null] } }, ['n1', 'n2', 'q1', 'q3']],
+        ['in with only null', { category: { in: [null] } }, ['n1', 'n2']],
+        ['in with nothing', { category: { in: [] } }, []],
+        ['a missing value has no order (lt)', { views: { lt: 1000 } }, ['q1', 'q2', 'q3', 'q4']],
+        [
+          'a missing value has no order (gte)',
+          { category: { gte: 'a' } },
+          ['q1', 'q2', 'q3', 'q4']
+        ],
+        ['nothing is ordered against null', { views: { gt: null } }, []],
+        ['text orders by code unit', { title: { lt: 'a' } }, ['n1', 'n2', 'q1', 'q2', 'q3', 'q4']],
+        ['undefined matches nothing', { category: undefined }, []],
+        ['eq undefined matches nothing', { category: { eq: undefined } }, []],
+        ['ne undefined matches nothing', { category: { ne: undefined } }, []],
+        ['an undefined bound is no bound', { views: { gte: 50, lt: undefined } }, ['q1', 'q3']]
+      ])('%s', async (_name, where, expected) => {
+        expect(await ids(where)).toEqual(expected);
+      });
+
+      it('contains is a literal, ASCII-case-insensitive substring', async () => {
+        expect(await ids({ title: { contains: '100%' } })).toEqual(['n1']);
+        expect(await ids({ title: { contains: '%' } })).toEqual(['n1']);
+        expect(await ids({ title: { contains: 'WOOL_MIX' } })).toEqual(['n1']);
+        expect(await ids({ title: { contains: '_' } })).toEqual(['n1']);
+        expect(await ids({ title: { contains: '\\' } })).toEqual([]);
+        expect(await ids({ title: { contains: 'É' } })).toEqual(['n2']);
+        expect(await ids({ category: { contains: '' } })).toEqual(['q1', 'q2', 'q3', 'q4']);
+        // Longer than D1's 50-byte LIKE pattern limit.
+        expect(await ids({ title: { contains: 'x'.repeat(200) } })).toEqual([]);
+      });
+    });
   });
 }
 
@@ -726,9 +781,6 @@ const ADMINS_ONLY: ContractWriteCondition = {
 
 /**
  * Proves `updateIf`/`deleteIf` semantics (spec 059) are identical across every `DatabaseAdapter` —
- * apart from the pre-existing `DatabaseWhere` `ne`-on-NULL divergence (JS `undefined !== x` is true, SQL
- * `NULL != x` is unknown), which this suite deliberately does not exercise and which `targetMatches`
- * inherits (use `eq`, or `in`, for compare-and-set) —
  * applied vs. not-applied results, missing targets, both condition clauses, evaluation against the
  * row's *current* state, conflicting writers, precedence over unique constraints, and no partial
  * application. It uses two fixed collections, `roster` and `roster_other` — an adapter over a

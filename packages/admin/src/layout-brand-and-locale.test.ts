@@ -121,3 +121,36 @@ describe('admin shell identity and language (spec 113)', () => {
     expect(root.textContent).toContain('Salir');
   });
 });
+
+describe('navigation follows what the user may open (spec 120)', () => {
+  it.each([
+    ['admin', ['/admin/collections', '/admin/analytics', '/admin/users']],
+    ['editor', ['/admin/collections']],
+    ['viewer', ['/admin/collections']]
+  ])('shows %s only the destinations their role can use', async (role, expected) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([
+          {
+            path: 'admin',
+            component: ForgeAdminLayoutComponent,
+            children: [
+              { path: 'analytics', component: Page },
+              { path: '**', component: Page }
+            ]
+          }
+        ]),
+        provideForgeCms({ transport: transport.transport })
+      ]
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/admin/collections');
+    await h.answer(transport, '/auth/me', { data: { id: 'u', email: 'u@test.dev', role } });
+    const nav = (harness.routeNativeElement as HTMLElement).querySelector('volt-sidebar nav');
+    const links = Array.from(nav?.querySelectorAll('a[href]') ?? []).map((a) =>
+      a.getAttribute('href')
+    );
+    expect(links).toEqual(expected);
+  });
+});

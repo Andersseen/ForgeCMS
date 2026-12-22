@@ -5,6 +5,7 @@ import { InMemoryDatabaseAdapter } from '@forge-cms/db';
 import { UsersCollectionAuthAdapter, defineUsersCollection } from '@forge-cms/auth';
 import type { ApiContext } from '@forge-cms/api';
 import { ForgeCmsRuntime } from './runtime.js';
+import { createForgeRouter } from './router.js';
 import { BOOTSTRAP_SECRET_HEADER, handleBootstrapAdmin, handleMe } from './auth-handlers.js';
 
 const SECRET = 'test-installation-secret-0123456789';
@@ -136,6 +137,37 @@ describe('handleBootstrapAdmin (spec 113)', () => {
     const res = await handleBootstrapAdmin(ctx(req(good, authed)), { runtime, secret: SECRET });
     expect(res.status).toBe(409);
     expect(await usersOf(runtime)).toHaveLength(1);
+  });
+
+  it('keeps public signup from bypassing the installation secret (spec 120)', async () => {
+    const runtime = await build();
+    const router = createForgeRouter({
+      getRuntime: () => runtime,
+      routes: { signup: true, bootstrap: { secret: SECRET } }
+    });
+    const post = (path: string, email: string, headers: Record<string, string> = {}) =>
+      router({
+        env: { userDatabase: runtime.adapters.database as InMemoryDatabaseAdapter },
+        request: new Request(`https://forge.test/api/auth/${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...headers },
+          body: JSON.stringify({ email, password: good.password })
+        })
+      });
+
+    const early = await Promise.all(
+      Array.from({ length: 5 }, (_, i) => post('signup', `intruder${i}@example.com`))
+    );
+    expect(early.map((res) => res.status)).toEqual([404, 404, 404, 404, 404]);
+    expect(await usersOf(runtime)).toEqual([]);
+
+    expect((await post('bootstrap', good.email)).status).toBe(401);
+    expect((await post('bootstrap', good.email, authed)).status).toBe(201);
+    const late = await post('signup', 'reader@example.com');
+    expect(late.status).toBe(201);
+    expect(((await late.json()) as { data: { user: unknown } }).data.user).toMatchObject({
+      role: 'viewer'
+    });
   });
 
   it('lets exactly one of many competing first requests win, and persists nothing for the rest', async () => {

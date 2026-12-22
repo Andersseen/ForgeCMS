@@ -2,6 +2,7 @@ import type { FieldMeta } from '@forge-cms/angular';
 import {
   documentImageUrl,
   documentLabel,
+  localizedText,
   richTextToPlainText,
   truncate
 } from './document-label.js';
@@ -31,8 +32,17 @@ function isEmpty(value: unknown): boolean {
  * `[object Object], [object Object]`, a relation showed a raw UUID, and a `group` showed
  * `[object Object]` — the three kinds a content editor most needs to recognise at a glance.
  */
-export function toCellView(field: FieldMeta, value: unknown): CellView {
+export function toCellView(
+  field: FieldMeta,
+  value: unknown,
+  /** Order in which translations are tried; see `localizedText`. */
+  locales?: readonly string[]
+): CellView {
   if (isEmpty(value)) return EMPTY;
+  if (field.localized === true && typeof value === 'object') {
+    const text = localizedText(value, locales);
+    return text === null ? EMPTY : toCellView({ ...field, localized: false }, text);
+  }
 
   switch (field.kind) {
     case 'boolean':
@@ -51,23 +61,26 @@ export function toCellView(field: FieldMeta, value: unknown): CellView {
     }
 
     case 'textarea':
-      return { kind: 'muted', text: truncate(String(value)) };
+      return {
+        kind: 'muted',
+        text: truncate(typeof value === 'object' ? JSON.stringify(value) : String(value))
+      };
 
     case 'upload': {
       // With `depth: 1` this is the media document; without it, a bare id.
       const url = documentImageUrl(value);
-      const label = documentLabel(value);
+      const label = documentLabel(value, undefined, locales);
       return url ? { kind: 'image', url, text: label } : { kind: 'muted', text: label };
     }
 
     case 'relation': {
       if (Array.isArray(value)) {
-        const labels = value.map((item) => documentLabel(item));
+        const labels = value.map((item) => documentLabel(item, undefined, locales));
         return labels.length <= 2
           ? { kind: 'text', text: labels.join(', ') }
           : { kind: 'count', text: `${labels[0]} +${labels.length - 1}` };
       }
-      return { kind: 'text', text: documentLabel(value) };
+      return { kind: 'text', text: documentLabel(value, undefined, locales) };
     }
 
     case 'group':
@@ -91,6 +104,9 @@ export function toCellView(field: FieldMeta, value: unknown): CellView {
       return { kind: 'text', text: String(value) };
 
     default:
-      return { kind: 'text', text: truncate(String(value)) };
+      // Text by schema, an object by history (the field was localized, or another kind, once).
+      return typeof value === 'object'
+        ? { kind: 'muted', text: truncate(JSON.stringify(value), 60) }
+        : { kind: 'text', text: truncate(String(value)) };
   }
 }

@@ -5,7 +5,12 @@ import { RouterLink } from '@angular/router';
 import { PageHeaderComponent, describeAdminError } from '@forge-cms/admin';
 import { VoltNativeButton } from '@voltui/components';
 import { DemoNoticeComponent } from '../../components/demo-notice.component';
-import { ForgeAnalyticsApiService, injectForgeClient } from '@forge-cms/angular';
+import {
+  ForgeAnalyticsApiService,
+  ForgeAuthSession,
+  canManageUsers,
+  injectForgeClient
+} from '@forge-cms/angular';
 import type { AnalyticsSummaryResponse } from '@forge-cms/angular';
 import type { DemoDocument, DemoSchema } from '../../forge-schema';
 
@@ -105,58 +110,63 @@ import type { DemoDocument, DemoSchema } from '../../forge-schema';
           }
         </div>
 
-        <div class="rounded-xl border border-border bg-card">
-          <div class="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
-            <h2 class="text-sm font-medium">
-              Site traffic
-              <span class="ml-1 rounded-full border border-border px-2 py-0.5 text-[0.65rem]"
-                >Experimental</span
-              >
-            </h2>
-            <a routerLink="/admin/analytics" class="text-sm text-muted-foreground hover:underline">
-              View analytics →
-            </a>
-          </div>
-
-          <div class="px-5 py-4" aria-live="polite">
-            @if (analyticsLoading()) {
-              <p class="text-sm text-muted-foreground">Loading…</p>
-            } @else if (analyticsError(); as message) {
-              <div role="alert" class="text-sm">
-                <p class="text-destructive">{{ message }}</p>
-                <button
-                  type="button"
-                  voltButton
-                  variant="link"
-                  size="sm"
-                  class="mt-2"
-                  (click)="retryAnalytics()"
+        @if (canSeeAnalytics()) {
+          <div class="rounded-xl border border-border bg-card">
+            <div class="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+              <h2 class="text-sm font-medium">
+                Site traffic
+                <span class="ml-1 rounded-full border border-border px-2 py-0.5 text-[0.65rem]"
+                  >Experimental</span
                 >
-                  Try again
-                </button>
-              </div>
-            } @else if (analytics(); as summary) {
-              @if (!summary.configured) {
-                <p class="text-sm text-muted-foreground" data-analytics-state="unconfigured">
-                  Traffic reporting is not switched on for this site yet. Once the Cloudflare
-                  Analytics Engine binding and read token are set, visits appear here.
-                </p>
-              } @else if ((summary.totals?.pageviews ?? 0) === 0) {
-                <p class="text-sm text-muted-foreground" data-analytics-state="empty">
-                  No visits recorded in the last 7 days.
-                </p>
-              } @else {
-                <p class="text-xs text-muted-foreground">Pageviews, last 7 days</p>
-                <p class="mt-2 text-2xl font-semibold" data-analytics-state="traffic">
-                  {{ summary.totals?.pageviews ?? 0 }}
-                </p>
-                @if (analyticsChangeLabel(); as change) {
-                  <p class="mt-1 text-xs text-muted-foreground">{{ change }}</p>
+              </h2>
+              <a
+                routerLink="/admin/analytics"
+                class="text-sm text-muted-foreground hover:underline"
+              >
+                View analytics →
+              </a>
+            </div>
+
+            <div class="px-5 py-4" aria-live="polite">
+              @if (analyticsLoading()) {
+                <p class="text-sm text-muted-foreground">Loading…</p>
+              } @else if (analyticsError(); as message) {
+                <div role="alert" class="text-sm">
+                  <p class="text-destructive">{{ message }}</p>
+                  <button
+                    type="button"
+                    voltButton
+                    variant="link"
+                    size="sm"
+                    class="mt-2"
+                    (click)="retryAnalytics()"
+                  >
+                    Try again
+                  </button>
+                </div>
+              } @else if (analytics(); as summary) {
+                @if (!summary.configured) {
+                  <p class="text-sm text-muted-foreground" data-analytics-state="unconfigured">
+                    Traffic reporting is not switched on for this site yet. Once the Cloudflare
+                    Analytics Engine binding and read token are set, visits appear here.
+                  </p>
+                } @else if ((summary.totals?.pageviews ?? 0) === 0) {
+                  <p class="text-sm text-muted-foreground" data-analytics-state="empty">
+                    No visits recorded in the last 7 days.
+                  </p>
+                } @else {
+                  <p class="text-xs text-muted-foreground">Pageviews, last 7 days</p>
+                  <p class="mt-2 text-2xl font-semibold" data-analytics-state="traffic">
+                    {{ summary.totals?.pageviews ?? 0 }}
+                  </p>
+                  @if (analyticsChangeLabel(); as change) {
+                    <p class="mt-1 text-xs text-muted-foreground">{{ change }}</p>
+                  }
                 }
               }
-            }
+            </div>
           </div>
-        </div>
+        }
       </div>
 
       <section aria-labelledby="quick-links-title" class="rounded-xl border border-border bg-card">
@@ -184,6 +194,7 @@ export class AdminDashboardPage implements OnInit {
   // Typed by the content model (spec 076): slugs, `where`/`sort` fields and results are checked.
   private readonly api = injectForgeClient<DemoSchema>();
   private readonly analyticsApi = inject(ForgeAnalyticsApiService);
+  private readonly session = inject(ForgeAuthSession);
 
   protected readonly bookings = signal<DemoDocument<'bookings'>[]>([]);
   protected readonly serviceCount = signal(0);
@@ -196,6 +207,8 @@ export class AdminDashboardPage implements OnInit {
   // stat tile. Four real states, none of them fabricated: loading, `configured: false` (no
   // CLOUDFLARE_ANALYTICS_TOKEN/CLOUDFLARE_ACCOUNT_ID on this deployment), configured with no
   // traffic yet, and traffic. A failed request offers a retry; it never shows a number.
+  // The endpoint is admin-only, so nobody else gets the card or the request.
+  protected readonly canSeeAnalytics = computed(() => canManageUsers(this.session.user()));
   protected readonly analytics = signal<AnalyticsSummaryResponse | null>(null);
   protected readonly analyticsLoading = signal(true);
   protected readonly analyticsError = signal<string | null>(null);
@@ -247,7 +260,7 @@ export class AdminDashboardPage implements OnInit {
 
   ngOnInit(): void {
     void this.load();
-    void this.loadAnalytics();
+    if (this.canSeeAnalytics()) void this.loadAnalytics();
   }
 
   protected retry(): void {

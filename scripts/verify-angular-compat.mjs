@@ -258,6 +258,7 @@ function manifest(combination, tarballs) {
     type: 'module',
     dependencies,
     devDependencies,
+    packageManager: 'pnpm@10.11.0',
     pnpm: {
       // Forge's internal dependency (`admin` → `angular` → `core`) must resolve to the tarballs too.
       overrides: forge,

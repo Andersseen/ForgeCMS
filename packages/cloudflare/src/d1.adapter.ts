@@ -1,4 +1,4 @@
-import type { CollectionDefinition } from '@forge-cms/core';
+import type { AnyField, CollectionDefinition } from '@forge-cms/core';
 import type {
   AtomicWriteOperation,
   AtomicWriteResult,
@@ -14,6 +14,7 @@ import type {
   RunMigrationsOptions,
   SchemaPlan,
   SqliteSchemaExecutor,
+  WhereOperator,
   WriteCondition
 } from '@forge-cms/db';
 import {
@@ -53,12 +54,91 @@ export interface D1AdapterOptions {
 const SYSTEM_COLUMNS = ['id', 'created_at', 'updated_at', '_status', '_storageKey'];
 
 function assertValidColumn(key: string, collectionDef: CollectionDefinition | undefined): void {
-  if (SYSTEM_COLUMNS.includes(key) || collectionDef?.fields[key]) return;
+  if (SYSTEM_COLUMNS.includes(key) || (collectionDef && Object.hasOwn(collectionDef.fields, key)))
+    return;
   throw new Error(`Unknown column '${key}'`);
 }
 
 /** Longest `in` list bound value by value; longer lists travel as one JSON parameter (D1: 100 parameters per statement). */
 const IN_LIST_PARAMETER_MAX = 50;
+
+/** A `where` operand as its column stores it, so a comparison sees the same representation on both sides. */
+function toOperand(value: unknown, field: AnyField | undefined): unknown {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'boolean') return value ? 1 : 0;
+  if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+  return field && field.kind !== 'boolean' ? toDbValue(value, field.kind) : value;
+}
+
+const lowerAscii = (value: string): string => value.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+/**
+ * One operator on one column, with exactly the semantics of `matchesWhere` (spec 120): never SQL's
+ * three-valued `NULL`, and never a pattern — `instr` has no wildcards and is not subject to D1's 50-byte
+ * `LIKE` pattern limit. Pushes its values onto `bindings` in placeholder order.
+ */
+function columnCondition(
+  key: string,
+  field: AnyField | undefined,
+  operator: WhereOperator,
+  value: unknown,
+  bindings: unknown[]
+): string {
+  const column = `"${key}"`;
+  if (value === undefined) return '0';
+  if (value === null) {
+    if (operator === 'eq') return `${column} IS NULL`;
+    return operator === 'ne' ? `${column} IS NOT NULL` : '0';
+  }
+  const compare = (symbol: string): string => {
+    bindings.push(toOperand(value, field));
+    return `${column} ${symbol} ?`;
+  };
+  switch (operator) {
+    case 'eq':
+      return compare('=');
+    case 'ne':
+      return `(${compare('!=')} OR ${column} IS NULL)`;
+    case 'gt':
+      return compare('>');
+    case 'gte':
+      return compare('>=');
+    case 'lt':
+      return compare('<');
+    case 'lte':
+      return compare('<=');
+    case 'in': {
+      if (!Array.isArray(value)) return '0';
+      const values = value
+        .filter((v) => v !== null && v !== undefined)
+        .map((v) => toOperand(v, field));
+      let listed = '0';
+      if (values.length > IN_LIST_PARAMETER_MAX) {
+        // One bound parameter however long the list: D1 allows 100 per statement, so a long `in` bound
+        // value by value would be a provider-level 500 (spec 090, K3). Same set semantics as IN (?, ?, …).
+        bindings.push(JSON.stringify(values));
+        listed = `${column} IN (SELECT value FROM json_each(?))`;
+      } else if (values.length > 0) {
+        bindings.push(...values);
+        listed = `${column} IN (${values.map(() => '?').join(', ')})`;
+      }
+      return value.includes(null) ? `(${listed} OR ${column} IS NULL)` : listed;
+    }
+    case 'contains': {
+      if (typeof value !== 'string') return '0';
+      const needle = lowerAscii(value);
+      if (field?.options.localized !== true) {
+        bindings.push(needle);
+        return `instr(lower(${column}), ?) > 0`;
+      }
+      bindings.push(needle, needle);
+      return `CASE WHEN json_valid(${column}) THEN EXISTS (SELECT 1 FROM json_each(${column}) WHERE json_each.type = 'text' AND instr(lower(json_each.value), ?) > 0) ELSE instr(lower(${column}), ?) > 0 END`;
+    }
+    case 'containsValue':
+      bindings.push(value);
+      return `EXISTS (SELECT 1 FROM json_each(${column}) WHERE value = ?)`;
+  }
+}
 
 export class D1DatabaseAdapter implements DatabaseAdapter {
   readonly name = 'd1';
@@ -204,49 +284,11 @@ export class D1DatabaseAdapter implements DatabaseAdapter {
 
       assertValidColumn(key, collectionDef);
       const field = collectionDef?.fields[key];
-      const coerce = (v: unknown) => (field ? toDbValue(v, field.kind) : v);
       const bindings: unknown[] = [];
 
-      const conditions = toOperatorValues(value).map(({ operator, value: opValue }) => {
-        switch (operator) {
-          case 'ne':
-            bindings.push(coerce(opValue));
-            return `"${key}" != ?`;
-          case 'gt':
-            bindings.push(coerce(opValue));
-            return `"${key}" > ?`;
-          case 'gte':
-            bindings.push(coerce(opValue));
-            return `"${key}" >= ?`;
-          case 'lt':
-            bindings.push(coerce(opValue));
-            return `"${key}" < ?`;
-          case 'lte':
-            bindings.push(coerce(opValue));
-            return `"${key}" <= ?`;
-          case 'in': {
-            const values = (opValue as unknown[]).map(coerce);
-            if (values.length > IN_LIST_PARAMETER_MAX) {
-              // One bound parameter however long the list: D1 allows 100 per statement, so a long `in` bound
-              // value by value would be a provider-level 500 (spec 090, K3). Same set semantics as IN (?, ?, …).
-              bindings.push(JSON.stringify(values));
-              return `"${key}" IN (SELECT value FROM json_each(?))`;
-            }
-            bindings.push(...values);
-            return `"${key}" IN (${values.map(() => '?').join(', ')})`;
-          }
-          case 'contains':
-            bindings.push(`%${opValue as string}%`);
-            return `"${key}" LIKE ?`;
-          case 'containsValue':
-            bindings.push(opValue);
-            return `EXISTS (SELECT 1 FROM json_each("${key}") WHERE value = ?)`;
-          case 'eq':
-          default:
-            bindings.push(coerce(opValue));
-            return `"${key}" = ?`;
-        }
-      });
+      const conditions = toOperatorValues(value).map(({ operator, value: opValue }) =>
+        columnCondition(key, field, operator, opValue, bindings)
+      );
 
       parts.push({ sql: conditions.join(' AND '), bindings });
     }

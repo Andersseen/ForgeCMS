@@ -21,7 +21,7 @@ import { ForgeAdminI18n } from './admin-i18n.js';
 import { describeAdminError } from './admin-error.js';
 import { findSearchableField } from './content-query.js';
 import { debounce } from './debounce.js';
-import { documentImageUrl, documentLabel } from './document-label.js';
+import { documentImageUrl, documentLabel, labelLocales } from './document-label.js';
 import { EmptyStateComponent } from './empty-state.component.js';
 import { ErrorStateComponent } from './error-state.component.js';
 import { ForgeConfirmDialogComponent } from './confirm-dialog.component.js';
@@ -366,7 +366,8 @@ export class ForgeMediaLibraryComponent {
   private readonly session = inject(ForgeAuthSession);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly m = inject(ForgeAdminI18n).m;
+  private readonly i18n = inject(ForgeAdminI18n);
+  protected readonly m = this.i18n.m;
 
   protected readonly bootLoading = signal(true);
   protected readonly bootError = signal<string | null>(null);
@@ -605,7 +606,7 @@ export class ForgeMediaLibraryComponent {
   }
 
   protected nameOf(doc: MediaDoc): string {
-    return text(doc['filename']) ?? documentLabel(doc);
+    return text(doc['filename']) ?? documentLabel(doc, undefined, labelLocales(this.i18n.locale()));
   }
   protected typeOf(doc: MediaDoc): string | null {
     return text(doc['contentType']);

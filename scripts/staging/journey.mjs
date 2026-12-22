@@ -10,6 +10,8 @@ import { resolve } from 'node:path';
  *   journey.mjs read   --origin https://… [--state …]                     reads only: auth, content, relation, R2 bytes (post-redeploy / restore)
  *   journey.mjs post-write --origin https://… [--state …]                 one new write (restored environment)
  *
+ * `write` reads the environment's installation secret from `SETUP_TOKEN` (never from argv).
+ *
  * The disposable admin password is generated here and kept only in the gitignored state file. Cookies, tokens
  * and passwords are never printed.
  */
@@ -146,9 +148,16 @@ async function write() {
   const status = await api('/api/account/me', { auth: false });
   check('starts anonymous', status.status === 401);
   if (!state.email) {
+    const setup = { 'x-forge-setup-secret': process.env.SETUP_TOKEN ?? '' };
+    const noSecret = await api('/api/bootstrap-admin', {
+      method: 'POST',
+      body: { email: 'x@y.invalid', password: 'zzzzzzzzzz' },
+      auth: false
+    });
+    check('bootstrap without the setup token → 401', noSecret.status === 401);
     const emptyProbe = await api('/api/bootstrap-admin', { method: 'POST', body: {}, auth: false });
     check(
-      'bootstrap probe on empty D1 → 400 (not 409): zero users',
+      'bootstrap probe with an empty body → 400',
       emptyProbe.status === 400,
       `status ${emptyProbe.status}`
     );
@@ -159,6 +168,7 @@ async function write() {
     const boot = await api('/api/bootstrap-admin', {
       method: 'POST',
       body: { email: state.email, password: state.password, name: 'R03 Admin' },
+      headers: setup,
       auth: false
     });
     takeCookie(boot);
@@ -175,6 +185,7 @@ async function write() {
     const again = await api('/api/bootstrap-admin', {
       method: 'POST',
       body: { email: 'x@y.invalid', password: 'zzzzzzzzzz' },
+      headers: setup,
       auth: false
     });
     check('second bootstrap → 409', again.status === 409);

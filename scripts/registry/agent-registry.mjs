@@ -68,6 +68,7 @@ export async function verifyAgentRegistry({ workDir, version, reportDir }) {
           '@forge-cms/agent': forge['@forge-cms/agent'],
           '@modelcontextprotocol/sdk': sdk
         },
+        packageManager: 'pnpm@10.11.0',
         pnpm: { overrides: forge }
       },
       null,

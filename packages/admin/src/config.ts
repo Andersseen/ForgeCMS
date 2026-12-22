@@ -136,7 +136,9 @@ export function adminNavFor(
     contentItems.push({
       label: labels?.analytics ?? 'Analytics',
       routerLink: `${basePath}/analytics`,
-      icon: 'analytics'
+      icon: 'analytics',
+      // The documented summary endpoint answers administrators only.
+      adminOnly: true
     });
   }
   const groups: ForgeAdminNavGroup[] = [
