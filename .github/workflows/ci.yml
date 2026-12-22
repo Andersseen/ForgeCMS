@@ -6,8 +6,9 @@ name: CI
 #   forge-cms-demo  → apps/demo-aesthetics  (the clinic demo the landing page links to)
 # Releases: Changesets. `changeset-check` blocks PRs that touch packages/* without a changeset
 # and exits successfully as a no-op on main pushes so release runs do not show a skipped check;
-# `release` opens or updates the version PR. Stable npm publication runs only on the push
-# that introduces the package versions, using Trusted Publishing through `npm-release`.
+# `release-plan` opens or updates the version PR and decides whether this push introduces a version.
+# Only then does `release` run and ask for the `npm-release` approval, to publish to npm with Trusted
+# Publishing. Every other push to main skips it, so there is nothing to approve.
 
 on:
   push:
@@ -409,23 +410,22 @@ jobs:
         # Pre mode aware (spec 092/093): a PR that also contains the prerelease version commit consumed its own changesets.
         run: node scripts/check-changesets.mjs origin/main
 
-  release:
-    name: Release packages to npm
+  # Has no environment and no npm identity: it can prepare a release, never publish one.
+  release-plan:
+    name: Plan release
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     needs: [checks, e2e, certify, reliability, stability]
     # Same guard as deploy/deploy-demo: real pushes to main only, never PRs or forks.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # Spec 108: maintainer approval and publication from main only.
-    environment: npm-release
     permissions:
       contents: write
       pull-requests: write
-      id-token: write
+    outputs:
+      publish: ${{ steps.mode.outputs.publish }}
 
     steps:
-      # Depth 2: the GitHub release step compares HEAD's package versions with its first parent's and
-      # tags only the commit that introduced the version (spec 072 §9).
+      # Depth 2: the version transition is HEAD's package versions against its first parent's.
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -456,34 +456,62 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Changesets may leave the working tree on its generated PR branch. Build and publish
-      # exclusively from the triggering commit, where the version transition was checked.
-      - name: Restore working tree to the triggering commit
-        if: steps.mode.outputs.publish == 'true'
-        run: git checkout --detach "${{ github.sha }}"
+  release:
+    name: Release packages to npm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: [release-plan]
+    # An environment asks for its approval as soon as the job starts, so the decision has to be made
+    # before this job: skipped here means nobody is asked.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.release-plan.outputs.publish == 'true'
+    # Spec 108: maintainer approval and publication from main only.
+    environment: npm-release
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      # Depth 2: the GitHub release step compares HEAD's package versions with its first parent's and
+      # tags only the commit that introduced the version (spec 072 §9).
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Install npm with Trusted Publishing support
-        if: steps.mode.outputs.publish == 'true'
         run: |
           npm install --global npm@11.21.3
           npm --version
 
       - name: Build all packages
-        if: steps.mode.outputs.publish == 'true'
         run: pnpm build
 
       - name: Verify packed package installation
-        if: steps.mode.outputs.publish == 'true'
         run: pnpm release:verify
 
       # pnpm packs workspace references and delegates publication to npm on PATH. The npm CLI
       # uses this job's OIDC identity. No token or registry-url is passed to the publisher.
       - name: Publish package versions missing from npm
-        if: steps.mode.outputs.publish == 'true'
         run: pnpm release:publish-unpublished
 
       - name: Create GitHub release
-        if: steps.mode.outputs.publish == 'true'
         run: pnpm release:github --mode stable
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

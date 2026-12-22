@@ -190,12 +190,23 @@ describe('stable publication', () => {
     assert.match(stable, /id-token: write/);
     assert.match(stable, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
     assert.doesNotMatch(stable, /NODE_AUTH_TOKEN|NPM_TOKEN|registry-url:|publish: pnpm/);
-    assert.match(
-      stable,
-      /if: steps\.mode\.outputs\.publish == 'true'\n\s+run: pnpm release:publish-unpublished/
-    );
+    // Spec 108 (2026-12-22): the whole job is skipped, so no approval is asked for, without a new version.
+    assert.match(stable, /needs: \[release-plan\]/);
+    assert.match(stable, /&&\s+needs\.release-plan\.outputs\.publish == 'true'\n/);
+    assert.equal(yml.match(/run: pnpm release:publish-unpublished/g)?.length, 1);
+    assert.match(stable, /run: pnpm release:publish-unpublished/);
     assert.ok(
       stable.indexOf('npm install --global npm@') < stable.indexOf('release:publish-unpublished')
     );
+  });
+
+  it('plans the release after every check, without an approval or a way to publish', () => {
+    const yml = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+    const plan = yml.slice(yml.indexOf('  release-plan:\n'), yml.indexOf('  release:\n'));
+    assert.match(plan, /needs: \[checks, e2e, certify, reliability, stability\]/);
+    assert.match(plan, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+    assert.match(plan, /publish: \$\{\{ steps\.mode\.outputs\.publish \}\}/);
+    assert.match(plan, /uses: changesets\/action@/);
+    assert.doesNotMatch(plan, /environment:|id-token|NPM_TOKEN|release:publish|publish: pnpm/);
   });
 });

@@ -117,6 +117,19 @@ Applied after the maintainer's confirmation in the session. Read back from the A
 
 **Pending (maintainer action):** add `NPM_TOKEN` as a secret of `npm-release` and delete the repository secret (or switch to npm trusted publishing). The repository secret remains readable from the environment job until then, so publication works either way, and approval is already required.
 
+### Amended (2026-12-22): approval only when there is something to publish
+
+An environment asks for its approval when its job starts, so every push to `main` waited for one even
+when no package version had changed. `ci.yml` now has two jobs:
+
+- `release-plan`, without the environment and without an npm identity, opens or updates the Version
+  Packages PR and runs `release-mode.mjs`.
+- `release` keeps `environment: npm-release` and is skipped unless that script reports a new version.
+
+This replaces one rule of 2b: `changesets/action` on `main` no longer waits for approval, because it only
+prepares a PR that the maintainer still has to merge. Publishing always waits.
+`scripts/release-decision.test.mjs` pins this.
+
 ## 3. Security review of the 1.1 diff
 
 Done (see the dossier's "1.1.0 security review"): no critical/high/medium finding. The review covers specs 103–107 (`git diff eb1f9f0..HEAD`), with findings and how each is resolved. Acceptance: no unmitigated critical/high findings.
