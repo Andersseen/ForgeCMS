@@ -1,0 +1,98 @@
+name: Preview
+
+# One public URL per pull request: https://pr-<number>.forge-cms.pages.dev, updated on every push and shown
+# by GitHub as the pull request's `preview` deployment. It is apps/www on Cloudflare Pages' preview
+# environment: in-memory data and its own AUTH_SECRET, never the production database (wrangler.toml,
+# [env.preview]). Independent of ci.yml: it neither waits for the checks nor replaces them.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/www/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'wrangler.toml'
+      - 'scripts/verify-deployment.mjs'
+      - '.github/workflows/preview.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Preview · www
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Forks and Dependabot get no repository secrets, so they cannot deploy: skipped, not failed.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    environment:
+      name: preview
+      url: ${{ steps.target.outputs.url }}
+    env:
+      # `pr-<number>`, never the branch name: it cannot be `main`, which Pages deploys to production.
+      PREVIEW_BRANCH: pr-${{ github.event.pull_request.number }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The branch's own catalogs, not Glossa's: a pull request may add texts nobody has published yet.
+      - name: Build www
+        run: pnpm build:www
+
+      # Created once, for the preview environment only. The value is never printed.
+      - name: Ensure the preview AUTH_SECRET exists
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          names=$(pnpm exec wrangler pages secret list --project-name=forge-cms --env=preview)
+          grep -q -- '- AUTH_SECRET:' <<< "$names" && exit 0
+          openssl rand -base64 48 | pnpm exec wrangler pages secret put AUTH_SECRET --project-name=forge-cms --env=preview
+
+      - name: Deploy the preview to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >
+          pnpm exec wrangler pages deploy apps/www/dist/analog/public
+          --project-name=forge-cms
+          --branch="$PREVIEW_BRANCH"
+          --commit-hash=${{ github.event.pull_request.head.sha }}
+          --commit-dirty=true
+
+      - name: Publish the preview URL
+        id: target
+        run: |
+          url="https://$PREVIEW_BRANCH.forge-cms.pages.dev"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      # Also fails if the preview ever reports a database other than the in-memory one.
+      - name: Verify the preview is healthy and isolated from production
+        env:
+          DEPLOY_HEALTH_ORIGIN: ${{ steps.target.outputs.url }}
+        run: node scripts/verify-deployment.mjs www-preview

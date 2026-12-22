@@ -11,3 +11,10 @@ pages_build_output_dir = "apps/www/dist/analog/public"
 binding = "DB"
 database_name = "forge-cms"
 database_id = "1b95312e-12c4-4d5e-b282-6d5067772754"
+
+# Pull request previews (`wrangler pages deploy --branch=pr-<number>`, .github/workflows/preview.yml).
+# Without this section Pages applies the bindings above to previews too, so a pull request would sync its
+# schema into, and write to, the production database. No `DB` here means the in-memory adapter: every
+# preview starts from the seed, and one branch's schema can never block another's.
+[env.preview]
+d1_databases = []

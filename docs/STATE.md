@@ -1,5 +1,9 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-22 (pull request previews, branch `ci/pr-previews`).** `preview.yml` deploys `apps/www` for each same-repository pull request to `https://pr-<number>.forge-cms.pages.dev`; `[env.preview]` in `wrangler.toml` keeps previews off the production D1 (in-memory data). No `packages/*` change. See docs/DEPLOYMENT-HEALTH.md.
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-22 (CI: npm approval only for a new version, branch `ci/npm-approval-only-on-release`).** `ci.yml` splits the release into `release-plan` (version PR and decision, no approval) and `release` (publishes, behind `npm-release`, skipped when no version changed). No `packages/*` change. See the 2026-12-22 amendment in docs/specs/108.
 >
 > _Previous updates (history kept as written):_
