@@ -15,5 +15,10 @@ export const ROADMAP_CARDS = V2_MILESTONES.map((milestone) => ({
   status: milestone.status,
   statusKey: `roadmap.status.${milestone.status}` as SiteMessageKey,
   titleKey: `roadmap.milestones.${milestone.id}.title` as SiteMessageKey,
-  summaryKey: `roadmap.milestones.${milestone.id}.summary` as SiteMessageKey
+  summaryKey: `roadmap.milestones.${milestone.id}.summary` as SiteMessageKey,
+  /** What is already in a published release, and which one; absent while nothing is. */
+  ...(milestone.releases !== undefined && {
+    versions: milestone.releases.join(' · '),
+    deliveredKey: `roadmap.milestones.${milestone.id}.delivered` as SiteMessageKey
+  })
 }));

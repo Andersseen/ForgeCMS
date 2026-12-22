@@ -346,7 +346,7 @@ test('localization example is truthful about what is supported', async ({ page }
   await expect(localization).toContainText('Facial treatments');
   await expect(localization).toContainText('Tratamientos faciales');
   await expect(localization).toContainText('text and textarea');
-  await expect(localization).toContainText('not localized in 1.0');
+  await expect(localization).toContainText('not localized yet');
   await expect(localization.getByRole('link', { name: /Localization guide/ })).toHaveAttribute(
     'href',
     new RegExp('/docs/collections$')
@@ -359,12 +359,17 @@ test('the homepage roadmap shows the shipped baseline and canonical V2 statuses'
   await page.goto('/');
 
   const roadmap = page.locator('#roadmap');
-  await expect(roadmap).toContainText('ForgeCMS 1.0.0 is shipped');
+  await expect(roadmap).toContainText(`ForgeCMS ${CURRENT_FORGE_VERSION} is published`);
   await expect(
     roadmap.getByRole('list', { name: 'ForgeCMS 2.0 milestones' }).getByRole('listitem')
   ).toHaveCount(10);
-  await expect(roadmap.locator('[data-status="Next"]')).toContainText('V2-01');
-  await expect(roadmap.locator('[data-status="Planned"]')).toHaveCount(9);
+  await expect(roadmap.locator('[data-status="Shipped"]')).toContainText('V2-01');
+  await expect(roadmap.locator('[data-status="Available"]')).toHaveCount(4);
+  await expect(roadmap.locator('[data-status="Available"]').last()).toContainText(
+    'In ForgeCMS 1.11'
+  );
+  await expect(roadmap.locator('[data-status="Next"]')).toContainText('V2-06');
+  await expect(roadmap.locator('[data-status="Planned"]')).toHaveCount(4);
   await expect(roadmap.getByRole('link', { name: 'Read the full roadmap' })).toHaveAttribute(
     'href',
     /\/docs\/roadmap$/
@@ -473,6 +478,38 @@ test('showcase connects the schema, content and API without a mutation', async (
   await expect(schema).toBeFocused();
   await expect(schema).toHaveAttribute('aria-selected', 'true');
   expect(mutations).toEqual([]);
+});
+
+test('the first screen always ends with the fire on the fold, on every kind of screen', async ({
+  page
+}) => {
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+    [844, 390],
+    [820, 1180],
+    [1273, 686],
+    [1282, 1288],
+    [1920, 1080],
+    [2560, 1440]
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('.forge-hero-ember-canvas')).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        fire: window.innerHeight - box('.forge-hero-ember').bottom,
+        above: box('.forge-hero-intro').top - box('.forge-header').bottom,
+        below: window.innerHeight - box('.forge-hero-actions').bottom
+      };
+    });
+    const screen = `${width}x${height}`;
+    expect(Math.abs(layout.fire), `fire on the fold at ${screen}`).toBeLessThanOrEqual(1);
+    expect(layout.above, `copy clear of the header at ${screen}`).toBeGreaterThanOrEqual(12);
+    expect(layout.below, `flames visible under the copy at ${screen}`).toBeGreaterThanOrEqual(50);
+  }
 });
 
 test('copy command reports success and provides a fallback on clipboard denial', async ({

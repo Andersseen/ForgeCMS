@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { CURRENT_FORGE_VERSION } from '../src/app/forge-release';
 
 /**
  * Spec 075: the official site's public surface under the production build — health, layout at the
@@ -191,7 +192,10 @@ test('shared-link metadata is present and follows the route', async ({ page, req
     '@context': 'https://schema.org',
     '@graph': expect.arrayContaining([
       expect.objectContaining({ '@type': 'WebSite', url: 'https://forgecms.dev/' }),
-      expect.objectContaining({ '@type': 'SoftwareSourceCode', softwareVersion: '1.0.0' })
+      expect.objectContaining({
+        '@type': 'SoftwareSourceCode',
+        softwareVersion: CURRENT_FORGE_VERSION
+      })
     ])
   });
 

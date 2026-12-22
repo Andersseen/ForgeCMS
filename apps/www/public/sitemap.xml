@@ -97,6 +97,9 @@
     <loc>https://forgecms.dev/docs/deployment</loc>
   </url>
   <url>
+    <loc>https://forgecms.dev/docs/editorial-workspace</loc>
+  </url>
+  <url>
     <loc>https://forgecms.dev/docs/fields</loc>
   </url>
   <url>
@@ -154,6 +157,9 @@
     <loc>https://forgecms.dev/docs/rest-api</loc>
   </url>
   <url>
+    <loc>https://forgecms.dev/docs/rich-text</loc>
+  </url>
+  <url>
     <loc>https://forgecms.dev/docs/roadmap</loc>
   </url>
   <url>
@@ -191,5 +197,8 @@
   </url>
   <url>
     <loc>https://forgecms.dev/docs/uploads</loc>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/docs/whats-new</loc>
   </url>
 </urlset>

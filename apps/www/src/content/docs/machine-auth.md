@@ -81,6 +81,9 @@ in your `access` functions, same as any other rule.
 
 ## Managing keys
 
+Administrators can also create and revoke keys in the admin: see
+[Optional admin pages](/docs/admin-ui#optional-admin-pages). From server code:
+
 ```ts
 await apiKeyAuth.listApiKeys(); // ApiKey[] — never includes the hash or the secret
 await apiKeyAuth.getApiKey(id); // ApiKey | null

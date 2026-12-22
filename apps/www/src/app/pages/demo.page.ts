@@ -18,7 +18,6 @@ import {
 } from '../demo-access';
 import { FooterComponent } from '../components/footer.component';
 import { i18n, textOf, type SiteText } from '../i18n/i18n';
-import { HeaderComponent } from '../components/header.component';
 
 @Component({
   selector: 'forge-cms-demo-page',
@@ -28,7 +27,6 @@ import { HeaderComponent } from '../components/header.component';
     MoveStaggerDirective,
     VoltBadge,
     VoltNativeButton,
-    HeaderComponent,
     FooterComponent,
     LmnArrowTopRightOnSquareIcon,
     LmnCheckIcon,
@@ -38,10 +36,8 @@ import { HeaderComponent } from '../components/header.component';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public min-h-screen landing-bg">
-      <forge-cms-header />
-
-      <main>
+    <div class="landing-bg">
+      <main id="main-content" tabindex="-1">
         <section class="mx-auto w-full max-w-7xl px-5 pb-16 pt-14 md:px-8 md:pb-22 md:pt-20">
           <volt-badge variant="secondary">{{ t('demo.badge') }}</volt-badge>
           <div class="mt-6 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">

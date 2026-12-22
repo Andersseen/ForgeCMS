@@ -1,6 +1,4 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { injectT } from '@etyma/angular';
-import { i18n } from '../i18n/i18n';
 import { AgentKitSectionComponent } from '../components/agent-kit-section.component';
 import { AnalyticsSectionComponent } from '../components/analytics-section.component';
 import { ClientFlowSectionComponent } from '../components/client-flow-section.component';
@@ -9,7 +7,6 @@ import { BentoSectionComponent } from '../components/bento-section.component';
 import { StorySectionComponent } from '../components/story-section.component';
 import { DemoInvitationComponent } from '../components/demo-invitation.component';
 import { FooterComponent } from '../components/footer.component';
-import { HeaderComponent } from '../components/header.component';
 import { HeroSectionComponent } from '../components/hero-section.component';
 import { PackagesSectionComponent } from '../components/packages-section.component';
 import { RoadmapSectionComponent } from '../components/roadmap-section.component';
@@ -18,7 +15,6 @@ import { RoadmapSectionComponent } from '../components/roadmap-section.component
   selector: 'forge-cms-landing',
   standalone: true,
   imports: [
-    HeaderComponent,
     HeroSectionComponent,
     StorySectionComponent,
     BentoSectionComponent,
@@ -33,9 +29,7 @@ import { RoadmapSectionComponent } from '../components/roadmap-section.component
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public forge-marketing landing-bg">
-      <a class="forge-skip-link" href="#main-content">{{ t('common.skipToContent') }}</a>
-      <forge-cms-header />
+    <div class="forge-marketing landing-bg">
       <main id="main-content" tabindex="-1">
         <forge-cms-hero-section />
         <forge-cms-story-section />
@@ -52,6 +46,4 @@ import { RoadmapSectionComponent } from '../components/roadmap-section.component
     </div>
   `
 })
-export class LandingPage {
-  protected readonly t = injectT(i18n);
-}
+export class LandingPage {}

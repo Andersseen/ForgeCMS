@@ -5,7 +5,7 @@ import { VoltBadge, VoltNativeButton } from '@voltui/components';
 import { LmnArrowRightIcon } from 'lumen-icons/arrow-right';
 import { LmnCheckIcon } from 'lumen-icons/check';
 import { LmnClipboardIcon } from 'lumen-icons/clipboard';
-import { CURRENT_FORGE_VERSION, CURRENT_RC_VERSION } from '../forge-release';
+import { CURRENT_FORGE_VERSION } from '../forge-release';
 import { i18n } from '../i18n/i18n';
 import { SiteLocaleService } from '../i18n/site-locale.service';
 import { installCommand } from '../landing-data';
@@ -96,7 +96,7 @@ import { ProductShowcaseComponent } from './product-showcase.component';
         </p>
       </div>
       <p class="forge-hero-note">
-        {{ t('hero.note', { version, candidate }) }}
+        {{ t('hero.note', { version }) }}
       </p>
     </section>
   `
@@ -104,7 +104,6 @@ import { ProductShowcaseComponent } from './product-showcase.component';
 export class HeroSectionComponent {
   protected readonly command = installCommand;
   protected readonly version = CURRENT_FORGE_VERSION;
-  protected readonly candidate = CURRENT_RC_VERSION;
   protected readonly copyStatus = signal<'' | 'copied' | 'failed'>('');
   protected readonly t = injectT(i18n);
   protected readonly site = inject(SiteLocaleService);

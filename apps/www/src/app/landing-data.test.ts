@@ -86,12 +86,13 @@ describe('landing content', () => {
     expect(analyticsFacts.ranges).toEqual(['24h', '7d', '30d', '90d']);
   });
 
-  it('shows one shipped baseline and the canonical V2 checkpoint statuses', () => {
-    expect(CURRENT_FORGE_VERSION).toBe('1.8.0');
+  it('shows the canonical V2 checkpoint statuses', () => {
     expect(V2_MILESTONES).toHaveLength(10);
     expect(V2_MILESTONES[0]?.id).toBe('V2-01');
-    expect(V2_MILESTONES[0]?.status).toBe('Next');
-    expect(V2_MILESTONES.slice(1).every((milestone) => milestone.status === 'Planned')).toBe(true);
+    expect(V2_MILESTONES[0]?.status).toBe('Shipped');
+    expect(V2_MILESTONES.filter(({ status }) => status === 'Next').map(({ id }) => id)).toEqual([
+      'V2-06'
+    ]);
   });
 
   it('shows the canonical milestone text in English, from the catalog', () => {

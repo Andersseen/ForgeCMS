@@ -60,22 +60,23 @@ import { LmnXMarkIcon } from 'lumen-icons/x-mark';
             routerLinkActive="is-active"
             [routerLinkActiveOptions]="landingMatch"
             ariaCurrentWhenActive="page"
-            >{{ t('navigation.product') }}</a
-          >
+            >{{ t('navigation.product')
+            }}<span class="forge-nav-indicator" aria-hidden="true"></span
+          ></a>
           <a
             class="forge-nav-link"
             [routerLink]="site.path('/demo')"
             routerLinkActive="is-active"
             ariaCurrentWhenActive="page"
-            >{{ t('navigation.demo') }}</a
-          >
+            >{{ t('navigation.demo') }}<span class="forge-nav-indicator" aria-hidden="true"></span
+          ></a>
           <a
             class="forge-nav-link"
             [routerLink]="site.path('/docs')"
             routerLinkActive="is-active"
             ariaCurrentWhenActive="page"
-            >{{ t('navigation.docs') }}</a
-          >
+            >{{ t('navigation.docs') }}<span class="forge-nav-indicator" aria-hidden="true"></span
+          ></a>
         </nav>
 
         <div class="hidden items-center gap-3 md:flex">

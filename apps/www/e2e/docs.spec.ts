@@ -93,6 +93,7 @@ test('the public roadmap is discoverable, complete, and labels intentions accura
   const article = page.locator('.forge-prose');
   await expect(page.getByRole('heading', { name: 'ForgeCMS roadmap', level: 1 })).toBeVisible();
   await expect(article).toContainText('ForgeCMS 1.0: shipped');
+  await expect(article).toContainText('Available');
   await expect(article).toContainText('In Progress');
   await expect(article).toContainText('V2-01');
   await expect(article).toContainText('V2-10');

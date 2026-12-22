@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FooterComponent } from '../components/footer.component';
-import { HeaderComponent } from '../components/header.component';
 import { SiteAnalyticsConsentService } from '../site-analytics-consent.service';
 import { RichMessageComponent } from '../components/rich-message.component';
 import { SiteLocaleService } from '../i18n/site-locale.service';
@@ -8,12 +7,15 @@ import { SiteLocaleService } from '../i18n/site-locale.service';
 @Component({
   selector: 'forge-cms-privacy-page',
   standalone: true,
-  imports: [HeaderComponent, FooterComponent, RichMessageComponent],
+  imports: [FooterComponent, RichMessageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="forge-public min-h-screen">
-      <forge-cms-header />
-      <main class="mx-auto w-full max-w-4xl px-5 py-16 md:px-8 md:py-24">
+    <div>
+      <main
+        id="main-content"
+        tabindex="-1"
+        class="mx-auto w-full max-w-4xl px-5 py-16 md:px-8 md:py-24"
+      >
         <p class="forge-section-mark">{{ t('privacy.mark') }}</p>
         <h1 class="mt-4 text-4xl font-semibold tracking-[-0.04em] md:text-5xl">
           {{ t('privacy.title') }}

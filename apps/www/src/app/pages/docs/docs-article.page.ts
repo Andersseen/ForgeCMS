@@ -15,11 +15,12 @@ import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { MarkdownComponent, injectContent, injectContentFiles } from '@analogjs/content';
+import { MarkdownComponent, injectContentFiles } from '@analogjs/content';
 import { MoveAnimateDirective } from 'angular-movement';
 import { SiteLocaleService } from '../../i18n/site-locale.service';
 import { localizePath } from '../../i18n/site-locales.mjs';
 import { SiteHeadService } from '../../site-head.service';
+import { injectDocsArticle } from './docs-content';
 import { docsGroupLabel } from './docs-groups';
 import { activeStageIndex } from '../../showcase-data';
 import {
@@ -42,7 +43,7 @@ import {
  * One documentation page.
  *
  * The markdown was parsed and syntax-highlighted at build time by Analog's content plugin
- * (`content: { highlighter: 'prism' }` in vite.config.ts), so `injectContent` hands back HTML and
+ * (`content: { highlighter: 'prism' }` in vite.config.ts), so `injectDocsArticle` hands back HTML and
  * nothing has to be fetched or parsed here. Spec 097 adds, in the browser only: a breadcrumb, an
  * "On this page" outline with the current section marked, and copy buttons on code blocks — all
  * progressive, so the article reads the same without them.
@@ -119,7 +120,7 @@ import {
           <p class="forge-docs-lede">{{ t('docs.untranslatedBody') }}</p>
           <a [routerLink]="englishPath()" hreflang="en">{{ t('docs.readInEnglish') }}</a>
         </article>
-      } @else {
+      } @else if (missing()) {
         <article class="forge-docs-article">
           <h1>{{ t('docs.notFoundTitle') }}</h1>
           <p class="forge-docs-lede">{{ t('docs.notFoundBody') }}</p>
@@ -155,12 +156,9 @@ export class DocsArticlePage {
   });
 
   protected readonly doc = toSignal(
-    injectContent<DocsFrontmatter>({
-      subdirectory: this.locale === 'en' ? 'docs' : `${this.locale}/docs`,
-      param: 'slug'
-    })
+    injectDocsArticle(this.locale === 'en' ? 'docs' : `${this.locale}/docs`)
   );
-  /** Analog hands back a placeholder (no title) for a file that does not exist: not an article. */
+  /** A file that does not exist comes back without a title: not an article. */
   private readonly found = computed(() => {
     const page = this.doc();
     const slug = this.slug().get('slug') ?? '';
@@ -176,6 +174,10 @@ export class DocsArticlePage {
     const slug = this.slug().get('slug') ?? '';
     return !this.site.hasDoc(slug) && this.site.hasDoc(slug, 'en');
   });
+  /** The article does not exist, as opposed to its markdown still being on the way. */
+  protected readonly missing = computed(
+    () => !this.site.hasDoc(this.slug().get('slug') ?? '') || this.doc() !== undefined
+  );
   protected readonly englishPath = computed(() =>
     localizePath(`/docs/${this.slug().get('slug') ?? ''}`, 'en')
   );

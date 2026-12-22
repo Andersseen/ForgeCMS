@@ -28,8 +28,14 @@ export function verifyV2Roadmap(root) {
   }
 
   for (const milestone of inventory) {
-    if (!['Shipped', 'In Progress', 'Next', 'Planned'].includes(milestone.status)) {
+    if (!Object.keys(STATUS_RANK).includes(milestone.status)) {
       failures.push(`${milestone.id} uses an unknown status: ${milestone.status}`);
+    }
+    const released = milestone.status === 'Shipped' || milestone.status === 'Available';
+    if (released !== (milestone.releases?.length > 0 && Boolean(milestone.delivered))) {
+      failures.push(
+        `${milestone.id} must name its releases and what they deliver exactly when it is Shipped or Available`
+      );
     }
     const heading = `## ${milestone.id} — ${milestone.title}`;
     if (!contract.includes(heading))
@@ -60,9 +66,9 @@ export function verifyV2Roadmap(root) {
   return failures;
 }
 
-const STATUS_RANK = { Shipped: 0, 'In Progress': 1, Next: 2, Planned: 3 };
+const STATUS_RANK = { Shipped: 0, Available: 1, 'In Progress': 2, Next: 3, Planned: 4 };
 
-/** Milestones progress in order: shipped ones first, then work in progress, one Next, then the planned. */
+/** Milestones progress in order: shipped, then available, then work in progress, one Next, then the planned. */
 export function statusOrderFailures(inventory) {
   const failures = [];
   const ranks = inventory.map(({ status }) => STATUS_RANK[status] ?? STATUS_RANK.Planned);

@@ -1,6 +1,6 @@
 ---
 title: ForgeCMS roadmap
-description: The shipped ForgeCMS 1.0 foundation and the evidence-led direction for ForgeCMS 2.0.
+description: What ForgeCMS already ships, which V2 milestones are in the published release, and what comes next.
 group: Project
 order: 1
 ---
@@ -16,26 +16,39 @@ V2 will make ForgeCMS more production-ready, developer-friendly, and editorially
 The status shown for each V2 milestone is explicit:
 
 - **Shipped** means released and supported by evidence. ForgeCMS 1.0.0 is shipped.
+- **Available** means the main capabilities are in the published release and you can use them today, while some acceptance items or evidence are still open.
 - **In Progress** means implementation has started under an approved, active spec.
 - **Next** identifies the next checkpoint; it does not mean implementation has started.
 - **Planned** means accepted direction with no active implementation commitment.
 
-V2-01's work (1.0 closeout verified against the published artifacts, protected `main` and npm publication approval, password and session hardening, certified throttles, admin accessibility, Angular 22 for the admin) shipped in ForgeCMS 1.1.0. The table still reads Next until the site has a translated Shipped label. No V2 feature milestone is currently marked In Progress. Product checkpoints do not map one-to-one to npm minor versions; compatible features may ship in 1.x under SemVer. V2.0 is reserved for an intentional, certified compatibility and product milestone.
+Product checkpoints do not map one-to-one to npm minor versions; compatible features ship in 1.x under SemVer. V2.0 is reserved for an intentional, certified compatibility and product milestone.
 
 ## V2 milestones
 
-| ID    | Milestone                                 | Status      | Direction                                                                                         |
-| ----- | ----------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
-| V2-01 | Foundation, Security & Release Governance | **Next**    | Close 1.0 certification follow-up and strengthen release, security, and accessibility governance. |
-| V2-02 | Developer Experience & Project Bootstrap  | **Planned** | Make it faster to start, configure, diagnose, and build a first collection.                       |
-| V2-03 | Forge Admin Platform                      | **Planned** | Grow the reusable Angular admin into a coherent default backoffice.                               |
-| V2-04 | Professional Content Management UX        | **Planned** | Improve collection management, recovery, and editor workflows.                                    |
-| V2-05 | Rich Text, Media & Authoring              | **Planned** | Support everyday editorial authoring with portable rich text and usable media tools.              |
-| V2-06 | Advanced Content Modeling & Localization  | **Planned** | Expand structured and multilingual modeling while preserving adapter parity.                      |
-| V2-07 | Editorial Workflows, Versions & Identity  | **Planned** | Add dependable review, scheduling, audit, and identity workflows.                                 |
-| V2-08 | Developer Console & API Tooling           | **Planned** | Give developers safe, truthful tools to inspect and diagnose a ForgeCMS project.                  |
-| V2-09 | Production Operations & Portability       | **Planned** | Make upgrades, observability, and recovery repeatable across supported profiles.                  |
-| V2-10 | Real-world Validation & 2.0 Certification | **Planned** | Validate the product with independent consumers and a certified migration and release.            |
+| ID    | Milestone                                 | Status        | Direction                                                                                         |
+| ----- | ----------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------- |
+| V2-01 | Foundation, Security & Release Governance | **Shipped**   | Close 1.0 certification follow-up and strengthen release, security, and accessibility governance. |
+| V2-02 | Developer Experience & Project Bootstrap  | **Available** | Make it faster to start, configure, diagnose, and build a first collection.                       |
+| V2-03 | Forge Admin Platform                      | **Available** | Grow the reusable Angular admin into a coherent default backoffice.                               |
+| V2-04 | Professional Content Management UX        | **Available** | Improve collection management, recovery, and editor workflows.                                    |
+| V2-05 | Rich Text, Media & Authoring              | **Available** | Support everyday editorial authoring with portable rich text and usable media tools.              |
+| V2-06 | Advanced Content Modeling & Localization  | **Next**      | Expand structured and multilingual modeling while preserving adapter parity.                      |
+| V2-07 | Editorial Workflows, Versions & Identity  | **Planned**   | Add dependable review, scheduling, audit, and identity workflows.                                 |
+| V2-08 | Developer Console & API Tooling           | **Planned**   | Give developers safe, truthful tools to inspect and diagnose a ForgeCMS project.                  |
+| V2-09 | Production Operations & Portability       | **Planned**   | Make upgrades, observability, and recovery repeatable across supported profiles.                  |
+| V2-10 | Real-world Validation & 2.0 Certification | **Planned**   | Validate the product with independent consumers and a certified migration and release.            |
+
+### Already in the published release
+
+| Milestone | Since     | What you can use                                                                                               |
+| --------- | --------- | -------------------------------------------------------------------------------------------------------------- |
+| V2-01     | 1.1       | Stronger password hashing, sign-in throttles, session revocation and an accessible admin on Angular 21 and 22. |
+| V2-02     | 1.5, 1.6  | One catch-all API route, a guarded first administrator and a tested Analog 3 + Cloudflare path.                |
+| V2-03     | 1.7, 1.8  | Dashboard, media library, API keys and settings pages you mount under your own routes.                         |
+| V2-04     | 1.9, 1.10 | Filters, saved views, bulk publishing, version history with restore, conditional fields and preview.           |
+| V2-05     | 1.11      | A real rich-text editor with links and images, stored in a portable format and rendered safely.                |
+
+See [What's new since 1.0](/docs/whats-new) for each release.
 
 These are product checkpoints, not delivery dates or npm versions. Each milestone needs its own approved feature spec before implementation. The detailed [milestone scope, dependencies, acceptance criteria, and evidence](https://github.com/Andersseen/ForgeCMS/blob/main/docs/roadmap/v2/MILESTONES.md) explain what each status means in practice.
 

@@ -144,6 +144,12 @@ export class HeroEmberComponent {
     const step = this.width < 600 ? 12 : 14;
     const columns = Math.ceil(this.width / step);
     const rows = Math.ceil(this.height / step);
+    // The canvas reaches below the visible fold while the analytics choice covers it (styles.css):
+    // the flames stand on the fold and the covered rows are just more embers.
+    const inset = Number.parseFloat(palette.getPropertyValue('--forge-fold-inset')) || 0;
+    const flameRows = Math.max(1, rows - Math.floor(inset / step));
+    // The same flame width on every screen, instead of stretching a fixed number of flames.
+    const spread = Math.max(1, this.width / 1216);
 
     context.clearRect(0, 0, this.width, this.height);
     context.font = `600 ${step - 2}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
@@ -153,12 +159,12 @@ export class HeroEmberComponent {
     for (let column = 0; column < columns; column++) {
       const x = (column + 0.5) * step;
       const fraction = column / columns;
-      const wave = 0.5 + 0.5 * Math.sin(fraction * Math.PI * 9 + time * 0.46);
-      const detail = 0.5 + 0.5 * Math.sin(fraction * Math.PI * 23 - time * 0.82);
+      const wave = 0.5 + 0.5 * Math.sin(fraction * spread * Math.PI * 9 + time * 0.46);
+      const detail = 0.5 + 0.5 * Math.sin(fraction * spread * Math.PI * 23 - time * 0.82);
       const flameHeight = 0.2 + 0.38 * wave ** 2.2 + 0.12 * detail ** 3;
 
       for (let row = 0; row < rows; row++) {
-        const rise = (rows - row - 0.5) / rows;
+        const rise = Math.max(0, (flameRows - row - 0.5) / flameRows);
         const heat = (flameHeight - rise) / flameHeight;
         if (heat <= 0) continue;
 
@@ -167,7 +173,7 @@ export class HeroEmberComponent {
         const density = Math.min(1, heat * 1.35 + 0.1 * flicker);
         if (seed > density) continue;
 
-        const nearBed = rise < 0.075;
+        const nearBed = row < flameRows && rise < 0.075;
         context.fillStyle = nearBed ? foreground : seed > 0.91 ? cyan : primary;
         context.globalAlpha = nearBed
           ? 0.42 + 0.3 * flicker
