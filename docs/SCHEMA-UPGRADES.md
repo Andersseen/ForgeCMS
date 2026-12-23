@@ -137,6 +137,15 @@ Adding, changing or removing a default does not rewrite any stored row. A plan r
 default as informational only. A default is also never a backfill: a new required field with a
 default is still a manual migration when rows exist.
 
+## Decimal scale and new translations
+
+Changing the `scale` of a `decimal` field (1.12) is a manual migration: every stored amount is text with exactly the old
+number of decimals, so each row has to be rewritten. Other decimal options do not change stored values.
+
+Making a field `localized` changes no column. Values saved before the change are kept and still readable, but writing one
+language over such a value is refused until the document is saved once with a value per locale. The plan does not report a
+change to a field inside a `group`, `array` or `blocks`, because those are stored as JSON.
+
 ## Uniqueness and NULL
 
 A unique index follows SQLite's rule: rows with a NULL in any indexed column never conflict.

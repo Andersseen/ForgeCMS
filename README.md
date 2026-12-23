@@ -107,7 +107,7 @@ Both quickstarts are executable: `pnpm docs:verify:consumers` installs each one 
 
 ## What you get
 
-Schema DSL with 15 field kinds (including `group`, `array`, `blocks`) · Local API and REST · function-based row and field access · the full hook
+Schema DSL with 16 field kinds (including `group`, `array`, `blocks`) · Local API and REST · function-based row and field access · the full hook
 pipeline · drafts, versions with restore, globals, live preview and localization · relations with `restrict`/`cascade`/`set-null` integrity ·
 browser sessions with CSRF, scoped API keys, roles · uploads through R2 or S3 · schema drift detection and reviewed migrations · backup/restore
 procedures · a typed Angular client with signal resources and SSR support · a reusable Angular admin. The honest per-capability status (stable,

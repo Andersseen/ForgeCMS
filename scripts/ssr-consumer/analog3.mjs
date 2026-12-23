@@ -17,6 +17,7 @@
 // isolate proves that a failed first initialisation is retried rather than cached.
 // The Cloudflare evidence is local workerd/D1, not a remote deployment.
 
+import { deepStrictEqual } from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -123,7 +124,29 @@ const APP = {
   'tsconfig.app.json': `${JSON.stringify({ extends: './tsconfig.json' }, null, 2)}\n`,
   'vite.config.ts': example('vite.config.ts'),
   'wrangler.jsonc': example('wrangler.jsonc'),
-  'src/server/collections.ts': example('src/server/collections.ts'),
+  // The example's collections plus one structured article (spec 121).
+  'src/server/collections.ts': example('src/server/collections.ts')
+    .replace(
+      'import { defineCollection, defineField }',
+      'import { defineBlock, defineCollection, defineField }'
+    )
+    .replace(
+      'export const collections = [users, prices];',
+      `const hero = defineBlock({ slug: 'hero', fields: { title: defineField.text({ required: true }) } });
+export const articles = defineCollection({
+  slug: 'articles',
+  locales: ['en', 'es'],
+  fields: {
+    body: defineField.richtext({ localized: true }),
+    seo: defineField.group({ fields: { title: defineField.text({ localized: true }), noIndex: defineField.boolean() } }),
+    layout: defineField.blocks({ blocks: [hero] }),
+    price: defineField.decimal({ scale: 2, currency: 'EUR' })
+  },
+  access: { read: () => true }
+});
+
+export const collections = [users, prices, articles];`
+    ),
   // The example verbatim, plus harness-only counters and a transient first-initialisation failure.
   'src/server/runtime.ts': example('src/server/runtime.ts')
     .replace('let built:', 'export let builds = 0;\nlet built:')
@@ -444,6 +467,43 @@ async function warm(origin) {
   });
   if (big.status !== 413 && big.status !== 400) fail(`oversized body: ${big.status}`);
   expectStatus(await json(origin, '/api/v1/prices'), 200, 'still serving after the oversized body');
+
+  // Structured, translated content and an exact amount on D1 (spec 121).
+  const paragraph = (text) => [{ type: 'paragraph', children: [{ type: 'text', text }] }];
+  const article = await json(origin, '/api/v1/articles?locale=en', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({
+      body: paragraph('Open'),
+      seo: { title: 'Summer', noIndex: true },
+      layout: [{ blockType: 'hero', title: 'Hi' }],
+      price: '19.9'
+    })
+  });
+  expectStatus(article, 201, 'create a structured article');
+  const articlePath = `/api/v1/articles/${(await article.json()).data.id}`;
+  const putArticle = (query, body) =>
+    json(origin, `${articlePath}${query}`, {
+      method: 'PUT',
+      headers: auth,
+      body: JSON.stringify(body)
+    });
+  expectStatus(
+    await putArticle('?locale=es', { body: paragraph('Abierto'), seo: { title: 'Verano' } }),
+    200,
+    'translate the article'
+  );
+  expectStatus(await putArticle('', { price: 19.9 }), 400, 'a number as an exact amount');
+  const { data: translated } = await (await json(origin, `${articlePath}?locale=es`)).json();
+  deepStrictEqual(
+    [translated.body, translated.seo, translated.layout, translated.price],
+    [
+      paragraph('Abierto'),
+      { title: 'Verano', noIndex: true },
+      [{ blockType: 'hero', title: 'Hi' }],
+      '19.90'
+    ]
+  );
 
   // Users administration needs the admin session and CSRF.
   expectStatus(await json(origin, '/api/auth/users', { headers: auth }), 200, 'users (admin)');

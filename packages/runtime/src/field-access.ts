@@ -8,6 +8,10 @@ import type {
 import type { DatabaseRecord } from '@forge-cms/db';
 import { resolveFieldAccess } from './access.js';
 import { AccessDeniedError, InvalidQueryError } from './errors.js';
+import { fieldOf } from './fields.js';
+import { getLocalizedValue, isLocalizedCollection } from './localization.js';
+
+export { fieldOf };
 
 export class FieldAccessError extends Error {
   constructor(
@@ -24,11 +28,6 @@ function isRow(value: unknown): value is Row {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A declared field by name. Own properties only: `constructor` is not a field of every collection. */
-export function fieldOf(owner: { fields: Readonly<FieldMap> }, name: string): AnyField | undefined {
-  return Object.hasOwn(owner.fields, name) ? owner.fields[name] : undefined;
-}
-
 // --- nested field rules (spec 120) -----------------------------------------------------------------
 //
 // A field inside a `group`/`array`/`blocks` carries the same `access` options as a top-level one. A rule is
@@ -40,6 +39,8 @@ export function fieldOf(owner: { fields: Readonly<FieldMap> }, name: string): An
 interface NodePolicy {
   readable: boolean;
   writable: boolean;
+  /** Stored per locale (spec 121): a write that names a `locale` submits one translation, not the stored map. */
+  localized: boolean;
   shape?: Shape;
 }
 type PolicyMap = Map<string, NodePolicy>;
@@ -102,7 +103,12 @@ async function resolveShape(
       const writable = await decide.write(inner.options.access?.write, innerPath);
       const shape = await resolveShape(inner, innerPath, decide, readable);
       if (readable && writable && shape === undefined) continue;
-      map.set(name, { readable, writable, ...(shape !== undefined && { shape }) });
+      map.set(name, {
+        readable,
+        writable,
+        localized: inner.options.localized === true,
+        ...(shape !== undefined && { shape })
+      });
     }
     maps.push(map);
   }
@@ -268,34 +274,47 @@ function rowIdentity(policy: PolicyMap, row: Row): string {
   return canonical(strip(policy, row));
 }
 
+interface MergeOptions {
+  /** The body was built from trusted storage, so an unchanged hidden value is no guess. */
+  trustEcho: boolean;
+  /** Set when the write names a `locale`: a stored locale map as a read in that locale shows it (spec 121). */
+  translate: ((stored: unknown) => unknown) | undefined;
+}
+
 /**
  * One submitted object merged over the stored one it replaces (`stored: undefined` = new). A nested value is
  * stored as a whole, so whatever the caller leaves out is erased; what they cannot see or change is therefore
  * carried over instead. Setting a non-writable field throws, except for sending back an unchanged value the
  * caller can read — accepting an *unreadable* one would answer guesses about it.
+ *
+ * In a `locale` write a localized value is submitted as one translation. It is compared as such, and a carried
+ * one is left out here: `storeLocalizedDocument` then keeps the whole stored map.
  */
 function mergeRow(
   policy: PolicyMap,
   incoming: Row,
   stored: Row | undefined,
   path: string,
-  trustEcho: boolean
+  options: MergeOptions
 ): Row {
   const result: Row = { ...incoming };
   for (const [name, node] of policy) {
     const fieldPath = `${path}.${name}`;
     const value = Object.hasOwn(incoming, name) ? incoming[name] : undefined;
+    const translate = node.localized ? options.translate : undefined;
     const current = stored?.[name];
+    const visible = translate ? translate(current) : current;
+    const carried = translate ? undefined : current;
     let next = value;
     if (!node.writable) {
-      if (value === undefined) next = current;
+      if (value === undefined) next = carried;
       else if (stored === undefined) {
         if (value !== null) throw new FieldAccessError(fieldPath);
-      } else if (!(trustEcho || node.readable) || !same(value, current)) {
+      } else if (!(options.trustEcho || node.readable) || !same(value, visible)) {
         throw new FieldAccessError(fieldPath);
-      } else next = current;
-    } else if (value === undefined && !node.readable) next = current;
-    else if (node.shape) next = mergeValue(node.shape, value, current, fieldPath, trustEcho);
+      } else next = carried;
+    } else if (value === undefined && !node.readable) next = carried;
+    else if (node.shape) next = mergeValue(node.shape, value, current, fieldPath, options);
     if (next === undefined) delete result[name];
     else result[name] = next;
   }
@@ -307,19 +326,19 @@ function mergeValue(
   incoming: unknown,
   stored: unknown,
   path: string,
-  trustEcho: boolean
+  options: MergeOptions
 ): unknown {
   if (shape.kind !== 'group') {
     // Anything but a list is left to validation; `null` removes the rows, as `[]` does.
     if (!Array.isArray(incoming)) return incoming;
-    return mergeRows(shape, incoming, Array.isArray(stored) ? stored : [], path, trustEcho);
+    return mergeRows(shape, incoming, Array.isArray(stored) ? stored : [], path, options);
   }
   const current = isRow(stored) ? stored : undefined;
-  if (isRow(incoming)) return mergeRow(shape.fields, incoming, current, path, trustEcho);
+  if (isRow(incoming)) return mergeRow(shape.fields, incoming, current, path, options);
   if (incoming !== null && incoming !== undefined) return incoming;
   if (current === undefined || !holdsProtected(shape.fields, current)) return incoming;
   if (incoming === null) throw new FieldAccessError(path);
-  return mergeRow(shape.fields, {}, current, path, trustEcho);
+  return mergeRow(shape.fields, {}, current, path, options);
 }
 
 /**
@@ -333,12 +352,12 @@ function mergeRows(
   incoming: unknown[],
   stored: unknown[],
   path: string,
-  trustEcho: boolean
+  options: MergeOptions
 ): unknown[] {
   const rowPath = (row: Row) =>
     shape.kind === 'blocks' ? `${path}.${String(row.blockType)}` : path;
   const merge = (row: Row, current: Row | undefined) =>
-    mergeRow(rowPolicy(shape, row), row, current, rowPath(row), trustEcho);
+    mergeRow(rowPolicy(shape, row), row, current, rowPath(row), options);
   const storedRow = (index: number) => {
     const row = stored[index];
     return isRow(row) ? row : undefined;
@@ -406,6 +425,8 @@ export interface WritableFieldsOptions {
   existing?: Record<string, unknown>;
   /** `true` when `body` was built from trusted storage (a version restore), so an unchanged hidden value is no guess. */
   trustEcho?: boolean;
+  /** The locale `body` is written in. */
+  locale?: string | undefined;
 }
 
 /**
@@ -420,7 +441,11 @@ export async function applyWritableFields(
   operation: 'create' | 'update',
   options: WritableFieldsOptions = {}
 ): Promise<{ data: Record<string, unknown>; carried: boolean }> {
-  const { existing } = options;
+  const { existing, locale, trustEcho = false } = options;
+  const translate =
+    locale !== undefined && locale !== '' && isLocalizedCollection(collection)
+      ? (stored: unknown) => getLocalizedValue(stored, locale, collection.locales ?? [])
+      : undefined;
   const decide: Deciders = {
     read: (rule, fieldName) =>
       existing === undefined
@@ -444,7 +469,7 @@ export async function applyWritableFields(
     const readable = await decide.read(field.options.access?.read, key);
     const shape = await resolveShape(field, key, decide, readable);
     if (!shape || value === undefined) continue;
-    const merged = mergeValue(shape, value, existing?.[key], key, options.trustEcho === true);
+    const merged = mergeValue(shape, value, existing?.[key], key, { trustEcho, translate });
     if (same(merged, value)) continue;
     if (data === body) data = { ...body };
     data[key] = merged;
@@ -460,13 +485,16 @@ export async function applyWritableFields(
 export async function authorizeFieldWrites(
   data: Record<string, unknown>,
   collection: CollectionDefinition,
-  args: { user?: CmsUser | null; overrideAccess?: boolean },
+  args: { user?: CmsUser | null; overrideAccess?: boolean; locale?: string },
   operation: 'create' | 'update',
   options: WritableFieldsOptions = {}
 ): Promise<{ data: Record<string, unknown>; carried: boolean }> {
   if (args.overrideAccess !== false) return { data, carried: false };
   try {
-    return await applyWritableFields(data, collection, args.user ?? null, operation, options);
+    return await applyWritableFields(data, collection, args.user ?? null, operation, {
+      ...options,
+      locale: args.locale
+    });
   } catch (err) {
     if (err instanceof FieldAccessError) throw new AccessDeniedError(err.message);
     throw err;

@@ -5,6 +5,7 @@ import type {
   BlocksFieldOptions,
   CollectionDefinition,
   DateFieldOptions,
+  DecimalFieldOptions,
   FieldMap,
   GlobalDefinition,
   GroupFieldOptions,
@@ -41,6 +42,8 @@ export interface FieldDescription {
   layout?: 'compact';
   /** `date` fields only: the value is a date-time, not a calendar date (core `withTime`). */
   withTime?: boolean;
+  /** `decimal` fields only (spec 121): what an exact-amount input needs to explain and show. */
+  decimal?: { scale: number; precision?: number; min?: string; max?: string; currency?: string };
   localized?: boolean;
   /** Admin-only show/hide rule over a sibling field (spec 118). Presentation, never access control. */
   visibleWhen?: FieldCondition;
@@ -74,6 +77,8 @@ export interface GlobalDescription {
   fieldDefinitions: FieldDescription[];
   /** `true` when the global has draft/published status. */
   drafts?: boolean;
+  /** Supported locales when the global has localized fields. */
+  locales?: string[];
 }
 
 /** `durationMinutes` → `Duration minutes`, for fields that declare no explicit label. */
@@ -108,6 +113,20 @@ function describeField(name: string, field: AnyField): FieldDescription {
       return (field.options as DateFieldOptions).withTime === true
         ? { ...base, withTime: true }
         : base;
+
+    case 'decimal': {
+      const { scale, precision, min, max, currency } = field.options as DecimalFieldOptions;
+      return {
+        ...base,
+        decimal: {
+          scale,
+          ...(precision !== undefined && { precision }),
+          ...(min !== undefined && { min }),
+          ...(max !== undefined && { max }),
+          ...(currency !== undefined && { currency })
+        }
+      };
+    }
 
     case 'relation': {
       const options = field.options as RelationFieldOptions;
@@ -205,7 +224,8 @@ export function describeGlobal(global: GlobalDefinition): GlobalDescription {
     name: humanise(global.slug),
     description: `Singleton configuration for ${global.slug}`,
     fieldDefinitions: describeFields(global.fields),
-    ...(global.drafts === true && { drafts: true })
+    ...(global.drafts === true && { drafts: true }),
+    ...(global.locales !== undefined && global.locales.length > 0 && { locales: global.locales })
   };
 }
 

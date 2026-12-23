@@ -85,7 +85,8 @@ children: [...forgeAdminSettingsRoutes({ global: 'site-settings' })];
 Only fields the Global declares are accepted; values must be read by your application to matter. A Global
 is for content-level, non-secret values. `AUTH_SECRET`, trusted origins, CORS, rate limits, bindings and
 provider credentials stay in server configuration and are intentionally not editable here. Limits: no
-optimistic-concurrency check on globals (last write wins); for localized fields pass `locales`.
+optimistic-concurrency check on globals (last write wins); localized fields use the global's own
+`locales` (1.12; the `locales` option overrides them).
 
 ## Navigation
 
@@ -194,6 +195,16 @@ website and not a public link.
 
 **Not yet verified:** real-browser journeys, screenshots, axe, WebKit, packed-tarball consumers and the Estética PM check
 for these features; unit and component tests only.
+
+## Translations and exact amounts (1.12, spec 121)
+
+- A localized `richtext`, or `text`/`textarea` inside a group, gets the same language buttons as other localized fields. Each
+  language has its own rich-text editor, so undo never brings one translation into another.
+- A value saved before its field was localized is shown under the first language and kept on save.
+- `decimal` is a text input with a decimal keyboard and a hint naming the currency and the decimals. What you type is sent as
+  typed: a comma is not converted, the server explains the format. Lists and previews show the currency; decimal columns
+  have no sort button, because the server cannot order them numerically.
+- Preview and version comparison show one line per language.
 
 ## Rich text and media authoring (1.11 candidate, spec 119)
 

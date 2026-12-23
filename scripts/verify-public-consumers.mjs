@@ -242,6 +242,10 @@ function verifyServerOnly(workDir, allTarballs) {
         join(repoRoot, 'scripts/registry/fixtures/security/security.ts'),
         'utf8'
       ),
+      'src/structured.ts': readFileSync(
+        join(repoRoot, 'scripts/registry/fixtures/structured/structured.ts'),
+        'utf8'
+      ),
       'tsconfig.json': TSCONFIG(['src/**/*.ts'])
     }
   });
@@ -259,6 +263,12 @@ function verifyServerOnly(workDir, allTarballs) {
     fail('server-only journey did not finish');
   const security = run('node', ['dist/security.js'], dir);
   if (!security.includes('security journey ok')) fail('the security journey did not finish');
+  const structured = run('node', ['dist/structured.js'], dir);
+  if (!structured.includes('structured content journey ok'))
+    fail('the structured content journey did not finish');
+  console.log(
+    '  ✓ packed structured content journey, types included (InMemory and reopened libSQL)'
+  );
   console.log('  ✓ packed access, bootstrap and query security journey (InMemory and libSQL)');
   console.log(
     '  ✓ server-only consumer: no Angular/admin installed, strict tsc, built Node output ran'

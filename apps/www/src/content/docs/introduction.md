@@ -42,7 +42,7 @@ hop between your Analog route and your content.
 
 ## What is real today
 
-- **Schema DSL and validation** — 15 field kinds including `group`, `array` and `blocks` (the
+- **Schema DSL and validation** — 16 field kinds including `group`, `array` and `blocks` (the
   page-builder primitive), validated at runtime on every write.
 - **A typed Local API** — `find`, `findOne`, `findByID`, `create`, `update`, `delete`, `count` on
   the runtime object, running the full pipeline (access control, hooks, drafts, relation population,

@@ -36,6 +36,7 @@ const COMPACT_KINDS: ReadonlySet<string> = new Set([
   'text',
   'textarea',
   'number',
+  'decimal',
   'boolean',
   'select',
   'email',
@@ -52,6 +53,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
   'slug',
   'email',
   'number',
+  'decimal',
   'date',
   'textarea',
   'json',
@@ -383,6 +385,8 @@ const NATIVE_REQUIRED_KINDS = new Set([
             [forgeControlA11y]="path()"
             [forgeControlInvalid]="!!error()"
             [forgeControlErrorId]="errorId()"
+            [forgeControlHintId]="f.decimal ? hintId() : null"
+            [forgeControlInputMode]="f.decimal ? 'decimal' : null"
             [attr.data-forge-path]="path()"
             [attr.data-forge-invalid]="error() ? '' : null"
             [attr.role]="isWidget() ? 'group' : null"
@@ -408,7 +412,11 @@ const NATIVE_REQUIRED_KINDS = new Set([
             </label>
 
             @if (isLocalized()) {
-              <div role="group" class="mb-1 flex gap-1" [attr.aria-label]="f.label + ' language'">
+              <div
+                role="group"
+                class="mb-1 flex gap-1"
+                [attr.aria-label]="m().fieldLanguage(f.label)"
+              >
                 @for (loc of locales(); track loc) {
                   <button
                     type="button"
@@ -439,13 +447,16 @@ const NATIVE_REQUIRED_KINDS = new Set([
               @case ('richtext') {
                 <!-- Spec 119: the editor (and, inside it, its engine) is its own lazy chunk — never route cost. -->
                 @defer (on immediate) {
-                  <forge-richtext-editor
-                    [value]="current()"
-                    [label]="f.label"
-                    [idPrefix]="path()"
-                    [media]="f.media ?? null"
-                    (valueChange)="commit($event)"
-                  />
+                  <!-- One editor per language: undo must never bring one translation back into another. -->
+                  @for (loc of [effectiveLocale()]; track loc) {
+                    <forge-richtext-editor
+                      [value]="current()"
+                      [label]="isLocalized() ? f.label + ' (' + loc + ')' : f.label"
+                      [idPrefix]="path()"
+                      [media]="f.media ?? null"
+                      (valueChange)="commit($event)"
+                    />
+                  }
                 } @placeholder {
                   <p class="text-sm text-muted-foreground" role="status">{{ m().richLoading }}</p>
                 } @error {
@@ -474,12 +485,12 @@ const NATIVE_REQUIRED_KINDS = new Set([
                   [id]="path()"
                   class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   [required]="f.required"
-                  [value]="stringValue()"
                   (change)="onSelectChange($event)"
                 >
-                  <option value="">Select…</option>
+                  <!-- On the options: a value bound on the select is set before its options exist. -->
+                  <option value="" [selected]="stringValue() === ''">{{ m().selectOption }}</option>
                   @for (opt of f.options ?? []; track opt) {
-                    <option [value]="opt">{{ opt }}</option>
+                    <option [value]="opt" [selected]="opt === stringValue()">{{ opt }}</option>
                   }
                 </select>
               }
@@ -514,6 +525,19 @@ const NATIVE_REQUIRED_KINDS = new Set([
                   [value]="stringValue()"
                   (valueChange)="emitNumber($event)"
                 />
+              }
+              @case ('decimal') {
+                <!-- Text, never type="number": the browser would hand back a rounded binary float. -->
+                <volt-input
+                  [id]="path()"
+                  type="text"
+                  [required]="f.required"
+                  [value]="stringValue()"
+                  (valueChange)="commit($event.trim() === '' ? null : $event.trim())"
+                />
+                <p [id]="hintId()" class="text-xs text-muted-foreground">
+                  {{ m().decimalHint(f.decimal?.scale ?? 0, f.decimal?.currency) }}
+                </p>
               }
               @case ('date') {
                 @if (f.withTime) {
@@ -610,6 +634,7 @@ export class ForgeFieldControlComponent {
   }
 
   protected readonly errorId = computed(() => `${this.path()}-error`);
+  protected readonly hintId = computed(() => `${this.path()}-hint`);
   protected readonly labelId = computed(() => `${this.path()}-label`);
   protected readonly error = computed(() => this.errors()[this.path()]);
 
@@ -630,12 +655,18 @@ export class ForgeFieldControlComponent {
     NATIVE_REQUIRED_KINDS.has(this.field().kind)
   );
 
-  /** The stored value for a localized field is `{ en: ..., es: ... }` — this reads the active slice. */
-  protected readonly localeValue = computed(() => {
+  /**
+   * A localized field's `{ en: ..., es: ... }`. A value saved before the field was localized is shown as the
+   * first language's, so the editor sees it and a save keeps it instead of dropping it.
+   */
+  private readonly localeMap = computed<Record<string, unknown>>(() => {
     const value = this.value();
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
-    return (value as Record<string, unknown>)[this.effectiveLocale()];
+    if (value === undefined || value === null) return {};
+    return typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : { [this.locales()[0] ?? 'en']: value };
   });
+  protected readonly localeValue = computed(() => this.localeMap()[this.effectiveLocale()]);
 
   /** What the control shows: the active locale's slice for a localized field, else the value. */
   protected readonly current = computed(() =>
@@ -648,13 +679,7 @@ export class ForgeFieldControlComponent {
       this.valueChange.emit(newValue);
       return;
     }
-    const current = this.value();
-    const perLocale =
-      typeof current === 'object' && current !== null && !Array.isArray(current)
-        ? { ...(current as Record<string, unknown>) }
-        : {};
-    perLocale[this.effectiveLocale()] = newValue;
-    this.valueChange.emit(perLocale);
+    this.valueChange.emit({ ...this.localeMap(), [this.effectiveLocale()]: newValue });
   }
 
   protected readonly stringValue = computed(() => {

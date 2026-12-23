@@ -67,6 +67,8 @@ export interface FieldMeta {
   maxRows?: number;
   /** `array` fields only: the admin row layout hint (spec 113). */
   layout?: 'compact';
+  /** `decimal` fields only (spec 121): the value is a string with exactly `scale` decimals. */
+  decimal?: { scale: number; precision?: number; min?: string; max?: string; currency?: string };
   /** `date` fields only: the value is a date-time (an ISO instant), not a calendar date. */
   withTime?: boolean;
   /** `true` when the field stores per-locale values (`{ en: "Hello", es: "Hola" }`). */
@@ -103,6 +105,8 @@ export interface GlobalMeta {
   fieldDefinitions: FieldMeta[];
   /** The global has draft/published status. */
   drafts?: boolean;
+  /** Supported locales when the global has localized fields. */
+  locales?: string[];
 }
 
 export interface ApiFieldError {

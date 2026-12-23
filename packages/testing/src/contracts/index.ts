@@ -101,4 +101,11 @@ export {
   type EditorialRuntime,
   type EditorialUser
 } from './editorial-query.js';
+export {
+  runStructuredContentContractTests,
+  structuredContentSchema,
+  type StructuredContentHarness,
+  type StructuredContentHarnessFactory,
+  type StructuredContentRuntime
+} from './structured-content.js';
 export { RICHTEXT_FIXTURES, type RichTextFixture } from './richtext-fixtures.js';

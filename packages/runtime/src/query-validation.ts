@@ -1,3 +1,4 @@
+import { canonicalDecimal } from '@forge-cms/core';
 import type { CollectionDefinition } from '@forge-cms/core';
 import type { DatabaseWhere, SortInput, WhereOperator } from '@forge-cms/db';
 import { WHERE_OPERATORS, normalizeSort } from '@forge-cms/db';
@@ -23,7 +24,7 @@ function assertKnownField(
   throw new UnknownFieldError(`Unknown filter field '${key}' for collection '${collection.slug}'`);
 }
 
-type QueryKind = 'text' | 'number' | 'boolean' | 'date' | 'references' | 'json';
+type QueryKind = 'text' | 'number' | 'decimal' | 'boolean' | 'date' | 'references' | 'json';
 
 /** How a field's stored value can be compared. `localized` text is one value per locale: `contains` only. */
 function queryKindOf(
@@ -40,6 +41,7 @@ function queryKindOf(
   const localized = field.options.localized === true;
   switch (field.kind) {
     case 'number':
+    case 'decimal':
     case 'boolean':
     case 'date':
       return { kind: field.kind, localized };
@@ -59,6 +61,7 @@ function queryKindOf(
 const VALUE_NAMES: Record<QueryKind, string> = {
   text: 'a string',
   number: 'a finite number',
+  decimal: 'a decimal string',
   boolean: 'a boolean',
   date: 'a date (a Date or an ISO-8601 string)',
   references: 'a document id or a list of them',
@@ -68,6 +71,7 @@ const VALUE_NAMES: Record<QueryKind, string> = {
 function isValueOf(kind: QueryKind, value: unknown): boolean {
   switch (kind) {
     case 'text':
+    case 'decimal':
       return typeof value === 'string';
     case 'number':
       return typeof value === 'number' && Number.isFinite(value);
@@ -103,8 +107,18 @@ function assertValidCondition(
   constraint: boolean
 ): void {
   const { kind, localized } = queryKindOf(collection, key);
+  const field = fieldOf(collection, key);
+  const scale = field?.kind === 'decimal' ? field.options.scale : undefined;
   const expectValue = (value: unknown) => {
-    if (value === null || (value === undefined && constraint) || isValueOf(kind, value)) return;
+    if (value === null || (value === undefined && constraint)) return;
+    // A decimal is compared as the text it is stored as: '19.9' would silently never match a stored '19.90'.
+    if (scale !== undefined && value !== undefined && canonicalDecimal(value, scale) !== value) {
+      throw new InvalidQueryError(
+        `Invalid filter value for field '${key}': expected a decimal string with exactly ${scale} ` +
+          `decimals, such as '${canonicalDecimal('19', scale)}', or null`
+      );
+    }
+    if (isValueOf(kind, value)) return;
     if (value === undefined) throw new InvalidQueryError(`Missing filter value for field '${key}'`);
     throw new InvalidQueryError(
       `Invalid filter value for field '${key}': expected ${VALUE_NAMES[kind]} or null`
@@ -152,6 +166,9 @@ function assertValidCondition(
       case 'gte':
       case 'lt':
       case 'lte':
+        if (kind === 'decimal') {
+          throw refuse('decimals are stored as text, whose order is not numeric');
+        }
         if (kind === 'json' || kind === 'references' || localized) {
           throw refuse('this field has no order');
         }
@@ -266,6 +283,11 @@ export function validateSort(collection: CollectionDefinition, sort: SortInput |
       throw new InvalidQueryError('Invalid sort field');
     }
     assertKnownField(collection, systemFields, field);
+    if (queryKindOf(collection, field).kind === 'decimal') {
+      throw new InvalidQueryError(
+        `Cannot sort by decimal field '${field}': decimals are stored as text, whose order is not numeric`
+      );
+    }
     if (order !== undefined && order !== 'asc' && order !== 'desc') {
       throw new InvalidQueryError(
         `Invalid sort order '${String(order)}', expected 'asc' or 'desc'`

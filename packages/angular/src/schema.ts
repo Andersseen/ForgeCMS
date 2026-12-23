@@ -8,7 +8,8 @@
  * - **read** (`ForgeDocument`): dates are ISO strings; a field with an `access.read` rule may be omitted;
  *   an optional field may be absent (in-memory) or `null` (SQL); `depth: 1` replaces a relation/upload id
  *   with the readable target or `null` (single) / the readable targets (many); localized fields are a
- *   per-locale map unless a `locale` was requested;
+ *   per-locale map unless a `locale` was requested; a `blocks` row is a union discriminated by `blockType`,
+ *   always with {@link UnknownBlock} for a stored row whose block the schema no longer declares;
  * - **create** (`ForgeCreateInput`): what the caller must provide — Forge generates ids, timestamps,
  *   defaults and auto-slugs itself;
  * - **update** (`ForgeUpdateInput`): any subset;
@@ -24,7 +25,8 @@ import type {
   DraftStatus,
   FieldValue,
   GlobalDefinition,
-  RichTextContent
+  RichTextContent,
+  UnknownBlock
 } from '@forge-cms/core';
 import type { QueryOptions, QueryWhere, WhereCondition } from './query.js';
 
@@ -70,6 +72,9 @@ export interface UntypedDocument {
 /** A localized field read without `locale`: one value per locale code (`{ en: 'Hi', es: 'Hola' }`). */
 export type ForgeLocalizedValue = Record<string, string>;
 
+/** A localized `richtext` read without `locale`: one document per locale code (spec 121). */
+export type ForgeLocalizedRichText = Record<string, RichTextContent>;
+
 /**
  * What a create/update/global write returns when the writer may not read the result (spec 068). Narrow
  * a {@link ForgeWriteResult} with `'created_at' in result`.
@@ -78,7 +83,10 @@ export interface ForgeWriteReceipt {
   id: string;
 }
 
-/** A row of a `blocks` field. Not narrowed per block: switch on `blockType`. */
+/**
+ * A row of a `blocks` field whose block slugs are not literal types. With literal slugs the row is a union
+ * discriminated by `blockType` instead (spec 121).
+ */
 export interface ForgeBlockRow {
   blockType: string;
   [field: string]: unknown;
@@ -150,12 +158,27 @@ type SelectValue<F> =
 type NestedFields<F> = OptionsOf<F> extends { fields: infer N } ? N : never;
 
 type LocaleMode<L> = [L] extends [undefined] ? 'map' : undefined extends L ? 'either' : 'resolved';
-type Localized<L> =
+type Localized<L, TValue = string> =
   LocaleMode<L> extends 'resolved'
-    ? string
+    ? TValue
     : LocaleMode<L> extends 'map'
-      ? ForgeLocalizedValue
-      : string | ForgeLocalizedValue;
+      ? Record<string, TValue>
+      : TValue | Record<string, TValue>;
+type BlocksOf<F> = OptionsOf<F> extends { blocks: readonly (infer B)[] } ? B : never;
+/** `true` when one block slug is not a literal: that block could be any, so no row can be narrowed. */
+type HasWideBlock<B> = [B] extends [{ slug: infer TSlug }] ? IsWide<TSlug> : true;
+/** Whether a group's fields include a localized leaf, at any depth of nested groups. */
+type HoldsLocalized<N> = string extends keyof N
+  ? false
+  : true extends {
+        [K in keyof N]: IsLocalized<N[K]> extends true
+          ? true
+          : N[K] extends { kind: 'group' }
+            ? HoldsLocalized<NestedFields<N[K]>>
+            : false;
+      }[keyof N]
+    ? true
+    : false;
 
 /** A populated target: its depth-0 read projection, without locale (targets keep per-locale maps). */
 type Target<S extends ForgeSchema, TTarget extends string> =
@@ -169,7 +192,7 @@ type ReadValue<S extends ForgeSchema, F, D, L> = F extends { kind: 'text' | 'tex
   ? IsLocalized<F> extends true
     ? Localized<L>
     : string
-  : F extends { kind: 'email' | 'slug' }
+  : F extends { kind: 'email' | 'slug' | 'decimal' }
     ? string
     : F extends { kind: 'number' }
       ? number
@@ -182,7 +205,9 @@ type ReadValue<S extends ForgeSchema, F, D, L> = F extends { kind: 'text' | 'tex
             : F extends { kind: 'json' }
               ? FieldValue<F>
               : F extends { kind: 'richtext' }
-                ? RichTextContent
+                ? IsLocalized<F> extends true
+                  ? Localized<L, RichTextContent>
+                  : RichTextContent
                 : F extends { kind: 'relation' }
                   ? RelationRead<S, F, D>
                   : F extends { kind: 'upload' }
@@ -190,11 +215,11 @@ type ReadValue<S extends ForgeSchema, F, D, L> = F extends { kind: 'text' | 'tex
                       ? Target<S, TargetSlug<F>> | null
                       : string
                     : F extends { kind: 'group' }
-                      ? NestedRead<S, NestedFields<F>>
+                      ? NestedRead<S, NestedFields<F>, L>
                       : F extends { kind: 'array' }
-                        ? NestedRead<S, NestedFields<F>>[]
+                        ? NestedRead<S, NestedFields<F>, undefined>[]
                         : F extends { kind: 'blocks' }
-                          ? ForgeBlockRow[]
+                          ? BlockRead<S, BlocksOf<F>>[]
                           : unknown;
 
 type RelationRead<S extends ForgeSchema, F, D> = [D] extends [1]
@@ -209,26 +234,22 @@ type RelationRead<S extends ForgeSchema, F, D> = [D] extends [1]
       ? string
       : string | string[];
 
-/** Nested `group`/`array` fields: required → present; otherwise optional and nullable (no access). */
-type NestedRead<S extends ForgeSchema, N> = [N] extends [never]
+/**
+ * Nested `group`/`array`/block fields, never populated: required → present; otherwise optional and nullable.
+ * A nested `access.read` rule applies as on a top-level field (spec 120).
+ */
+type NestedRead<S extends ForgeSchema, N, L> = [N] extends [never]
   ? Record<string, unknown>
-  : Simplify<
-      {
-        -readonly [K in keyof N as IsRequired<N[K]> extends true ? K : never]: ReadValue<
-          S,
-          N[K],
-          0,
-          undefined
-        >;
-      } & {
-        -readonly [K in keyof N as IsRequired<N[K]> extends true ? never : K]?: ReadValue<
-          S,
-          N[K],
-          0,
-          undefined
-        > | null;
-      }
-    >;
+  : Simplify<ReadFields<S, N, 0, L>>;
+
+type BlockRead<S extends ForgeSchema, B> =
+  HasWideBlock<B> extends true
+    ? ForgeBlockRow
+    :
+        | (B extends { slug: infer TSlug; fields: infer N }
+            ? Simplify<{ blockType: TSlug } & ReadFields<S, N, 0, undefined>>
+            : never)
+        | UnknownBlock;
 
 type ReadFields<S extends ForgeSchema, TFields, D, L> = {
   -readonly [K in keyof TFields as Allowed<TFields[K], 'read'> extends 'always'
@@ -253,11 +274,12 @@ type ReadFields<S extends ForgeSchema, TFields, D, L> = {
 type DraftMeta<TOwner> = TOwner extends { drafts: true } ? { _status: DraftStatus } : unknown;
 type DraftInput<TOwner> = TOwner extends { drafts: true } ? { _status?: DraftStatus } : unknown;
 
-type InputValue<F, L> = F extends { kind: 'text' | 'textarea' }
+/** `TMerge`: an update, where a `locale` write to a group with localized leaves keeps what is left out. */
+type InputValue<F, L, TMerge = false> = F extends { kind: 'text' | 'textarea' }
   ? IsLocalized<F> extends true
     ? Localized<L>
     : string
-  : F extends { kind: 'email' | 'slug' }
+  : F extends { kind: 'email' | 'slug' | 'decimal' }
     ? string
     : F extends { kind: 'number' }
       ? number
@@ -270,7 +292,9 @@ type InputValue<F, L> = F extends { kind: 'text' | 'textarea' }
             : F extends { kind: 'json' }
               ? FieldValue<F>
               : F extends { kind: 'richtext' }
-                ? RichTextContent
+                ? IsLocalized<F> extends true
+                  ? Localized<L, RichTextContent>
+                  : RichTextContent
                 : F extends { kind: 'relation' }
                   ? Manyness<F> extends 'many'
                     ? string[]
@@ -280,29 +304,46 @@ type InputValue<F, L> = F extends { kind: 'text' | 'textarea' }
                   : F extends { kind: 'upload' }
                     ? string
                     : F extends { kind: 'group' }
-                      ? NestedInput<NestedFields<F>>
+                      ? NestedInput<NestedFields<F>, L, TMerge>
                       : F extends { kind: 'array' }
-                        ? NestedInput<NestedFields<F>>[]
+                        ? NestedInput<NestedFields<F>, undefined, false>[]
                         : F extends { kind: 'blocks' }
-                          ? ForgeBlockRow[]
+                          ? BlockInput<BlocksOf<F>>[]
                           : unknown;
 
 /** A nested value is written whole: nested `required` applies (nested defaults are not applied). */
-type NestedInput<N> = [N] extends [never]
+type NestedInput<N, L, TMerge> = [N] extends [never]
   ? Record<string, unknown>
-  : Simplify<
-      {
-        -readonly [K in keyof N as IsRequired<N[K]> extends true ? K : never]: InputValue<
-          N[K],
-          undefined
-        >;
-      } & {
-        -readonly [K in keyof N as IsRequired<N[K]> extends true ? never : K]?: InputValue<
-          N[K],
-          undefined
-        > | null;
-      }
-    >;
+  : [TMerge, LocaleMode<L>, HoldsLocalized<N>] extends [true, 'resolved' | 'either', true]
+    ? { -readonly [K in keyof N]?: InputValue<N[K], L, TMerge> | Nullable<N[K]> }
+    : Simplify<NestedFieldsInput<N, L>>;
+
+type NestedFieldsInput<N, L> = {
+  -readonly [K in keyof N as NestedInputRequired<N[K]> extends true ? K : never]: InputValue<
+    N[K],
+    L
+  >;
+} & {
+  -readonly [K in keyof N as NestedInputRequired<N[K]> extends true ? never : K]?:
+    | InputValue<N[K], L>
+    | Nullable<N[K]>;
+};
+
+/** A field nobody may write cannot be demanded; sending its stored value back is still accepted (spec 120). */
+type NestedInputRequired<F> = Allowed<F, 'write'> extends 'never' ? false : IsRequired<F>;
+
+/**
+ * The declared rows, or an {@link UnknownBlock} as it was read, so a read-modify-write compiles. The server
+ * refuses the write while such a row is in it: ForgeCMS cannot validate a block it does not know.
+ */
+type BlockInput<B> =
+  HasWideBlock<B> extends true
+    ? ForgeBlockRow
+    :
+        | (B extends { slug: infer TSlug; fields: infer N }
+            ? Simplify<{ blockType: TSlug } & NestedFieldsInput<N, undefined>>
+            : never)
+        | UnknownBlock;
 
 type Nullable<F> = IsRequired<F> extends true ? never : null;
 
@@ -322,7 +363,7 @@ type CreateFields<TFields, L> = {
 
 type UpdateFields<TFields, L> = {
   -readonly [K in keyof TFields as Allowed<TFields[K], 'write'> extends 'never' ? never : K]?:
-    | InputValue<TFields[K], L>
+    | InputValue<TFields[K], L, true>
     | Nullable<TFields[K]>;
 };
 
@@ -402,32 +443,34 @@ export type ForgeWriteResult<
     ? UntypedDocument
     : ForgeDocument<S, TSlug, 0, L> | ForgeWriteReceipt;
 
-/** A global document as `getGlobal` returns it (depth 0, no locale: localized fields are maps). */
+/** A global document as `getGlobal` returns it (depth 0; localized fields by the requested locale `L`). */
 export type ForgeGlobalDocument<
   S extends ForgeSchema,
-  TSlug extends ForgeGlobalSlug<S> = ForgeGlobalSlug<S>
+  TSlug extends ForgeGlobalSlug<S> = ForgeGlobalSlug<S>,
+  L extends string | undefined = undefined
 > =
   IsWide<ForgeGlobalSlug<S>> extends true
     ? UntypedDocument
     : TSlug extends unknown
       ? GlobalOf<S, TSlug> extends infer G
         ? G extends { fields: infer TFields }
-          ? Simplify<ForgeDocumentMeta & DraftMeta<G> & ReadFields<S, TFields, 0, undefined>>
+          ? Simplify<ForgeDocumentMeta & DraftMeta<G> & ReadFields<S, TFields, 0, L>>
           : never
         : never
       : never;
 
-/** A global write body (partial, like an update; no locale). */
+/** A global write body (partial, like an update). */
 export type ForgeGlobalInput<
   S extends ForgeSchema,
-  TSlug extends ForgeGlobalSlug<S> = ForgeGlobalSlug<S>
+  TSlug extends ForgeGlobalSlug<S> = ForgeGlobalSlug<S>,
+  L extends string | undefined = undefined
 > =
   IsWide<ForgeGlobalSlug<S>> extends true
     ? Record<string, unknown>
     : TSlug extends unknown
       ? GlobalOf<S, TSlug> extends infer G
         ? G extends { fields: infer TFields }
-          ? Simplify<DraftInput<G> & UpdateFields<TFields, undefined>>
+          ? Simplify<DraftInput<G> & UpdateFields<TFields, L>>
           : never
         : never
       : never;
@@ -435,11 +478,12 @@ export type ForgeGlobalInput<
 /** What `updateGlobal` returns: the global, or a receipt when the writer may not read it. */
 export type ForgeGlobalWriteResult<
   S extends ForgeSchema,
-  TSlug extends ForgeGlobalSlug<S> = ForgeGlobalSlug<S>
+  TSlug extends ForgeGlobalSlug<S> = ForgeGlobalSlug<S>,
+  L extends string | undefined = undefined
 > =
   IsWide<ForgeGlobalSlug<S>> extends true
     ? UntypedDocument
-    : ForgeGlobalDocument<S, TSlug> | ForgeWriteReceipt;
+    : ForgeGlobalDocument<S, TSlug, L> | ForgeWriteReceipt;
 
 /** The field names a `where`/`sort` may use: declared fields plus the system fields. */
 export type ForgeQueryField<

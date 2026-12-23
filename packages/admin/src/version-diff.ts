@@ -116,6 +116,33 @@ function diffField(
   depth: number,
   orphan: boolean
 ): DiffRow {
+  if (field?.localized === true && [before, after].some(isObject)) {
+    const [a, b] = [before, after].map((side) => (isObject(side) ? side : {})) as [
+      Record<string, unknown>,
+      Record<string, unknown>
+    ];
+    // A side saved before the field was localized is one text without a language: compared as itself.
+    const plain = [before, after].some((side) => !isEmpty(side) && !isObject(side));
+    const single = { ...field, localized: false };
+    const children = [
+      ...(plain
+        ? [
+            leaf(
+              path,
+              label,
+              single,
+              isObject(before) ? null : before,
+              isObject(after) ? null : after,
+              orphan
+            )
+          ]
+        : []),
+      ...[...new Set([...Object.keys(a), ...Object.keys(b)])].map((locale) =>
+        leaf(`${path}.${locale}`, locale, single, a[locale], b[locale], orphan)
+      )
+    ];
+    return { path, label, kind: rollup(children), before: null, after: null, children, orphan };
+  }
   if (depth < MAX_DEPTH && field?.kind === 'group' && field.fields !== undefined) {
     const children = diffObject(
       path,

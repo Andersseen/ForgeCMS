@@ -116,7 +116,7 @@ What a keyboard-only editor can rely on:
   `YYYY-MM-DD` day; `defineField.date({ withTime: true })` (now in the field metadata) uses
   `datetime-local`, shows the viewer's local wall-clock time and submits a canonical ISO instant. There
   is no timezone setting.
-- **Locales.** A localized field (top-level `text`/`textarea`, the only shapes the runtime accepts)
+- **Locales.** A localized field (`text`/`textarea`, also inside a group, and top-level `richtext`)
   gets a labelled group of toggle buttons (`aria-pressed`); switching never overwrites another locale.
 - **Relation picker.** Search box labelled by the field; Enter moves to the first result (it never
   submits the form); results are buttons; chips have named Remove buttons; searching/no matches are

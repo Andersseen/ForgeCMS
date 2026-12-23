@@ -109,7 +109,8 @@ export interface StatusChangeRequest {
               }
               @for (column of columns(); track column.field.name) {
                 <volt-table-head [style.min-width]="column.width" [style.width]="column.width">
-                  @if (sortable()) {
+                  <!-- Decimals are stored as text: the server refuses an order that would not be numeric. -->
+                  @if (sortable() && column.field.kind !== 'decimal') {
                     <button
                       type="button"
                       class="inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

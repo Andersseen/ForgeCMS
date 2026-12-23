@@ -167,6 +167,19 @@ describe('planTable — field-kind compatibility matrix (same storage type)', ()
     ]);
   });
 
+  it('a decimal scale change is manual, and only then', async () => {
+    const decimal = (scale: number) => withField(defineField.decimal({ scale }));
+    expect(await planBetween(decimal(2), decimal(3))).toEqual([
+      expect.objectContaining({
+        kind: 'field-scale-changed',
+        classification: 'manual-migration',
+        stored: '2 decimals',
+        desired: '3 decimals'
+      })
+    ]);
+    expect(await planBetween(decimal(2), decimal(2))).toEqual([]);
+  });
+
   it('a kind change across storage types is reported once, as a type change naming both kinds', async () => {
     const changes = await planBetween(
       withField(defineField.text()),

@@ -144,7 +144,9 @@ export class ForgeSettingsComponent {
   protected readonly saving = signal(false);
   protected readonly leavePrompt = signal(false);
 
-  protected readonly locales = computed(() => [...(this.options.locales ?? [])]);
+  protected readonly locales = computed(() => [
+    ...(this.options.locales ?? this.meta()?.locales ?? [])
+  ]);
   protected readonly fields = computed(() => this.meta()?.fieldDefinitions ?? []);
   protected readonly title = computed(() => this.options.title ?? this.m().settingsTitle);
   protected readonly values = computed<Record<string, unknown>>(() => ({

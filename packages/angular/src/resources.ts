@@ -1,6 +1,7 @@
 import { computed, effect, inject, signal, untracked } from '@angular/core';
 import type { Signal } from '@angular/core';
 import { CmsApiService } from './api.service.js';
+import type { ForgeDocumentReadOptions } from './api.service.js';
 import { credentialBoundary } from './credentials.js';
 import { ForgePublicTransfer, bindPublicTransfer } from './transfer.js';
 import { buildQueryString } from './query.js';
@@ -40,11 +41,14 @@ export type CollectionRequest<
 export interface DocumentRequest<
   S extends ForgeSchema = UntypedForgeSchema,
   TSlug extends ForgeCollectionSlug<S> = ForgeCollectionSlug<S>,
-  D extends 0 | 1 = 0
+  D extends 0 | 1 = 0,
+  L extends string | undefined = undefined
 > {
   collection: TSlug;
   id: string;
   depth?: D;
+  /** Read localized fields in this language; without it they are per-locale maps. */
+  locale?: L;
 }
 
 /**
@@ -226,19 +230,28 @@ export function collectionResource<
 export function documentResource<
   S extends ForgeSchema = UntypedForgeSchema,
   TSlug extends ForgeCollectionSlug<S> = ForgeCollectionSlug<S>,
-  D extends 0 | 1 = 0
+  D extends 0 | 1 = 0,
+  L extends string | undefined = undefined
 >(
-  params: () => DocumentRequest<S, TSlug, D> | undefined,
+  params: () => DocumentRequest<S, TSlug, D, L> | undefined,
   options: ForgeResourceOptions = {}
-): ForgeResource<ForgeDocument<S, TSlug, D> | undefined> {
+): ForgeResource<ForgeDocument<S, TSlug, D, L> | undefined> {
   const api = inject(CmsApiService) as unknown as CmsApiService<S>;
   return createResource(
     params,
-    ({ collection, id, depth }) => JSON.stringify([collection, id, depth ?? 0]),
-    ({ collection, id, depth }, signal) =>
-      api.getDocument<TSlug, D>(collection, id, depth !== undefined ? { depth } : undefined, {
-        signal
-      }),
+    // Another language is another request: its value never shows under the previous one.
+    ({ collection, id, depth, locale }) =>
+      JSON.stringify([collection, id, depth ?? 0, ...(locale !== undefined ? [locale] : [])]),
+    ({ collection, id, depth, locale }, signal) =>
+      api.getDocument<TSlug, D, L>(
+        collection,
+        id,
+        {
+          ...(depth !== undefined && { depth }),
+          ...(locale !== undefined && { locale })
+        } as ForgeDocumentReadOptions<D, L>,
+        { signal }
+      ),
     transferOf(api, 'document', options)
   );
 }

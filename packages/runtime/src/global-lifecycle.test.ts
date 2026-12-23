@@ -291,7 +291,13 @@ describe('global startup validation (spec 066)', () => {
         { g: defineField.group({ fields: { t: defineField.text({ localized: true }) } }) as never },
         ['en']
       )
-    ).toThrow(/'g\.t' is localized inside a group/);
+    ).not.toThrow(); // Supported since spec 121; rows of an array still have no identity to translate.
+    expect(() =>
+      build(
+        { a: defineField.array({ fields: { t: defineField.text({ localized: true }) } }) as never },
+        ['en']
+      )
+    ).toThrow(/'a\.t' is localized inside a field of kind 'array'/);
     expect(
       () =>
         new ForgeCmsRuntime({

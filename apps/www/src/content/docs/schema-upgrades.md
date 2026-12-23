@@ -64,6 +64,8 @@ when the existing data has no duplicates.
 - `unique` ⇄ `index` changes;
 - a new unique index over duplicate rows.
 
+**Changing a `decimal` field's `scale`** is a manual migration: stored amounts keep the old number of decimals.
+
 **Reported as information only:** a stale non-unique index, a changed default, and compatible text
 kinds (`text` ⇄ `textarea`).
 

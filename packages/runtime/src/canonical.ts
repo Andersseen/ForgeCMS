@@ -1,7 +1,9 @@
+import { canonicalDecimal } from '@forge-cms/core';
 import type { AnyField, FieldMap } from '@forge-cms/core';
 
 /**
- * One date representation (spec 076, demo finding 24): every valid `date` value a write carries — a
+ * One stored representation per value. A valid `decimal` is persisted with exactly its field's `scale`
+ * (`'19.9'` → `'19.90'`, spec 121), so equal amounts are equal strings. Dates (spec 076, demo finding 24): every valid `date` value a write carries — a
  * `Date`, a parseable string, a finite timestamp — is persisted as its `toISOString()` string, top-level
  * and nested in `group`/`array`/`blocks` alike. Before, the in-memory adapter echoed whatever text was
  * written while SQL printed `toISOString()`, and a numeric timestamp read back as `null` on libSQL/D1.
@@ -9,7 +11,7 @@ import type { AnyField, FieldMap } from '@forge-cms/core';
  * Values validation would reject (unparseable strings, other types) and `null`/`undefined` are left
  * untouched, so validation keeps reporting them. Returns `data` itself when nothing changes.
  */
-export function canonicalizeDates(
+export function canonicalizeValues(
   fields: FieldMap,
   data: Record<string, unknown>
 ): Record<string, unknown> {
@@ -30,8 +32,10 @@ function canonicalizeValue(field: AnyField, value: unknown): unknown {
   switch (field.kind) {
     case 'date':
       return canonicalDate(value);
+    case 'decimal':
+      return canonicalDecimal(value, field.options.scale) ?? value;
     case 'group':
-      return isRecord(value) ? canonicalizeDates(field.options.fields, value) : value;
+      return isRecord(value) ? canonicalizeValues(field.options.fields, value) : value;
     case 'array':
       return Array.isArray(value) ? mapRows(value, () => field.options.fields) : value;
     case 'blocks':
@@ -55,7 +59,7 @@ function mapRows(
     if (!isRecord(row)) return;
     const fields = fieldsFor(row);
     if (!fields) return;
-    const next = canonicalizeDates(fields, row);
+    const next = canonicalizeValues(fields, row);
     if (next === row) return;
     if (result === rows) result = [...rows];
     result[index] = next;

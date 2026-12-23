@@ -23,6 +23,7 @@ export function fieldKindToSqlType(field: AnyField): SqlColumnType {
     case 'textarea':
     case 'richtext':
     case 'upload':
+    case 'decimal': // REAL would round it, and NUMERIC affinity converts to REAL (spec 121).
     case 'group':
     case 'array':
     case 'blocks':

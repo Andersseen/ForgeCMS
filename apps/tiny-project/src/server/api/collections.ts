@@ -1,4 +1,4 @@
-import { defineCollection, defineField } from '@forge-cms/core';
+import { defineBlock, defineCollection, defineField } from '@forge-cms/core';
 import { defineUsersCollection } from '@forge-cms/auth';
 
 /**
@@ -67,4 +67,51 @@ export const media = defineCollection({
   }
 });
 
-export const collections = [users, posts, media];
+const hero = defineBlock({
+  slug: 'hero',
+  fields: {
+    title: defineField.text({ required: true }),
+    align: defineField.select({ options: ['left', 'center'] })
+  }
+});
+const gallery = defineBlock({
+  slug: 'gallery',
+  fields: {
+    images: defineField.array({
+      required: true,
+      fields: { url: defineField.text({ required: true }), caption: defineField.text() }
+    })
+  }
+});
+const quote = defineBlock({
+  slug: 'quote',
+  fields: { text: defineField.textarea({ required: true }), author: defineField.text() }
+});
+
+/** Structured, translated content (spec 121): every new shape in one realistic article. */
+export const articles = defineCollection({
+  slug: 'articles',
+  drafts: true,
+  versions: true,
+  locales: ['en', 'es'],
+  admin: { useAsTitle: 'headline', defaultColumns: ['headline', 'body', 'price'] },
+  fields: {
+    headline: defineField.text({ required: true, localized: true }),
+    body: defineField.richtext({ localized: true, media: { collection: 'media' } }),
+    seo: defineField.group({
+      fields: {
+        title: defineField.text({ label: 'SEO title', localized: true }),
+        description: defineField.textarea({ label: 'SEO description', localized: true }),
+        noIndex: defineField.boolean()
+      }
+    }),
+    layout: defineField.blocks({ blocks: [hero, gallery, quote] }),
+    price: defineField.decimal({ scale: 2, min: '0', max: '99999.99', currency: 'EUR' }),
+    // References stay at the top level: inside a block nothing could enforce them (spec 064).
+    cover: defineField.upload({ collection: 'media' }),
+    author: defineField.relation({ collection: 'users' })
+  },
+  ...(posts.access && { access: posts.access })
+});
+
+export const collections = [users, posts, media, articles];

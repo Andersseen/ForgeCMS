@@ -39,7 +39,15 @@ export function toCellView(
   locales?: readonly string[]
 ): CellView {
   if (isEmpty(value)) return EMPTY;
-  if (field.localized === true && typeof value === 'object') {
+  if (field.localized === true && field.kind === 'richtext' && !Array.isArray(value)) {
+    const texts = Object.entries(value as object).map(([locale, body]) => [
+      locale,
+      richTextToPlainText(body)
+    ]);
+    const text = localizedText(Object.fromEntries(texts), locales);
+    return text === null ? EMPTY : { kind: 'muted', text: truncate(text) };
+  }
+  if (field.localized === true && typeof value === 'object' && !Array.isArray(value)) {
     const text = localizedText(value, locales);
     return text === null ? EMPTY : toCellView({ ...field, localized: false }, text);
   }
@@ -99,6 +107,9 @@ export function toCellView(
 
     case 'json':
       return { kind: 'muted', text: truncate(JSON.stringify(value), 60) };
+
+    case 'decimal':
+      return { kind: 'text', text: [value, field.decimal?.currency].filter(Boolean).join(' ') };
 
     case 'number':
       return { kind: 'text', text: String(value) };
