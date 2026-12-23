@@ -47,11 +47,13 @@ packages — see [support](../../docs/SUPPORT.md).
 
 ```ts
 // src/server/routes/api/[...forge].ts  (Analog / Nitro / any H3 1.15 host)
+import { UPLOAD_PRESETS } from '@forge-cms/runtime';
 import { createForgeHandler } from '@forge-cms/runtime/h3';
 
 export default createForgeHandler({
   getRuntime: (env) => getRuntime(env), // yours: build once per isolate, retry after a failed init
   cookieSecure: !import.meta.env.DEV,
+  upload: UPLOAD_PRESETS.conservative, // 10 MiB, raster images and PDF; no limit when omitted
   routes: {
     users: true, // GET/POST /api/auth/users, PUT/DELETE /api/auth/users/:id (admin only)
     bootstrap: { secret: () => env.FORGE_SETUP_SECRET } // POST /api/auth/bootstrap
@@ -60,7 +62,7 @@ export default createForgeHandler({
 });
 ```
 
-`h3` is an optional peer dependency used only by `@forge-cms/runtime/h3`; `createForgeRouter` is the same router without H3. Content, `collections`, `globals`, `login`, `logout` and `me` are always served; everything that creates or administers accounts is **off by default**.
+`h3` is an optional peer dependency used only by `@forge-cms/runtime/h3`; `createForgeRouter` is the same router without H3. Content, uploaded files (`GET /api/media/<key>`, with the owning document's read access; `files: false` turns it off), `collections`, `globals`, `login`, `logout` and `me` are always served; everything that creates or administers accounts is **off by default**.
 
 **First administrator.** `POST {base}/auth/bootstrap` with `{ email, password, name? }` and the header `x-forge-setup-secret: <secret>` (at least 16 characters). It creates the first admin only, answers `401` for a wrong or missing secret, `409` once the installation has any user, and persists nothing for the losers of a concurrent race. It never sets a cookie unless `startSession: true`. `insecureAllowWithoutSecret: true` exists for local development only and must be set explicitly. Public signup is unchanged (and off by default).
 

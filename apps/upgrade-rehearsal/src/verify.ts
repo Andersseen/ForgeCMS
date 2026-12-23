@@ -532,7 +532,10 @@ export async function leavePendingStorageIntent(
     { runtime: installation.runtime }
   );
   expect(response.status).toBe(201);
-  const doc = ((await response.json()) as { data: { id: string; _storageKey: string } }).data;
+  const doc = ((await response.json()) as { data: { id: string } }).data;
+  // The response never names the stored object (spec 123); trusted server code does.
+  const stored = await installation.runtime.findByID({ collection: 'media', id: doc.id });
+  const storageKey = String(stored._storageKey);
   installation.storage.failDeletes = true;
   try {
     await installation.runtime.delete({ collection: 'media', id: doc.id });
@@ -540,8 +543,8 @@ export async function leavePendingStorageIntent(
     installation.storage.failDeletes = false;
   }
   expect(await count(installation, '_forge_storage_intents')).toBe(1);
-  expect(await installation.storage.get(doc._storageKey)).not.toBeNull();
-  return doc._storageKey;
+  expect(await installation.storage.get(storageKey)).not.toBeNull();
+  return storageKey;
 }
 
 /** The version of the ForgeCMS packages under test (the workspace `@forge-cms/runtime`). */

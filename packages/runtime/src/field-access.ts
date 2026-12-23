@@ -153,7 +153,8 @@ function readableRow(policy: PolicyMap, row: Row): Row {
 /**
  * Omits what the user may not read (`field.options.access.read`), at every depth of `group`/`array`/
  * `blocks` fields. A denied parent hides everything inside it, whatever its children's rules say. A
- * predicate receives the whole document as `doc` and the schema path as `fieldName`.
+ * predicate receives the whole document as `doc` and the schema path as `fieldName`. `_storageKey` names an
+ * object in the host's storage, not content, so it is left out too.
  */
 export async function filterReadableFields(
   record: DatabaseRecord,
@@ -169,7 +170,7 @@ export async function filterReadableFields(
   for (const [key, value] of Object.entries(record)) {
     const field = fieldOf(collection, key);
     if (field === undefined) {
-      filtered[key] = value;
+      if (key !== '_storageKey') filtered[key] = value;
       continue;
     }
     if (!(await decide.read(field.options.access?.read, key))) continue;

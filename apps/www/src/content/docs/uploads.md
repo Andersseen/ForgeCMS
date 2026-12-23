@@ -68,6 +68,12 @@ return handleCreate(context, {
 });
 ```
 
+If one route serves your whole API, set the same limits there:
+
+```ts
+export default createForgeHandler({ getRuntime, upload: UPLOAD_PRESETS.conservative });
+```
+
 The quickstart, the demo and this site's own admin all pass the preset. The default stays unlimited in 1.x
 because existing hosts rely on it; a default cap is planned for 2.0.
 
@@ -90,7 +96,9 @@ because existing hosts rely on it; a default cap is planned for 2.0.
 
 ## 3. Serve the bytes
 
-Storing a file does not make it reachable. Mount `handleFile` on the path your storage adapter's
+`createForgeHandler` (and `createForgeRouter`) already serve the files at `/api/media/<key>`, the storage adapters' default public URL. Pass `files: false` to turn that off, or `files: { cacheControl, inlineContentTypes }` to adjust it.
+
+If you mount the handlers one by one, storing a file does not make it reachable. Mount `handleFile` on the path your storage adapter's
 public URL points at:
 
 ```ts
