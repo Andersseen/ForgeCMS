@@ -142,7 +142,7 @@ renders as an anonymous visitor even if the browser sent a session cookie — so
 never embed someone's private content by accident. To render as the visitor:
 
 ```ts
-provideForgeCmsServer({ origin, forwardCookies: ['forge_session'] }); // cookie session (spec 053)
+provideForgeCmsServer({ origin, forwardCookies: ['forge_session'] }); // cookie session
 provideForgeCmsServer({ origin, forwardAuthorization: true }); // Bearer clients
 ```
 
@@ -251,7 +251,7 @@ guard simply resolves on the server as anonymous and the browser takes over.
 
 ## Deployment notes: two proven production profiles
 
-`pnpm test:s3 profiles` (specs 081 and 084; needs Docker for Garage) installs a consumer **from packed tarballs only** and walks the
+`pnpm test:s3 profiles` (needs Docker for Garage) installs a consumer **from packed tarballs only** and walks the
 same journey on **built production servers** — never a dev server: first-admin bootstrap → sign in → create a
 draft in the admin → draft invisible to anonymous SSR and to a signed-in browser's public page → publish →
 no-JS HTML with the real title and body → hydration with **one** server read and **zero** duplicate browser

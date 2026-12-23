@@ -13,7 +13,7 @@ Every file below is the real source of an example that CI installs from the pack
 
 ## 1. Requirements and install
 
-Node >= 22, pnpm 10, TypeScript 5.9 with ESM output. Start from an empty directory:
+Node >= 22 and pnpm 10 or newer. TypeScript 5.9, 6 and 7 all work. Start from an empty directory:
 
 ```sh
 mkdir my-cms && cd my-cms
@@ -25,8 +25,11 @@ pnpm add -D typescript @types/node
 
 That is the complete dependency list. None of Angular, `@forge-cms/angular`, `@forge-cms/admin`, VoltUI or the CDK is installed — the server packages do not depend on them.
 
+Create `tsconfig.json`. `rootDir` is required since TypeScript 6 when the output goes to its own folder:
+
+<!-- snippet: docs/examples/server-quickstart/tsconfig.json -->
+
 ```json
-// tsconfig.json
 {
   "compilerOptions": {
     "target": "ES2022",
@@ -36,6 +39,7 @@ That is the complete dependency list. None of Angular, `@forge-cms/angular`, `@f
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
+    "rootDir": "src",
     "outDir": "dist",
     "types": ["node"]
   },
@@ -232,7 +236,7 @@ Anonymous create refused: AccessDeniedError
 What happened, and the rules behind it:
 
 - **First admin.** The very first user ever created in a fresh installation is always an `admin`, whatever role is requested; later users default to `viewer`. This script is
-  trusted server code. Over HTTP the first admin needs an installation secret: mount `handleBootstrapAdmin`
+  trusted server code. Over HTTP the first admin needs an installation secret: enable the router's `bootstrap` route
   (the [Angular quickstart](/docs/angular-quickstart) shows it), never a route that only checks that no user exists yet.
 - **Local API access.** Server code is trusted: `overrideAccess` defaults to `true`. Passing `overrideAccess: false` with a `user` runs the same access rules the HTTP layer uses, which is why the anonymous
   create fails and the admin's succeeds.

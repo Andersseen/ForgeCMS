@@ -5,9 +5,11 @@ group: Getting started
 order: 4
 ---
 
+This is the long form, for after the [Angular/Analog quickstart](/docs/angular-quickstart).
+
 You have a small Angular/Analog project. You want users, a login, a protected admin, and a couple
 of content types. This page is that path, start to finish — nothing here is aspirational: every
-snippet is the same code proven by `apps/tiny-project` in this repository (spec 055), a
+snippet is the same code proven by `apps/tiny-project` in this repository, a
 deliberately tiny external-style consumer built only on the public `@forge-cms/*` exports below.
 
 ## 1. Install
@@ -146,6 +148,12 @@ Then the generic collection CRUD routes, same shape, one file per verb:
 [REST API](/docs/rest-api) for the full contract these produce.
 
 ## 5. Mount the admin
+
+Import the admin's compiled stylesheet from your global CSS (no Tailwind needed; it only affects the admin, see [Admin UI](/docs/admin-ui#styles)):
+
+```css
+@import '@forge-cms/admin/styles.css';
+```
 
 ```ts
 // app/admin.routes.ts

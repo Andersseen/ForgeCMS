@@ -34,6 +34,7 @@ interface ChartBar {
  */
 @Component({
   selector: 'forge-analytics-dashboard',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     VoltCard,

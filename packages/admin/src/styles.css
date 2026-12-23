@@ -1,0 +1,22 @@
+/*
+ * Source of `@forge-cms/admin/styles.css` (spec 122). `scripts/build-styles.mjs` compiles it with
+ * Tailwind and scopes every rule to the admin's own elements, so a host app needs no Tailwind and its
+ * own pages keep their styles. Not published: only the compiled `dist/styles.css` is.
+ */
+@import 'tailwindcss' source(none);
+/* Every Volt palette and style, so `provideVoltTheme({ color, style })` keeps working. */
+@import '@voltui/components/themes/all.css';
+
+@source './**/*.ts';
+@source not './**/*.test.ts';
+@source not './**/*.test-helpers.ts';
+
+/* What the admin would otherwise inherit from the host page (a centred `#app`, a large body font…). */
+:root {
+  font-size: 1rem;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+}

@@ -23,6 +23,10 @@ export default defineConfig({ plugins: [angularLinker(), analog()] });
 
 It needs `@angular/compiler-cli`, `@babel/core` (7 for Angular 21, 8 for Angular 22) and `vite` installed. Copying a private linker is unsupported. The Angular CLI links on its own.
 
+### The admin works but has no styles
+
+The admin's stylesheet is not loaded. Add `@import '@forge-cms/admin/styles.css';` to your global CSS and check that `index.html` links that file. See [Admin UI](/docs/admin-ui#styles).
+
 ### Missing or conflicting peer dependency
 
 `pnpm` with strict peers reports the package and the range it wants. The admin needs `@angular/{cdk,common,core,forms,platform-browser,router}` `^21.2.0 || ^22.0.0`, `rxjs ^7.8.0`, `@voltui/components ^1.0.1` (1.3.2+ on Angular 22) and
@@ -31,7 +35,7 @@ Two copies of `@angular/common`/`core` in the install (check with `pnpm why @ang
 
 ### Imports that cannot resolve
 
-Import `@forge-cms/*` only through entry points: `@forge-cms/angular/server`, `/vite`, `@forge-cms/admin/vite` and `@forge-cms/testing/contracts` are the only subpaths. Relative imports in your own ESM TypeScript need the
+Import `@forge-cms/*` only through entry points: `@forge-cms/angular/server`, `/vite`, `@forge-cms/admin/vite`, `@forge-cms/admin/styles.css` and `@forge-cms/testing/contracts` are the only subpaths. Relative imports in your own ESM TypeScript need the
 `.js` extension under `NodeNext`. Never import `@forge-cms/runtime`, `db`, `auth`, `s3` or `cloudflare` from browser code.
 
 ## Server startup and schema

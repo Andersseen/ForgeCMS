@@ -68,6 +68,12 @@ return handleCreate(context, {
 });
 ```
 
+If one route serves your whole API, set the same limits there:
+
+```ts
+export default createForgeHandler({ getRuntime, upload: UPLOAD_PRESETS.conservative });
+```
+
 The quickstart, the demo and this site's own admin all pass the preset. The default stays unlimited in 1.x
 because existing hosts rely on it; a default cap is planned for 2.0.
 
@@ -90,7 +96,9 @@ because existing hosts rely on it; a default cap is planned for 2.0.
 
 ## 3. Serve the bytes
 
-Storing a file does not make it reachable. Mount `handleFile` on the path your storage adapter's
+`createForgeHandler` (and `createForgeRouter`) already serve the files at `/api/media/<key>`, the storage adapters' default public URL. Pass `files: false` to turn that off, or `files: { cacheControl, inlineContentTypes }` to adjust it.
+
+If you mount the handlers one by one, storing a file does not make it reachable. Mount `handleFile` on the path your storage adapter's
 public URL points at:
 
 ```ts
@@ -225,7 +233,7 @@ Know these before building on it:
 
 - **Deleting a document deletes exactly the object in its `_storageKey`**, after the database
   delete succeeds. If that fails, a storage intent records it for `reconcileStorage()`. A document without one (created from JSON, or recorded before storage keys existed)
-  deletes no object, and Forge logs a warning. Before spec 063, Forge guessed the key from `url`.
+  deletes no object, and Forge logs a warning. Earlier versions guessed the key from `url`.
   `url` is an editable field, so that guess could point at somebody else's file, and it was removed.
   Clean up objects from such older records by hand.
 - **No Local API upload.** Server code that must attach an object already in storage writes the row
@@ -234,4 +242,4 @@ Know these before building on it:
 - **No presigned/direct-to-storage uploads** — bytes go through your server, which matters for large
   files on a Worker.
 - **Upload references restrict.** Deleting a media document that an `upload` field still references
-  is refused (spec 064).
+  is refused.

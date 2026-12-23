@@ -1,69 +1,117 @@
 ---
 title: Angular/Analog quickstart
-description: An Analog.js app with the ForgeCMS server routes, the typed Angular client and the reusable admin — install, linker, routes, first admin and login.
+description: From an empty folder to a working ForgeCMS admin in an Analog 3 app, with the API, the first administrator and sign-in.
 group: Getting started
-order: 2.2
+order: 1.5
 ---
 
-This path builds an **Analog.js** application that serves the ForgeCMS API from Nitro routes and mounts the **reusable admin** at `/admin`. It uses only public `@forge-cms/*` packages. Every file
-below is the real source of an example that CI installs from the packed tarballs into an empty project, type-checks with strict TypeScript and strict Angular templates, builds for production,
-and then drives the built server and a real browser (`pnpm docs:verify:consumers`).
+**Start here.** In about ten minutes you go from an empty folder to an Analog app with an API, a sign-in page and an admin at `/admin` where you create, edit and publish posts.
 
-It uses development adapters (in-memory database and storage), so data resets when the server restarts. Durable profiles are the [Deployment](/docs/deployment) guide. Server-only? Use the
-[Server quickstart](/docs/server-quickstart).
+Every file below is the real source of an example that CI installs from the packed tarballs into an empty project, type-checks, builds for production and then drives in a real browser
+(`pnpm docs:verify:consumers`). A daily job also follows this page literally, with the `@latest` version of everything.
+
+It uses development adapters (in-memory database and storage), so data resets when the server restarts; the [Deployment](/docs/deployment) guide makes it durable. If you do not want Angular or the
+admin, use the [Server quickstart](/docs/server-quickstart) instead.
 
 ## 1. Create the app and install
 
-Create an Analog app with its own tooling (`npm create analog@latest`, then switch to pnpm if you prefer) or start from an empty Vite + Analog project, then add Forge. The tested combination is Angular
-21.2, Analog 2.5, Vite 7, TypeScript 5.9 ([support matrix](https://github.com/Andersseen/ForgeCMS/blob/main/docs/SUPPORT.md)).
+You need **Node 22.18 or newer** and npm (any package manager works; the commands below use the one that comes with Node). This creates an Analog 3 app (Angular 22, Vite 8, TypeScript 6); the admin does not need Tailwind:
 
 ```sh
-# ForgeCMS server packages
-pnpm add @forge-cms/core @forge-cms/db @forge-cms/auth @forge-cms/storage @forge-cms/api @forge-cms/runtime h3
-# Angular client and admin
-pnpm add @forge-cms/angular @forge-cms/admin
-# the admin's peers (the Angular packages are normally already in your app)
-pnpm add @angular/cdk @voltui/components lumen-icons rxjs
-# the linker's tooling and the Node types the server files use
-pnpm add -D @angular/compiler-cli @babel/core vite @types/node
+npm create analog@latest my-site -- --template latest --skipTailwind true
+cd my-site
 ```
 
-The admin supports **Angular 21.2+ and 22** (`^21.2.0 || ^22.0.0`, since 1.1.0). On Angular 22 use `@voltui/components` 1.3.2+ and `@babel/core` 8 (Angular 22.1+); `lumen-icons` 0.3.1+. `@forge-cms/angular` alone supports `^21.0.0 || ^22.0.0`.
+Then add Forge:
 
-## 2. Add the official linker
+```sh
+# ForgeCMS server packages. h3 must stay on 1.x: it is the version Analog's server (Nitro 2) runs.
+npm install @forge-cms/core @forge-cms/db @forge-cms/auth @forge-cms/storage @forge-cms/api @forge-cms/runtime h3@^1.15
+# Angular client, admin and the admin's peers
+npm install @forge-cms/angular @forge-cms/admin @angular/cdk @voltui/components lumen-icons
+# the linker's tooling and the Node types the server files use
+npm install -D @babel/core @types/node
+```
 
-`@forge-cms/angular` and `@forge-cms/admin` ship Angular partial-Ivy code. A Vite/Analog build must link it, or production crashes with `JIT compiler unavailable`. Use the plugin Forge ships — nothing else:
+In an existing app: the admin supports Angular 21.2+ and 22, with Analog 2.5+ ([support matrix](https://github.com/Andersseen/ForgeCMS/blob/main/docs/SUPPORT.md)). On Angular 21 use `@babel/core` 7;
+on Angular 22 use `@babel/core` 8, `@voltui/components` 1.3.2+ and `lumen-icons` 0.3.1+.
+
+## 2. Configure Vite
+
+`@forge-cms/angular` and `@forge-cms/admin` ship Angular partial-Ivy code. The build must link it, or production crashes with `JIT compiler unavailable`. Add the linker Forge ships, and turn server
+rendering off:
 
 <!-- snippet: docs/examples/analog-quickstart/vite.config.ts -->
 
 ```ts
-import analog from '@analogjs/platform';
+/// <reference types="vitest" />
+
 import { defineConfig } from 'vite';
+import analog from '@analogjs/platform';
+import angular from '@analogjs/vite-plugin-angular';
+import nitro from '@analogjs/vite-plugin-nitro';
 import { angularLinker } from '@forge-cms/admin/vite';
 
-export default defineConfig({
+// https://vitejs.dev/config/
+export default defineConfig(() => ({
+  build: {
+    target: ['es2022']
+  },
+  resolve: {
+    mainFields: ['module']
+  },
   plugins: [
     // Forge ships partial-Ivy code; the official linker compiles it at build time.
     angularLinker(),
-    analog({ ssr: false, nitro: { preset: 'node-server' } })
+    analog(),
+    angular(),
+    // `ssr: false`: the pages render in the browser. The API routes run on the server either way.
+    nitro({ ssr: false })
   ],
-  build: { target: 'es2022' }
-});
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['src/test-setup.ts'],
+    include: ['**/*.spec.ts'],
+    reporters: ['default']
+  }
+}));
 ```
 
-`ssr: false` keeps this quickstart a browser app with a Nitro API; the [SSR guide](/docs/ssr) turns on server rendering. Analog's build still requires a server entry file:
+Analog 3 needs its three plugins: without `nitro()` there is no server, and so no API. `ssr: false` keeps this quickstart a browser app with an API; the [SSR guide](/docs/ssr) turns on server rendering.
 
-<!-- snippet: docs/examples/analog-quickstart/src/main.server.ts -->
+The server files use Node's types, so add them to the `compilerOptions` of `tsconfig.json`:
 
-```ts
-// Analog's build requires a server entry even with `ssr: false`. This app renders in the browser;
-// the SSR guide replaces this stub with a real renderer.
-export default function bootstrap() {
-  return Promise.resolve();
+```json
+// tsconfig.json (add)
+{
+  "compilerOptions": {
+    "types": ["node"]
+  }
 }
 ```
 
-## 3. Collections and the runtime (server)
+## 3. Load the admin's styles
+
+The admin ships its own compiled stylesheet, so you do not need Tailwind. Import it from the global stylesheet of the app, which its `index.html` already loads:
+
+<!-- snippet: docs/examples/analog-quickstart/src/styles.css -->
+
+```css
+/* The admin's compiled stylesheet: no Tailwind needed, and it only matches elements of the admin. */
+@import '@forge-cms/admin/styles.css';
+
+/* Your site's own styles go here. */
+html,
+body {
+  display: block;
+  height: 100%;
+}
+```
+
+Your own pages keep their styles: every rule is limited to the admin. Colors and theme options are in [Admin UI](/docs/admin-ui#styles).
+
+## 4. Collections and the runtime (server)
 
 Put server code under `src/server`. The collections define users, an upload-enabled `media` collection and `posts` with drafts:
 
@@ -115,6 +163,8 @@ export const posts = defineCollection({
 export const collections = [users, media, posts];
 ```
 
+The runtime joins them with a database, an auth and a storage adapter:
+
 <!-- snippet: docs/examples/analog-quickstart/src/server/runtime.ts -->
 
 ```ts
@@ -124,207 +174,83 @@ import { DatabaseAuthThrottle, ForgeCmsRuntime } from '@forge-cms/runtime';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
 import { collections } from './collections';
 
-export interface ServerEnv {
-  /** At least 32 bytes of randomness; signs the session tokens. */
-  AUTH_SECRET?: string;
-}
-
-interface Server {
-  runtime: ForgeCmsRuntime<ServerEnv>;
-  /** Login/signup attempt limits, kept in the same database (10 per client, 30 per account, per minute). */
-  authThrottle: DatabaseAuthThrottle;
-}
-
-let serverPromise: Promise<Server> | undefined;
+let server: ReturnType<typeof buildServer> | undefined;
 
 /** Built on the first request (not at module load) and shared afterwards. */
-export async function getServerRuntime(): Promise<ForgeCmsRuntime<ServerEnv>> {
-  return (await getServer()).runtime;
+export function getServer() {
+  server ??= buildServer();
+  return server;
 }
 
-/** The login/signup limiter; its counters live in the runtime's own database. */
-export async function getAuthThrottle(): Promise<DatabaseAuthThrottle> {
-  return (await getServer()).authThrottle;
-}
-
-function getServer(): Promise<Server> {
-  serverPromise ??= buildServer();
-  return serverPromise;
-}
-
-async function buildServer(): Promise<Server> {
-  const env: ServerEnv = {};
+async function buildServer() {
+  // Signs the session tokens: at least 32 bytes of randomness, the same value on every start.
   const secret = process.env['AUTH_SECRET'];
-  if (secret !== undefined) env.AUTH_SECRET = secret;
+  if (!secret) throw new Error('AUTH_SECRET is not set. Start the app with your .env file.');
+  const env = { AUTH_SECRET: secret };
 
   // DEVELOPMENT ADAPTERS: everything is lost when the server restarts. A real deployment uses a durable
-  // profile (D1 + R2, or libSQL + S3) — see the Deployment guide.
+  // profile (D1 + R2, or libSQL + S3): see the Deployment guide.
   const database = new InMemoryDatabaseAdapter();
   const auth = new UsersCollectionAuthAdapter().init({ ...env, userDatabase: database });
 
-  const runtime = new ForgeCmsRuntime<ServerEnv>({
+  const runtime = new ForgeCmsRuntime({
     collections,
     adapters: { database, auth, storage: new InMemoryStorageAdapter() },
     env
   });
-
   runtime.init();
   await runtime.syncSchema();
 
+  // Sign-in attempt limits, kept in the same database.
   const authThrottle = new DatabaseAuthThrottle({ database });
   await authThrottle.syncSchema();
   return { runtime, authThrottle };
 }
 ```
 
-The runtime is built lazily on the first request (Cloudflare Workers forbid async I/O at module scope, and this shape works everywhere). Set `AUTH_SECRET` (at least 32 bytes) in `.env` for development and
-in the environment of the built server.
+It is built on the first request: Cloudflare Workers forbid async I/O at module scope, and this shape works everywhere.
 
-## 4. Mount the API routes
+## 5. Mount the API
 
-Every route is a thin wrapper over a runtime handler; no logic lives in the route. A small helper builds the framework-agnostic `ApiContext` from an h3 event:
+One catch-all route serves the whole HTTP API. Name the file exactly `[...forge].ts`:
 
-<!-- snippet: docs/examples/analog-quickstart/src/server/context.ts -->
-
-```ts
-import { getRouterParam, toWebRequest, type H3Event } from 'h3';
-import type { ApiContext } from '@forge-cms/api';
-
-/** The framework-agnostic context every Forge handler takes, built from an h3 event. */
-export function apiContext(event: H3Event, ...params: string[]): ApiContext {
-  return {
-    request: toWebRequest(event),
-    // Ids and slugs arrive percent-encoded as one path segment.
-    params: Object.fromEntries(
-      params.map((name) => [name, decodeURIComponent(getRouterParam(event, name) ?? '')])
-    ),
-    env: undefined
-  };
-}
-
-/** Session cookie options: `Secure` in production (serve it over HTTPS), plain for local development. */
-export const sessionCookie = { secure: process.env['NODE_ENV'] === 'production' };
-```
-
-**Auth** (`/api/auth/*`, the client's default `authBaseUrl`):
-
-<!-- snippet: docs/examples/analog-quickstart/src/server/routes/api/auth/login.post.ts -->
+<!-- snippet: docs/examples/analog-quickstart/src/server/routes/api/[...forge].ts -->
 
 ```ts
+import { UPLOAD_PRESETS } from '@forge-cms/runtime';
+import { createForgeHandler } from '@forge-cms/runtime/h3';
 import { defineEventHandler, getRequestIP } from 'h3';
-import { handleLogin } from '@forge-cms/runtime';
-import { apiContext, sessionCookie } from '../../../context';
-import { getAuthThrottle, getServerRuntime } from '../../../runtime';
+import { getServer } from '../../runtime';
 
+// The whole HTTP API from one route: content, uploads, files, sign-in and first-administrator setup.
 export default defineEventHandler(async (event) => {
-  const runtime = await getServerRuntime();
+  const { runtime, authThrottle } = await getServer();
   // The socket address. Behind a reverse proxy you trust, use getRequestIP(event, { xForwardedFor: true }).
   const client = getRequestIP(event) ?? 'unknown';
-  const throttle = (await getAuthThrottle()).forClient(client);
-  return handleLogin(apiContext(event), { runtime, cookie: sessionCookie, throttle });
+
+  return createForgeHandler({
+    getRuntime: () => runtime,
+    // At most 10 sign-in attempts per client and 30 per account, per minute.
+    throttle: authThrottle.forClient(client),
+    // Images and PDF up to 10 MiB. Without this an upload has no size or type limit.
+    upload: UPLOAD_PRESETS.conservative,
+    // `Secure` in production (serve it over HTTPS), plain for local development.
+    cookieSecure: process.env['NODE_ENV'] === 'production',
+    routes: {
+      // Creates the first administrator, only for whoever knows SETUP_TOKEN; 409 once any user exists.
+      bootstrap: { secret: () => process.env['SETUP_TOKEN'] }
+    }
+  })(event);
 });
 ```
 
-Create `logout.post.ts` (`handleLogout`, with `cookie: sessionCookie`) and `me.get.ts` (`handleMe`) the same way — their sources are in the verified example
-([`logout.post.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/auth/logout.post.ts),
-[`me.get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/auth/me.get.ts)).
+You now have the content API (`/api/v1/:collection`), sign-in (`/api/auth/login`, `/logout`, `/me`), uploaded files (`/api/media/…`) and `/api/auth/bootstrap`. The first user ever created is always an
+administrator, so creating it must not be open to whoever finds the site first: `bootstrap` requires your `SETUP_TOKEN`. Every other route group (users, sign-up, versions) is off until you list it;
+see [REST API](/docs/rest-api).
 
-**Content** (`/api/v1/*`, the client's default `baseUrl`): `GET`/`POST /api/v1/[collection]`, `GET`/`PUT`/`DELETE /api/v1/[collection]/[id]`, and `GET /api/v1/collections` for the admin's schema metadata:
+## 6. The Angular side: providers, routes, admin
 
-<!-- snippet: docs/examples/analog-quickstart/src/server/routes/api/v1/[collection]/[id].put.ts -->
-
-```ts
-import { defineEventHandler } from 'h3';
-import { handleUpdate } from '@forge-cms/runtime';
-import { apiContext } from '../../../../context';
-import { getServerRuntime } from '../../../../runtime';
-
-export default defineEventHandler(async (event) => {
-  const runtime = await getServerRuntime();
-  return handleUpdate(apiContext(event, 'collection', 'id'), {
-    runtime,
-    allowedRoles: ['admin', 'editor']
-  });
-});
-```
-
-The other content routes —
-[`[collection].get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection].get.ts) (`handleList`),
-[`[collection].post.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection].post.ts) (`handleCreate`, which also accepts multipart uploads: it requires a session before reading the body and passes `UPLOAD_PRESETS.conservative`, see [Uploads](/docs/uploads#limits-and-delivery)),
-[`[id].get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection]/[id].get.ts) (`handleRead`),
-[`[id].delete.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/[collection]/[id].delete.ts) (`handleDelete`) and
-[`collections.get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/v1/collections.get.ts) — are the same four lines with a different handler.
-
-**Media** — uploaded files are served by `handleFile`, which applies the owning document's access rules, at the storage adapter's default URL `GET /api/media/[...key]`
-([`[...key].get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/media/[...key].get.ts)).
-
-**First admin** — the first user ever created is always an admin, so creating it must not be open to whoever finds the site first. `handleBootstrapAdmin` requires your installation secret, creates one administrator even under concurrent requests, and refuses once any user exists:
-
-<!-- snippet: docs/examples/analog-quickstart/src/server/routes/api/bootstrap-admin.post.ts -->
-
-```ts
-import { defineEventHandler } from 'h3';
-import { handleBootstrapAdmin } from '@forge-cms/runtime';
-import { apiContext, sessionCookie } from '../../context';
-import { getServerRuntime } from '../../runtime';
-
-// Creates the FIRST administrator and signs them in. The caller must send SETUP_TOKEN in the
-// `x-forge-setup-secret` header; without that setting nobody can create one. 409 once any user exists.
-export default defineEventHandler(async (event) => {
-  const runtime = await getServerRuntime();
-  return handleBootstrapAdmin(apiContext(event), {
-    runtime,
-    secret: () => process.env['SETUP_TOKEN'],
-    startSession: true,
-    cookie: sessionCookie
-  });
-});
-```
-
-## 5. The Angular side: providers, routes, admin
-
-The admin reads its route data through component inputs, so the router needs `withComponentInputBinding()`. `provideForgeCms()` is the one place that names the APIs — the values below are the defaults.
-
-<!-- snippet: docs/examples/analog-quickstart/src/app/app.config.ts -->
-
-```ts
-import type { ApplicationConfig } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { provideVoltTheme } from '@voltui/components';
-import { provideForgeCms } from '@forge-cms/angular';
-import { routes } from './app.routes';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    // The admin reads its route data through component inputs: this feature is required.
-    provideRouter(routes, withComponentInputBinding()),
-    provideVoltTheme({ color: 'volt', style: 'soft' }),
-    // The only place that names the APIs. These are the defaults, written out for clarity.
-    provideForgeCms({ baseUrl: '/api/v1', authBaseUrl: '/api/auth', credentials: 'include' })
-  ]
-};
-```
-
-<!-- snippet: docs/examples/analog-quickstart/src/app/app.routes.ts -->
-
-```ts
-import type { Routes } from '@angular/router';
-
-export const routes: Routes = [
-  {
-    path: '',
-    pathMatch: 'full',
-    loadComponent: () => import('./pages/home.page').then((m) => m.HomePage)
-  },
-  {
-    path: 'admin',
-    loadChildren: () => import('./admin.routes').then((m) => m.ADMIN_ROUTES)
-  },
-  { path: '**', redirectTo: '' }
-];
-```
-
-Mounting the admin is the whole of `admin.routes.ts` — sign-in, a guarded shell and the reusable collections index and document editor:
+Mounting the admin takes a route file with the sign-in page, a guarded shell and the collections workspace:
 
 <!-- snippet: docs/examples/analog-quickstart/src/app/admin.routes.ts -->
 
@@ -354,50 +280,139 @@ export const ADMIN_ROUTES: Routes = [
 ];
 ```
 
-`forgeAuthGuard()` sends an anonymous visitor to `/admin/login?returnUrl=…` and only honours a `returnUrl` under the mount root. It is UX; the server decides. To mount somewhere else, or add the Users
-workspace and sign-up, see [Admin UI](/docs/admin-ui#mounting-somewhere-other-than-admin) and the [small project guide](/docs/small-project-guide). The remaining files (`index.html`, `main.ts`,
-`app.component.ts`, a home page that lists published posts with `collectionResource`) are in the
-[example directory](https://github.com/Andersseen/ForgeCMS/tree/main/docs/examples/analog-quickstart).
+`provideForgeCms()` is the one place that names the APIs. Replace the generated `app.config.ts`:
 
-```json
-// tsconfig.json (excerpt) — strict, with Angular's strict templates
-{
-  "compilerOptions": {
-    "strict": true,
-    "exactOptionalPropertyTypes": true,
-    "noUncheckedIndexedAccess": true,
-    "types": ["node"]
-  },
-  "angularCompilerOptions": { "strictTemplates": true, "strictInjectionParameters": true }
+<!-- snippet: docs/examples/analog-quickstart/src/app/app.config.ts -->
+
+```ts
+import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { withComponentInputBinding } from '@angular/router';
+import { provideFileRouter, withExtraRoutes } from '@analogjs/router';
+import { provideVoltTheme } from '@voltui/components';
+import { provideForgeCms } from '@forge-cms/angular';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideFileRouter(
+      // The admin reads its route data through component inputs: this feature is required.
+      withComponentInputBinding(),
+      withExtraRoutes([
+        {
+          path: 'admin',
+          loadChildren: () => import('./admin.routes').then((m) => m.ADMIN_ROUTES)
+        }
+      ])
+    ),
+    provideVoltTheme({ color: 'volt', style: 'soft' }),
+    // The only place that names the APIs. These are the defaults, written out for clarity.
+    provideForgeCms({ baseUrl: '/api/v1', authBaseUrl: '/api/auth', credentials: 'include' })
+  ]
+};
+```
+
+Replace the generated root component, whose centered layout would squeeze the admin:
+
+<!-- snippet: docs/examples/analog-quickstart/src/app/app.ts -->
+
+```ts
+import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet],
+  // No styles here: they would also apply around the admin, which uses the whole window.
+  template: `<router-outlet />`
+})
+export class App {}
+```
+
+And replace the generated welcome page with one that lists the published posts:
+
+<!-- snippet: docs/examples/analog-quickstart/src/app/pages/index.page.ts -->
+
+```ts
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { collectionResource } from '@forge-cms/angular';
+
+@Component({
+  selector: 'app-home',
+  imports: [RouterLink],
+  template: `
+    <h1>My site</h1>
+    <a routerLink="/admin">Admin</a>
+    @if (posts.error(); as error) {
+      <p>{{ error.message }}</p>
+    } @else if (posts.value(); as page) {
+      <ul>
+        @for (post of page.docs; track post.id) {
+          <li>{{ post['title'] }}</li>
+        } @empty {
+          <li>No published posts yet.</li>
+        }
+      </ul>
+    } @else {
+      <p>Loading…</p>
+    }
+  `
+})
+export default class Home {
+  // Anonymous read of published posts through the typed client.
+  protected readonly posts = collectionResource(() => ({
+    collection: 'posts',
+    sort: 'title',
+    limit: 20
+  }));
 }
 ```
 
-## 6. Run it and log in
+`forgeAuthGuard()` sends an anonymous visitor to `/admin/login?returnUrl=…` and only honours a `returnUrl` under the mount root. It is UX; the server decides. To mount somewhere else, or add the Users
+workspace and sign-up, see [Admin UI](/docs/admin-ui#mounting-somewhere-other-than-admin) and the [small project guide](/docs/small-project-guide).
+
+## 7. Run it and log in
+
+Create the two secrets, then start the app:
 
 ```sh
 echo "AUTH_SECRET=$(openssl rand -base64 32)" > .env
 echo "SETUP_TOKEN=$(openssl rand -hex 24)" >> .env
-pnpm exec vite dev
 ```
 
-Create the first admin once, with the setup token from `.env` (a wrong or missing one is `401`, a second call `409`):
+```sh
+npm run dev
+```
+
+In a second terminal, in the same folder, create the first admin (a wrong or missing token is `401`, a second call `409`):
 
 ```sh
-curl -X POST http://localhost:5173/api/bootstrap-admin \
+curl -X POST http://localhost:5173/api/auth/bootstrap \
   -H 'content-type: application/json' \
   -H "x-forge-setup-secret: $(sed -n 's/^SETUP_TOKEN=//p' .env)" \
   -d '{"email":"admin@example.com","password":"a-long-passphrase"}'
 ```
 
-Open `/admin`: you are redirected to `/admin/login`; sign in and you land on `/admin/collections`, where the `posts` workspace lets you create, edit, publish and delete — generated from the definition above.
-Anonymous visitors to `/` see only published posts.
+Open <http://localhost:5173/admin>: you are redirected to `/admin/login`; sign in and you land on `/admin/collections`, where the `posts` workspace lets you create, edit, publish and delete, generated
+from the definition above. Visitors to `/` see only published posts.
 
-For a production build, run `pnpm exec vite build`, then start the server with `AUTH_SECRET=… SETUP_TOKEN=… NODE_ENV=production node dist/analog/server/index.mjs`. `NODE_ENV=production` makes the session cookie
-`Secure`, so serve it over HTTPS.
+For a production build:
+
+```sh
+npm run build
+```
+
+```sh
+NODE_ENV=production node --env-file=.env dist/analog/server/index.mjs
+```
+
+`NODE_ENV=production` makes the session cookie `Secure`, so serve it over HTTPS.
+
+The complete source is in the [example directory](https://github.com/Andersseen/ForgeCMS/tree/main/docs/examples/analog-quickstart).
 
 ## Where next
 
 - A durable database and file storage, and deployment to Cloudflare or Node: [Deployment](/docs/deployment).
 - Users workspace, sign-up, drafts and the long walkthrough: [Small project guide](/docs/small-project-guide).
 - Server rendering and public hydration: [Server rendering](/docs/ssr). The typed client: [Angular client](/docs/angular-client).
-- Something failing — `JIT compiler unavailable`, `401` vs `403`, CSRF? [Troubleshooting](/docs/troubleshooting).
+- Something failing: `JIT compiler unavailable`, `401` vs `403`, CSRF? [Troubleshooting](/docs/troubleshooting).

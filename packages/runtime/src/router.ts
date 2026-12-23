@@ -22,8 +22,10 @@ import {
   handleListVersions,
   handleRead,
   handleRestoreVersion,
-  handleUpdate
+  handleUpdate,
+  type UploadLimits
 } from './handlers.js';
+import { handleFile, type FileHandlerOptions } from './files.js';
 import { describeCollections, describeGlobals } from './describe.js';
 import {
   handleCreateApiKey,
@@ -86,6 +88,16 @@ export interface ForgeRouterOptions<TEnv = unknown> {
   throttle?: AuthAttemptThrottle;
   /** Largest accepted auth/users JSON body, in bytes. */
   maxBodyBytes?: number;
+  /**
+   * Size and type limits for multipart uploads, e.g. `UPLOAD_PRESETS.conservative`. Omitted means no limit
+   * (the 1.x contract), so set it on every site that accepts files.
+   */
+  upload?: UploadLimits;
+  /**
+   * `GET {base}/media/<key>`: the uploaded files, at the storage adapters' default public URL and with the
+   * owning document's read access ({@link handleFile}). On by default; `false` leaves delivery to the host.
+   */
+  files?: boolean | Pick<FileHandlerOptions<TEnv>, 'cacheControl' | 'inlineContentTypes'>;
   routes?: ForgeRouterRoutes<TEnv>;
 }
 
@@ -243,6 +255,12 @@ export function createForgeRouter<TEnv = unknown>(
       }
       return null;
     }
+    if (a === 'media' && b !== undefined && options.files !== false) {
+      const delivery = typeof options.files === 'object' ? options.files : {};
+      // `handleFile` decodes the key itself, so it gets the path re-encoded: a name with a literal `%` survives.
+      const key = segments.slice(1).map(encodeURIComponent).join('/');
+      return m({ GET: (x) => handleFile(x.context, { runtime: x.runtime, ...delivery }) }, { key });
+    }
     if (a !== 'v1' || b === undefined) return null;
     if (b === 'collections' && segments.length === 2) {
       return m({
@@ -269,7 +287,12 @@ export function createForgeRouter<TEnv = unknown>(
       return m(
         {
           GET: (x) => handleList(x.context, { runtime: x.runtime }),
-          POST: (x) => handleCreate(x.context, { runtime: x.runtime, allowedRoles: writeRoles })
+          POST: (x) =>
+            handleCreate(x.context, {
+              runtime: x.runtime,
+              allowedRoles: writeRoles,
+              ...(options.upload !== undefined && { upload: options.upload })
+            })
         },
         { collection: b }
       );

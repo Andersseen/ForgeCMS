@@ -17,6 +17,7 @@ import { MAX_SAVED_VIEWS, MAX_VIEW_NAME_LENGTH, type SavedView } from './saved-v
  */
 @Component({
   selector: 'forge-list-views',
+  host: { class: 'forge-admin' },
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

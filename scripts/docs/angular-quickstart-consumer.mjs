@@ -2,26 +2,21 @@
 //
 // `docs/examples/analog-quickstart` — the text the quickstart page embeds — is copied into a CLEAN external
 // project that installs Forge ONLY from the packed tarballs, with strict peers and no automatic peer
-// installation, exactly the peers the documentation lists, and the official `angularLinker`. It must pass
-// strict TypeScript and Angular's strict templates, build for production with Analog (`node-server`), and the
-// built server must answer the documented routes: first admin, session cookie + CSRF, a draft/publish
-// journey, an upload served through `handleFile`, and the admin login page in a real browser.
+// installation, exactly the peers the documentation lists, and the official `angularLinker`, on the Angular 22 /
+// Analog 3 / Vite 8 combination `npm create analog@latest` generates (pinned here; `follow-guides.mjs` runs the
+// same page with the versions of the day). It must pass strict TypeScript and Angular's strict templates, build
+// for production with Analog (`node-server`), and the built server must answer the documented routes: first
+// admin, session cookie + CSRF, a draft/publish journey, an upload served through the files route, and the
+// admin in a real browser.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { countUnlinkedDeclarations, findDuplicateStoreEntries } from '../angular-compat.mjs';
 import { assertCleanConsumer } from '../certification/artifacts.mjs';
-import {
-  NPMRC,
-  VERSIONS,
-  buildTools,
-  freePort,
-  jsFiles,
-  loadChromium,
-  ng
-} from '../ssr-consumer/shared.mjs';
-import { copyExample, run } from './shared.mjs';
+import { A3, ANALOG_PEERS, ANALOG_PNPM } from '../ssr-consumer/analog3.mjs';
+import { NPMRC, freePort, jsFiles, loadChromium } from '../ssr-consumer/shared.mjs';
+import { copyExample, repoRoot, run } from './shared.mjs';
 
 const QUICKSTART_PACKAGES = [
   '@forge-cms/core',
@@ -34,9 +29,15 @@ const QUICKSTART_PACKAGES = [
   '@forge-cms/admin'
 ];
 
+/** Analog 3's tuple plus the admin's peers. */
+const VERSIONS = { ...A3, analog: '3.2.1', voltui: '1.10.0', lumenIcons: '0.3.1', cdk: '22.3.5' };
+
 const AUTH_SECRET = 'docs-quickstart-secret-0123456789abcdef-0123';
 const SETUP_TOKEN = 'docs-quickstart-setup-token-0123456789';
-const ADMIN = { email: 'admin@example.test', password: 'a-long-passphrase' };
+const DEFAULTS = {
+  admin: { email: 'admin@example.test', password: 'a-long-passphrase' },
+  setupToken: SETUP_TOKEN
+};
 
 function fail(message) {
   throw new Error(message);
@@ -45,6 +46,7 @@ function fail(message) {
 /** The dependency block the quickstart documents — nothing beyond it is installed. */
 function manifest(tarballs) {
   const forge = Object.fromEntries(QUICKSTART_PACKAGES.map((name) => [name, tarballs[name]]));
+  const ng = (name) => [`@angular/${name}`, VERSIONS.angular];
   return {
     name: 'forge-analog-quickstart',
     version: '0.0.0',
@@ -53,19 +55,40 @@ function manifest(tarballs) {
     dependencies: {
       ...forge,
       ...Object.fromEntries(
-        ['common', 'compiler', 'core', 'forms', 'platform-browser', 'router'].map(ng)
+        [
+          'common',
+          'compiler',
+          'core',
+          'forms',
+          'platform-browser',
+          'platform-server',
+          'router'
+        ].map(ng)
       ),
+      '@analogjs/content': VERSIONS.analog,
+      '@analogjs/router': VERSIONS.analog,
       '@angular/cdk': VERSIONS.cdk,
       '@voltui/components': VERSIONS.voltui,
       'lumen-icons': VERSIONS.lumenIcons,
       h3: VERSIONS.h3,
       rxjs: VERSIONS.rxjs,
-      tslib: '^2.3.0',
-      'zone.js': VERSIONS.zone
+      tslib: '^2.3.0'
     },
-    devDependencies: { ...buildTools(), '@types/node': '22.15.3' },
+    devDependencies: {
+      '@analogjs/platform': VERSIONS.analog,
+      '@analogjs/vite-plugin-angular': VERSIONS.analog,
+      '@analogjs/vite-plugin-nitro': VERSIONS.analog,
+      '@angular/build': VERSIONS.angularBuild,
+      '@angular/compiler-cli': VERSIONS.angular,
+      '@babel/core': VERSIONS.babel,
+      '@types/node': '22.15.3',
+      typescript: VERSIONS.typescript,
+      vite: VERSIONS.vite,
+      // Peers of the generated app itself (Analog's content pipeline), not of Forge.
+      ...ANALOG_PEERS
+    },
     packageManager: 'pnpm@10.11.0',
-    pnpm: { overrides: forge }
+    pnpm: { overrides: forge, ...ANALOG_PNPM }
   };
 }
 
@@ -105,7 +128,8 @@ async function startServer(dir) {
 
 const cookieOf = (response) => (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
 
-async function exercise(origin) {
+/** The HTTP journey of the page. `admin` must not exist yet; `setupToken` is the server's `SETUP_TOKEN`. */
+export async function exercise(origin, { admin: ADMIN, setupToken: SETUP_TOKEN } = DEFAULTS) {
   const same = { origin }; // cookie-authenticated writes need a same-origin Origin header (CSRF)
   const json = { 'content-type': 'application/json' };
 
@@ -121,28 +145,24 @@ async function exercise(origin) {
   // First admin: never for a visitor without the installation secret.
   const setup = { ...json, 'x-forge-setup-secret': SETUP_TOKEN };
   for (const headers of [json, { ...json, 'x-forge-setup-secret': 'not-the-setup-token-123' }]) {
-    const refused = await fetch(`${origin}/api/bootstrap-admin`, {
+    const refused = await fetch(`${origin}/api/auth/bootstrap`, {
       method: 'POST',
       headers,
       body: JSON.stringify(ADMIN)
     });
     if (refused.status !== 401) fail(`bootstrap without the setup token: ${refused.status}`);
   }
-  const bootstrap = await fetch(`${origin}/api/bootstrap-admin`, {
+  const bootstrap = await fetch(`${origin}/api/auth/bootstrap`, {
     method: 'POST',
     headers: setup,
     body: JSON.stringify(ADMIN)
   });
-  if (bootstrap.status !== 201) fail(`bootstrap-admin: ${bootstrap.status}`);
-  const setCookie = bootstrap.headers.get('set-cookie') ?? '';
-  if (!/HttpOnly/i.test(setCookie) || !setCookie.startsWith('forge_session=')) {
-    fail(`the session cookie is not HttpOnly forge_session: ${setCookie}`);
-  }
+  if (bootstrap.status !== 201) fail(`bootstrap: ${bootstrap.status}`);
   const bootstrapped = await bootstrap.json();
   if (bootstrapped.data.user.role !== 'admin') fail('the first user is not an admin');
   if (
     (
-      await fetch(`${origin}/api/bootstrap-admin`, {
+      await fetch(`${origin}/api/auth/bootstrap`, {
         method: 'POST',
         headers: setup,
         body: JSON.stringify(ADMIN)
@@ -168,6 +188,10 @@ async function exercise(origin) {
     body: JSON.stringify(ADMIN)
   });
   if (loginResponse.status !== 200) fail(`login: ${loginResponse.status}`);
+  const setCookie = loginResponse.headers.get('set-cookie') ?? '';
+  if (!/HttpOnly/i.test(setCookie) || !setCookie.startsWith('forge_session=')) {
+    fail(`the session cookie is not HttpOnly forge_session: ${setCookie}`);
+  }
   const cookie = cookieOf(loginResponse);
   const me = await (await fetch(`${origin}/api/auth/me`, { headers: { cookie } })).json();
   const admin = me.data?.user ?? me.data;
@@ -205,7 +229,7 @@ async function exercise(origin) {
     fail('a public read leaked credential material');
 
   // Upload through the documented multipart route, served back through the media route. The route
-  // passes `UPLOAD_PRESETS.conservative` and requires a session first (spec 111). Inert fixtures.
+  // passes `UPLOAD_PRESETS.conservative`. Inert fixtures.
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
   const send = (blob, name, headers) => {
     const form = new FormData();
@@ -250,15 +274,81 @@ async function exercise(origin) {
   );
 }
 
-async function browser(origin) {
+/**
+ * What a visitor sees (spec 122): `computed` runs in the page. Reading computed styles is the point: a stylesheet that
+ * is missing, not loaded or not matching leaves a usable page that every role- and text-based check still passes.
+ */
+const computed = (locator, properties) =>
+  locator.evaluate((element, names) => {
+    const style = getComputedStyle(element);
+    return Object.fromEntries(names.map((name) => [name, style[name]]));
+  }, properties);
+
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+/** The host's own page keeps the browser's (or its own) styles: nothing of the admin's reset or theme reaches it. */
+async function assertHostUntouched(page) {
+  const heading = await computed(page.locator('h1'), ['fontSize', 'fontWeight', 'marginTop']);
+  if (heading.fontSize !== '32px' || heading.fontWeight !== '700' || heading.marginTop === '0px')
+    fail(`the admin stylesheet restyles the host's <h1>: ${JSON.stringify(heading)}`);
+  const list = await computed(page.locator('ul').first(), ['listStyleType']);
+  if (list.listStyleType !== 'disc') fail('the admin stylesheet restyles the host lists');
+  const body = await computed(page.locator('body'), ['marginTop', 'backgroundColor']);
+  if (body.marginTop !== '8px' || body.backgroundColor !== TRANSPARENT)
+    fail(`the admin stylesheet restyles the host's <body>: ${JSON.stringify(body)}`);
+  const primary = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--primary')
+  );
+  if (primary !== '') fail(`the admin theme defines --primary for the whole page: ${primary}`);
+}
+
+async function assertButtonStyled(button, where) {
+  const style = await computed(button, ['backgroundColor', 'color', 'borderRadius', 'height']);
+  if (style.backgroundColor === TRANSPARENT || style.backgroundColor === 'rgb(239, 239, 239)')
+    fail(`${where}: the main button has no theme background: ${JSON.stringify(style)}`);
+  if (style.borderRadius === '0px' || Number.parseFloat(style.height) < 28)
+    fail(`${where}: the main button is unstyled: ${JSON.stringify(style)}`);
+}
+
+async function assertShellStyled(page) {
+  const viewport = page.viewportSize();
+  const sidebar = await page.locator('volt-sidebar aside').first().boundingBox();
+  if (!sidebar || sidebar.width < 180 || sidebar.width > 320 || sidebar.x !== 0)
+    fail(`the sidebar is not a side column: ${JSON.stringify(sidebar)}`);
+  if (sidebar.height !== viewport.height) fail(`the sidebar is ${sidebar.height}px high`);
+  const main = await page.locator('#forge-admin-main').boundingBox();
+  if (!main || main.x < sidebar.width) fail('the content is not beside the sidebar');
+  // Only what the page mounts: a link to a route that does not exist leads nowhere (spec 125).
+  const links = await page.locator('volt-sidebar nav a').allInnerTexts();
+  if (links.map((text) => text.trim()).join() !== 'Collections')
+    fail(`the sidebar links routes the quickstart does not mount: ${links}`);
+}
+
+/** Screenshots for a person to look at; CI uploads them. */
+async function screenshot(page, name) {
+  const dir = join(repoRoot, '.quality', 'quickstart');
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: join(dir, `${name}.png`) });
+}
+
+/** Expects a published post titled "Hello Analog" and an existing `admin`. */
+export async function browser(origin, { admin: ADMIN } = DEFAULTS) {
   const chromium = await loadChromium();
   const browser = await chromium.launch();
   try {
-    const page = await (await browser.newContext()).newPage();
+    const page = await (
+      await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 2,
+        colorScheme: 'light'
+      })
+    ).newPage();
     const problems = [];
     page.on('console', (message) => {
       // The anonymous `GET /api/auth/me` is an expected 401: the browser logs it as a failed resource load.
       if (/status of 401/.test(message.text())) return;
+      // Information `vite dev` prints for any app with `@defer` (follow-guides.mjs drives the dev server too).
+      if (/NG0751/.test(message.text())) return;
       if (message.type() === 'error' || /NG0\d+|JIT compiler/.test(message.text())) {
         problems.push(message.text());
       }
@@ -267,20 +357,38 @@ async function browser(origin) {
 
     await page.goto(`${origin}/`);
     await page.getByText('Hello Analog').waitFor();
+    await assertHostUntouched(page);
     // The guard sends an anonymous visitor to the sign-in page, remembering where they were going.
     await page.goto(`${origin}/admin/collections`);
     await page.waitForURL(/\/admin\/login\?returnUrl=/);
     await page.locator('#forge-signin-email').fill(ADMIN.email);
     await page.locator('#forge-signin-password').fill(ADMIN.password);
-    await page.getByRole('button', { name: /sign in|log in/i }).click();
+    const signIn = page.getByRole('button', { name: /sign in|log in/i });
+    await screenshot(page, 'admin-login');
+    await assertButtonStyled(signIn, 'sign-in');
+    await signIn.click();
     await page.waitForURL(`${origin}/admin/collections`);
     await page.getByText(/posts/i).first().waitFor();
+    await screenshot(page, 'admin-collections');
+    await assertShellStyled(page);
+    await page.goto(`${origin}/admin/collections/posts`);
+    await page.getByText('Hello Analog').first().waitFor();
+    await screenshot(page, 'admin-posts');
+    await assertButtonStyled(page.getByRole('button', { name: /^new|create/i }).first(), 'posts');
+    await page.goto(`${origin}/admin/collections/posts/new`);
+    await page.getByRole('dialog').waitFor();
+    await screenshot(page, 'admin-editor');
+    // Leaving the admin inside the same page load must not leave its styles behind.
+    await page.goto(`${origin}/admin/collections`);
+    await page.getByRole('link', { name: 'Exit' }).click();
+    await page.getByRole('heading', { name: 'My site' }).waitFor();
+    await assertHostUntouched(page);
     if (problems.length > 0) fail(`browser problems:\n${problems.join('\n')}`);
   } finally {
     await browser.close();
   }
   console.log(
-    '  ✓ browser: public page · admin guard → /admin/login → sign in → /admin/collections (no console errors)'
+    '  ✓ browser: public page · admin guard → /admin/login → sign in → /admin/collections (no console errors) · admin styled · host page untouched'
   );
 }
 

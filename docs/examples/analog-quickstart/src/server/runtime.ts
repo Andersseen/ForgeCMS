@@ -4,53 +4,34 @@ import { DatabaseAuthThrottle, ForgeCmsRuntime } from '@forge-cms/runtime';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
 import { collections } from './collections';
 
-export interface ServerEnv {
-  /** At least 32 bytes of randomness; signs the session tokens. */
-  AUTH_SECRET?: string;
-}
-
-interface Server {
-  runtime: ForgeCmsRuntime<ServerEnv>;
-  /** Login/signup attempt limits, kept in the same database (10 per client, 30 per account, per minute). */
-  authThrottle: DatabaseAuthThrottle;
-}
-
-let serverPromise: Promise<Server> | undefined;
+let server: ReturnType<typeof buildServer> | undefined;
 
 /** Built on the first request (not at module load) and shared afterwards. */
-export async function getServerRuntime(): Promise<ForgeCmsRuntime<ServerEnv>> {
-  return (await getServer()).runtime;
+export function getServer() {
+  server ??= buildServer();
+  return server;
 }
 
-/** The login/signup limiter; its counters live in the runtime's own database. */
-export async function getAuthThrottle(): Promise<DatabaseAuthThrottle> {
-  return (await getServer()).authThrottle;
-}
-
-function getServer(): Promise<Server> {
-  serverPromise ??= buildServer();
-  return serverPromise;
-}
-
-async function buildServer(): Promise<Server> {
-  const env: ServerEnv = {};
+async function buildServer() {
+  // Signs the session tokens: at least 32 bytes of randomness, the same value on every start.
   const secret = process.env['AUTH_SECRET'];
-  if (secret !== undefined) env.AUTH_SECRET = secret;
+  if (!secret) throw new Error('AUTH_SECRET is not set. Start the app with your .env file.');
+  const env = { AUTH_SECRET: secret };
 
   // DEVELOPMENT ADAPTERS: everything is lost when the server restarts. A real deployment uses a durable
-  // profile (D1 + R2, or libSQL + S3) — see the Deployment guide.
+  // profile (D1 + R2, or libSQL + S3): see the Deployment guide.
   const database = new InMemoryDatabaseAdapter();
   const auth = new UsersCollectionAuthAdapter().init({ ...env, userDatabase: database });
 
-  const runtime = new ForgeCmsRuntime<ServerEnv>({
+  const runtime = new ForgeCmsRuntime({
     collections,
     adapters: { database, auth, storage: new InMemoryStorageAdapter() },
     env
   });
-
   runtime.init();
   await runtime.syncSchema();
 
+  // Sign-in attempt limits, kept in the same database.
   const authThrottle = new DatabaseAuthThrottle({ database });
   await authThrottle.syncSchema();
   return { runtime, authThrottle };

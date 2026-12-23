@@ -33,7 +33,7 @@ Keep these separate; each proves something different, and none replaces the next
 3. **Packed production consumer** — the production build of an external app installed from the packed public packages, walked through login, content, upload, restart and backup/restore.
 4. **Isolated remote staging** — the Cloudflare profile was rehearsed on real, isolated Cloudflare resources (Pages + D1 + R2): real origin, auth/CSRF, content and files, persistence across a
    same-commit redeploy, remote D1 query-boundary checks, a D1 export with a snapshot-derived R2 copy, and a restore into empty resources, with clean logs. This is **certified on isolated Cloudflare staging**
-   ([spec 090](https://github.com/Andersseen/ForgeCMS/blob/main/docs/specs/090-staging-deployment-and-recovery-rehearsal.md), runbook: [STAGING-REHEARSAL.md](https://github.com/Andersseen/ForgeCMS/blob/main/docs/STAGING-REHEARSAL.md)).
+   ([rehearsal record](https://github.com/Andersseen/ForgeCMS/blob/main/docs/specs/090-staging-deployment-and-recovery-rehearsal.md), runbook: [STAGING-REHEARSAL.md](https://github.com/Andersseen/ForgeCMS/blob/main/docs/STAGING-REHEARSAL.md)).
 5. **Your own production deployment** — yours to verify with the [health checks](https://github.com/Andersseen/ForgeCMS/blob/main/docs/DEPLOYMENT-HEALTH.md) and a restore rehearsal.
 
 Layer 4 is evidence for the framework and the profile. It is not a guarantee for every production deployment and not an SLA.
@@ -324,7 +324,7 @@ binding** (Miniflare/workerd), with no Cloudflare account, credentials, or remot
 required. That's what "locally verified against real Workers bindings" means throughout this repo's
 docs: proven against the real engine running on your machine or in CI, not a simulation of it. It is
 **not** the same claim as a verified remote deployment. That claim is the isolated Cloudflare staging
-rehearsal (layer 4 above, spec 090), run once against the release candidate source and repeatable with the
+rehearsal (layer 4 above), run once against the release candidate source and repeatable with the
 [staging runbook](https://github.com/Andersseen/ForgeCMS/blob/main/docs/STAGING-REHEARSAL.md); your own production
 deployment is verified by the `curl`-and-inspect step above.
 

@@ -11,17 +11,16 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/Andersseen/ForgeCMS/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/Andersseen/ForgeCMS/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-8B5CF6.svg?style=flat-square)](./LICENSE)
 [![npm](https://img.shields.io/npm/v/@forge-cms/runtime?style=flat-square&label=npm)](https://www.npmjs.com/package/@forge-cms/runtime)
-[![Status](https://img.shields.io/badge/status-1.5.0%20stable-22D3EE.svg?style=flat-square)](docs/1.0-RELEASE-DOSSIER.md)
+[![Status](https://img.shields.io/badge/status-stable-22D3EE.svg?style=flat-square)](docs/1.0-RELEASE-DOSSIER.md)
 
-**[Documentation](https://forge-cms.pages.dev/docs)** · **[2.0 roadmap](docs/roadmap/v2/README.md)** · **[Server quickstart](apps/www/src/content/docs/server-quickstart.md)** · **[Angular quickstart](apps/www/src/content/docs/angular-quickstart.md)** · **[Reference](docs/REFERENCE.md)** · **[Support](docs/SUPPORT.md)** · **[Security](SECURITY.md)**
+**[Documentation](https://forgecms.dev/docs)** · **[2.0 roadmap](docs/roadmap/v2/README.md)** · **[Server quickstart](apps/www/src/content/docs/server-quickstart.md)** · **[Angular quickstart](apps/www/src/content/docs/angular-quickstart.md)** · **[Reference](docs/REFERENCE.md)** · **[Support](docs/SUPPORT.md)** · **[Security](SECURITY.md)**
 
 </div>
 
 ---
 
 > [!NOTE]
-> **Status.** ForgeCMS 1.0.0 was first published through the main release workflow; the latest version on npm is **1.5.0**. All twelve public packages are the fixed family; the accepted
-> `1.0.0-rc.2` remains in release history. Agent Kit and Cloudflare Analytics remain experimental. Release workflow and verification evidence:
+> **Status.** ForgeCMS is stable since `1.0.0`; the npm badge above shows the latest version, and [What's new since 1.0](https://forgecms.dev/docs/whats-new) what each one added. The twelve public packages share one version. Agent Kit and Cloudflare Analytics remain experimental. Release workflow and verification evidence:
 > [docs/1.0-RELEASE-DOSSIER.md](docs/1.0-RELEASE-DOSSIER.md). Support boundaries and known limitations:
 > [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
@@ -38,7 +37,7 @@ There is no GUI schema builder, no code generation step and no second language.
 - **Where it runs:** Cloudflare Pages/Workers with D1 + R2, or Node with on-disk libSQL + an S3-compatible bucket. Both profiles are built from the packed
   public packages and exercised in CI; the Cloudflare profile was also rehearsed on isolated real Cloudflare staging with a backup and an isolated restore.
   See the [deployment matrix](docs/MATRICES.md#deployment-profiles).
-- **Supported baseline:** Node >= 22, pnpm 10, TypeScript 5.9 strict, Angular 21.2+ and 22 (client from 21.0), Analog.js 2 — exact ranges and the versions
+- **Supported baseline:** Node >= 22, pnpm 10, TypeScript 5.9+ strict, Angular 21.2+ and 22 (client from 21.0), Analog.js 2.5+ and 3 — exact ranges and the versions
   actually tested are in [docs/SUPPORT.md](docs/SUPPORT.md).
 
 ## Install
@@ -58,6 +57,8 @@ pnpm add @forge-cms/angular      # typed Angular client, session, guard, signal 
 pnpm add @forge-cms/admin        # reusable Angular admin (Angular 21.2+ / 22)
 pnpm add -D @forge-cms/testing   # adapter contract suites, if you write an adapter
 ```
+
+The admin comes with a compiled stylesheet: add `@import '@forge-cms/admin/styles.css';` to your global CSS. You do not need Tailwind.
 
 ## A schema, a runtime, the Local API
 
@@ -96,14 +97,16 @@ const { docs } = await runtime.find({ collection: 'notes' });
 This is a sketch; the complete, verified version (first admin, access enforced, HTTP handlers) is the
 [server quickstart](apps/www/src/content/docs/server-quickstart.md). Business logic lives in the Local API; the HTTP handlers are a thin transport.
 
-## Two ways to start
+## Start here
+
+**New to ForgeCMS? Follow the [Angular/Analog quickstart](apps/www/src/content/docs/angular-quickstart.md): from an empty folder to a working admin.** Without Angular, use the server quickstart.
 
 | You are…                      | Start with                                                                   | Installs                                                       |
 | ----------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| A server/TypeScript developer | [Server quickstart](apps/www/src/content/docs/server-quickstart.md)          | core · db · auth · storage · api · runtime — no Angular at all |
 | An Angular/Analog developer   | [Angular/Analog quickstart](apps/www/src/content/docs/angular-quickstart.md) | the above + `@forge-cms/angular` + `@forge-cms/admin` + peers  |
+| A server/TypeScript developer | [Server quickstart](apps/www/src/content/docs/server-quickstart.md)          | core · db · auth · storage · api · runtime — no Angular at all |
 
-Both quickstarts are executable: `pnpm docs:verify:consumers` installs each one from the packed tarballs into a clean project and builds and runs it.
+Both are executable: `pnpm docs:verify:consumers` installs each one from the packed tarballs into a clean project and builds and runs it, and a daily job follows both pages literally with the `@latest` version of everything.
 
 ## What you get
 
@@ -142,14 +145,14 @@ Every export, option and default: [docs/REFERENCE.md](docs/REFERENCE.md).
 | Portable   | on-disk libSQL | `@forge-cms/s3` — Garage `v2.4.1` certified | Packed Node production server · restart persistence · upload/read/delete · backup/restore                                                                           |
 
 AWS S3, Backblaze B2 and Wasabi are configurable but **not certified**. Staging evidence supports the framework/profile; it is not a guarantee for any
-particular production deployment. A production build never silently falls back to in-memory adapters. Details: [deployment](https://forge-cms.pages.dev/docs/deployment),
+particular production deployment. A production build never silently falls back to in-memory adapters. Details: [deployment](https://forgecms.dev/docs/deployment),
 [docs/STAGING-REHEARSAL.md](docs/STAGING-REHEARSAL.md), [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md).
 
 ## Versions and roadmap checkpoints
 
 Two separate numbering schemes:
 
-- **npm versions.** The twelve public packages always share one version; the latest published release is **`1.5.0`** (stable since `1.0.0`). They are not the roadmap numbers.
+- **npm versions.** The twelve public packages always share one version, the one on the npm badge (stable since `1.0.0`). They are not the roadmap numbers.
 - **Roadmap checkpoints** ([docs/ROADMAP.md](docs/ROADMAP.md)) are product guarantees (0.5 → 0.12, then the 1.0 release). Roadmaps 0.5–0.12 are
   complete; roadmap 1.0 has shipped. See [docs/roadmap/v1/1.0-release.md](docs/roadmap/v1/1.0-release.md) for its closeout.
 
@@ -157,7 +160,7 @@ What is implemented right now is [docs/STATE.md](docs/STATE.md); what the 1.0 re
 
 ## Help, support and security
 
-- Documentation: <https://forge-cms.pages.dev/docs> · troubleshooting: [/docs/troubleshooting](apps/www/src/content/docs/troubleshooting.md)
+- Documentation: <https://forgecms.dev/docs> · troubleshooting: [/docs/troubleshooting](apps/www/src/content/docs/troubleshooting.md)
 - Bugs and questions: [GitHub issues](https://github.com/Andersseen/ForgeCMS/issues) — see [docs/SUPPORT.md](docs/SUPPORT.md) for what is supported and the semver/deprecation policy.
 - **Security problems:** do not open a public issue with exploit details — read [SECURITY.md](SECURITY.md).
 

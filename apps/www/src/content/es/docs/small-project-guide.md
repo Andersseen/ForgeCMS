@@ -5,10 +5,12 @@ group: Getting started
 order: 4
 ---
 
+Esta es la versión larga, para después del [Angular/Analog quickstart](/docs/angular-quickstart) (en inglés).
+
 Tienes un proyecto pequeño de Angular/Analog. Quieres usuarios, un inicio de sesión, un panel de
 administración protegido y un par de tipos de contenido. Esta página es ese camino, de principio a
 fin, y aquí nada es una aspiración: cada fragmento es el mismo código que demuestra
-`apps/tiny-project` en este repositorio (spec 055), un consumidor deliberadamente diminuto, con el
+`apps/tiny-project` en este repositorio, un consumidor deliberadamente diminuto, con el
 estilo de un proyecto externo, construido solo sobre las exportaciones públicas de `@forge-cms/*` que
 aparecen abajo.
 
@@ -151,6 +153,12 @@ por verbo: `GET`/`POST /api/v1/[collection]` (`handleList`/`handleCreate`) y
 Consulta [REST API](/docs/rest-api) (en inglés) para ver el contrato completo que producen.
 
 ## 5. Montar el panel de administración
+
+Importa la hoja de estilos ya compilada del panel desde tu CSS global (no necesitas Tailwind; solo afecta al panel, consulta [Admin UI](/docs/admin-ui#styles)):
+
+```css
+@import '@forge-cms/admin/styles.css';
+```
 
 ```ts
 // app/admin.routes.ts

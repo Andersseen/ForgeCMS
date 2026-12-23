@@ -129,6 +129,7 @@ const EMPTY_STATE: RichTextToolbarState = {
  */
 @Component({
   selector: 'forge-richtext-editor',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [VoltTextarea],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -136,7 +137,7 @@ const EMPTY_STATE: RichTextToolbarState = {
   // below is scoped under `.forge-rt`.
   encapsulation: ViewEncapsulation.None,
   styles: `
-    .forge-rt-content {
+    .forge-admin .forge-rt-content {
       min-height: 8rem;
       padding: 0.625rem 0.75rem;
       white-space: pre-wrap;
@@ -145,106 +146,106 @@ const EMPTY_STATE: RichTextToolbarState = {
       font-size: 0.875rem;
       line-height: 1.6;
     }
-    .forge-rt-surface:focus-within {
+    .forge-admin .forge-rt-surface:focus-within {
       box-shadow: 0 0 0 2px var(--ring);
     }
-    .forge-rt-content > * + * {
+    .forge-admin .forge-rt-content > * + * {
       margin-top: 0.625rem;
     }
-    .forge-rt-content h2 {
+    .forge-admin .forge-rt-content h2 {
       font-size: 1.35rem;
       font-weight: 650;
       line-height: 1.25;
     }
-    .forge-rt-content h3 {
+    .forge-admin .forge-rt-content h3 {
       font-size: 1.15rem;
       font-weight: 650;
       line-height: 1.3;
     }
-    .forge-rt-content h4 {
+    .forge-admin .forge-rt-content h4 {
       font-size: 1rem;
       font-weight: 650;
     }
-    .forge-rt-content blockquote {
+    .forge-admin .forge-rt-content blockquote {
       border-left: 3px solid var(--border);
       padding-left: 0.75rem;
       color: var(--muted-foreground);
     }
-    .forge-rt-content ul {
+    .forge-admin .forge-rt-content ul {
       list-style: disc;
       padding-left: 1.5rem;
     }
-    .forge-rt-content ol {
+    .forge-admin .forge-rt-content ol {
       list-style: decimal;
       padding-left: 1.5rem;
     }
-    .forge-rt-content li > * + * {
+    .forge-admin .forge-rt-content li > * + * {
       margin-top: 0.25rem;
     }
-    .forge-rt-content code {
+    .forge-admin .forge-rt-content code {
       font-family: ui-monospace, monospace;
       font-size: 0.85em;
       padding: 0.05rem 0.3rem;
       border-radius: 0.25rem;
       background: var(--muted);
     }
-    .forge-rt-content a {
+    .forge-admin .forge-rt-content a {
       color: var(--primary);
       text-decoration: underline;
     }
-    .forge-rt-content .ProseMirror-selectednode {
+    .forge-admin .forge-rt-content .ProseMirror-selectednode {
       outline: 2px solid var(--ring);
       outline-offset: 2px;
     }
-    .forge-rt-image,
-    .forge-rt-preserved {
+    .forge-admin .forge-rt-image,
+    .forge-admin .forge-rt-preserved {
       border: 1px dashed var(--border);
       border-radius: 0.375rem;
       padding: 0.5rem;
       background: var(--muted);
     }
-    .forge-rt-image img {
+    .forge-admin .forge-rt-image img {
       max-height: 14rem;
       max-width: 100%;
       border-radius: 0.25rem;
     }
-    .forge-rt-image-placeholder {
+    .forge-admin .forge-rt-image-placeholder {
       padding: 1.5rem 0.5rem;
       text-align: center;
       color: var(--muted-foreground);
       font-size: 0.8rem;
     }
-    .forge-rt-image figcaption {
+    .forge-admin .forge-rt-image figcaption {
       margin-top: 0.375rem;
       font-size: 0.75rem;
       color: var(--muted-foreground);
     }
-    .forge-rt-image figcaption[data-missing-alt] {
+    .forge-admin .forge-rt-image figcaption[data-missing-alt] {
       color: var(--destructive);
     }
-    .forge-rt-preserved-title {
+    .forge-admin .forge-rt-preserved-title {
       font-size: 0.8rem;
       font-weight: 600;
     }
-    .forge-rt-preserved-hint,
-    .forge-rt-preserved-text {
+    .forge-admin .forge-rt-preserved-hint,
+    .forge-admin .forge-rt-preserved-text {
       font-size: 0.75rem;
       color: var(--muted-foreground);
     }
-    .forge-rt-tool[aria-pressed='true'] {
+    .forge-admin .forge-rt-tool[aria-pressed='true'] {
       background: var(--accent);
       color: var(--accent-foreground);
     }
     @media (prefers-reduced-motion: reduce) {
-      .forge-rt * {
+      .forge-admin .forge-rt * {
         transition: none !important;
       }
     }
     @media (forced-colors: active) {
-      .forge-rt-tool[aria-pressed='true'] {
+      .forge-admin .forge-rt-tool[aria-pressed='true'] {
         outline: 2px solid ButtonText;
       }
-      .forge-rt-content .ProseMirror-selectednode {
+      .forge-admin .forge-rt-content .ProseMirror-selectednode {
         outline-color: Highlight;
       }
     }

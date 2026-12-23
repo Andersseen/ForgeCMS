@@ -25,8 +25,8 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    // Maintainer-only Node scripts that regenerate the historical upgrade fixtures (spec 073).
-    files: ['apps/upgrade-rehearsal/generator/**/*.mjs'],
+    // Node scripts: regenerating the historical upgrade fixtures (spec 073), building the admin stylesheet (spec 122).
+    files: ['apps/upgrade-rehearsal/generator/**/*.mjs', 'packages/admin/scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } }
   },
   {

@@ -20,6 +20,7 @@ export interface ChooserColumn {
  */
 @Component({
   selector: 'forge-column-chooser',
+  host: { class: 'forge-admin' },
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

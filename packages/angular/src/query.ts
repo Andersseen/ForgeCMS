@@ -48,6 +48,7 @@ export interface QueryOptions {
   sort?: SortInput;
   /** Only meaningful when `sort` is a plain field name; a multi-field `sort` carries its own per-field order. */
   order?: 'asc' | 'desc';
+  /** Page size. Without it the server answers its default page (50 documents since 1.13). */
   limit?: number;
   offset?: number;
   /** 1-based page number. Converted to `offset` when `limit` is set; ignored otherwise. */

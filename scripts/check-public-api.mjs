@@ -59,6 +59,8 @@ function loadPackages() {
     const pkgDir = dirname(pkgJsonPath);
     const exportsMap = typeof pkg.exports === 'object' ? pkg.exports : { '.': pkg.exports };
     for (const [subpath, target] of Object.entries(exportsMap)) {
+      // A stylesheet has no exported names; release:verify checks that the file is packed.
+      if (subpath.endsWith('.css')) continue;
       const typesRelPath = typeof target === 'string' ? target : target?.types;
       if (!typesRelPath) continue;
       const entryName = subpath === '.' ? pkg.name : `${pkg.name}${subpath.slice(1)}`;

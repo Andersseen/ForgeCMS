@@ -2,7 +2,7 @@
 
 **Who needs it:** an Angular 21.2+ or 22 app that wants the reusable ForgeCMS admin. **Boundary:** browser; contains no API URL and no server code.
 **Status:** stable 1.0 candidate; Forge Analytics (`forgeAdminAnalyticsRoutes`) is experimental.
-Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmsadmin) · start here: <https://forge-cms.pages.dev/docs/angular-quickstart>.
+Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmsadmin) · start here: <https://forgecms.dev/docs/angular-quickstart>.
 
 Embeddable Angular admin for ForgeCMS: layout, collections index, collection workspace, document
 editor, sign-in/sign-up and users workspace, plus the route helpers `forgeAdminContentRoutes()` and
@@ -12,7 +12,21 @@ editor, sign-in/sign-up and users workspace, plus the route helpers `forgeAdminC
 pnpm add @forge-cms/admin @forge-cms/angular @voltui/components lumen-icons @angular/cdk
 ```
 
-Guide: https://forge-cms.pages.dev/docs/small-project-guide
+Load the stylesheet from your global CSS. It is already compiled, so you do not need Tailwind, and it only affects the admin:
+
+```css
+@import '@forge-cms/admin/styles.css';
+```
+
+Without it the admin is plain, unstyled HTML. To change colors or the font, set the variables on `.forge-admin`:
+
+```css
+.forge-admin {
+  --primary: oklch(0.55 0.2 30);
+}
+```
+
+Guide: https://forgecms.dev/docs/small-project-guide
 
 ## Compatibility
 
@@ -31,7 +45,7 @@ import { angularLinker } from '@forge-cms/admin/vite';
 export default defineConfig({ plugins: [angularLinker(), analog()] });
 ```
 
-## Mounting and configuration (spec 087)
+## Mounting and configuration
 
 `forgeAdminContentRoutes()` and `forgeAdminAuthRoutes()` return relative route subtrees; nest them under
 any path. `/admin` is only the default assumption. To mount elsewhere (e.g. `/studio`), pass the same
@@ -64,7 +78,7 @@ destinations (Collections, admin-only Users); add your own dashboard/media/setti
 The full reviewed contract, defaults and migration notes are in
 [docs/1.0-PUBLIC-SURFACE.md](../../docs/1.0-PUBLIC-SURFACE.md).
 
-## Reliability behaviour (spec 085)
+## Reliability behaviour
 
 What an editor can rely on when something goes wrong — the server stays authoritative throughout:
 
@@ -74,7 +88,7 @@ What an editor can rely on when something goes wrong — the server stays author
   `409` failures show a readable message; every entered value and the dirty flag stay, and retry sends
   the current form. A remote refresh of the same document never overwrites local edits; moving to
   another document, `new`, or another collection starts a clean draft.
-- **Unsaved changes** are confirmed in Forge's own dialog (spec 086; the guard
+- **Unsaved changes** are confirmed in Forge's own dialog (the guard
   `canDeactivateForgeDocumentEditor` returns an asynchronous result, never `window.confirm`); it prompts
   only for a dirty editor.
 - **List state** (search, status, sort, page) survives an editor round trip and resets when the
@@ -90,7 +104,7 @@ Component inputs added for hosts that use the pieces on their own: `ForgeCollect
 `submitting` / `submitDisabled`, `ForgeConfirmDialogComponent` `pending` / `pendingLabel` / `error`,
 `ForgeCollectionListComponent` `pendingIds` — all optional.
 
-## Keyboard, focus and field interactions (spec 086)
+## Keyboard, focus and field interactions
 
 What a keyboard-only editor can rely on:
 
@@ -137,7 +151,7 @@ dialog), `ForgeRelationPickerComponent` / `ForgeUploadPickerComponent` `label`,
 Automated evidence: the rendered `*.accessibility.test.ts` suites in this package and the
 `@axe-core/playwright` scans (WCAG 2.2 AA) in `apps/tiny-project` and `apps/demo-aesthetics`.
 
-## Language, identity and long lists (spec 113)
+## Language, identity and long lists
 
 ```ts
 const config: ForgeAdminConfig = {
@@ -161,7 +175,7 @@ defineField.array({
 
 Rows that contain nested composites or rich text fall back to the default layout.
 
-## Dashboard and capability-aware navigation (spec 115)
+## Dashboard and capability-aware navigation
 
 ```ts
 children: [...forgeAdminDashboardRoutes(), ...forgeAdminContentRoutes()];

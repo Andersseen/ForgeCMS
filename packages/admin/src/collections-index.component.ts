@@ -23,6 +23,7 @@ interface CollectionCard {
  */
 @Component({
   selector: 'forge-collections-index',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [RouterLink, VoltCard, LoadingStateComponent, ErrorStateComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,

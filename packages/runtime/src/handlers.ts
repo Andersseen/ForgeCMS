@@ -53,7 +53,9 @@ function isSortableSystemField(collection: CollectionDefinition, key: string): b
   return SYSTEM_SORT_FIELDS.has(key) || (collection.drafts === true && key === '_status');
 }
 
+/** Page size when an HTTP client names no `limit`. The Local API has no default: server code gets what it asks for. */
 const DEFAULT_LIMIT = 50;
+/** Largest `limit` an HTTP client may ask for. */
 const MAX_LIMIT = 500;
 
 export interface HandlerOptions<TEnv = unknown> {
@@ -447,7 +449,7 @@ export async function handleList<TEnv = unknown>(
     const url = new URL(context.request.url);
     const where = parseWhere(collection, url);
     const { sort, order } = parseSort(collection, url);
-    const limit = parseLimit(url);
+    const limit = parseLimit(url) ?? DEFAULT_LIMIT;
     const offset = parseOffset(url);
 
     const locale = parseLocale(url);
@@ -457,7 +459,7 @@ export async function handleList<TEnv = unknown>(
       overrideAccess: false,
       depth: parseDepth(url),
       ...(Object.keys(where).length > 0 && { where }),
-      ...(limit !== undefined && { limit }),
+      limit,
       ...(offset !== undefined && { offset }),
       ...(sort !== undefined && { sort }),
       ...(order !== undefined && { order }),
@@ -813,7 +815,7 @@ export async function handleListVersions<TEnv = unknown>(
 
   try {
     const url = new URL(context.request.url);
-    const limit = parseLimit(url);
+    const limit = parseLimit(url) ?? DEFAULT_LIMIT;
     const offset = parseOffset(url);
 
     const versions = await versionOps.listVersions(
@@ -823,7 +825,7 @@ export async function handleListVersions<TEnv = unknown>(
         documentId: context.params!['id']!,
         user,
         overrideAccess: false,
-        ...(limit !== undefined && { limit }),
+        limit,
         ...(offset !== undefined && { offset })
       },
       options.writeRoles

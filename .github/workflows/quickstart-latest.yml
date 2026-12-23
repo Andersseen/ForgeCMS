@@ -1,0 +1,74 @@
+name: Quickstarts with @latest
+
+# Spec 124. Does somebody who opens a quickstart today reach the end? Follows both pages literally, with the published
+# ForgeCMS and the `@latest` version of everything else, pnpm included. CI's own quickstart gate is pinned, so it
+# cannot see an upstream release break a page. No secrets, no deploy, nothing blocks on it.
+#
+# A red run right after a merge can mean the page already documents an unreleased version: run it by hand with
+# `packed` to tell the two apart.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      packed:
+        description: 'Use the ForgeCMS packages of this commit instead of the published ones'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  follow:
+    name: Follow the ${{ matrix.guide }} quickstart
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        guide: [server, angular]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      # The repository's own tooling (Playwright, packing), on its pinned versions.
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright (chromium)
+        if: matrix.guide == 'angular'
+        run: pnpm --filter @forge-cms/www exec playwright install --with-deps chromium
+
+      - name: Pack this commit
+        if: inputs.packed
+        run: |
+          pnpm build --filter './packages/*'
+          node -e "import('./scripts/certification/artifacts.mjs').then((m) => m.packArtifacts(process.env.FORGE_CERT_ARTIFACTS))"
+        env:
+          FORGE_CERT_ARTIFACTS: ${{ runner.temp }}/packs
+
+      - name: Follow the page
+        run: |
+          if [ "$PACKED" = true ]; then export FORGE_CERT_ARTIFACTS="$RUNNER_TEMP/packs"; fi
+          # The reader's pnpm, not the repository's.
+          npm install --prefix "$RUNNER_TEMP/pnpm" pnpm@latest
+          PATH="$RUNNER_TEMP/pnpm/node_modules/.bin:$PATH" node scripts/docs/follow-guides.mjs ${{ matrix.guide }} ${{ inputs.packed && '--packed' || '' }}
+        env:
+          PACKED: ${{ inputs.packed }}
+
+      - name: Upload the screenshots
+        if: always() && matrix.guide == 'angular'
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickstart-latest-screenshots
+          path: .quality/quickstart/*.png
+          if-no-files-found: ignore

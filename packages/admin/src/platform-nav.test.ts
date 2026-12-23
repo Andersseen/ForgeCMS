@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ADMIN_MESSAGES } from './admin-i18n.js';
+import type { Route } from '@angular/router';
 import { adminNavFor } from './config.js';
 import { mountedAdminDestinations } from './mounted-routes.js';
 import { forgeAdminPlatformNav } from './platform-nav.js';
@@ -49,12 +50,11 @@ describe('forgeAdminPlatformNav (spec 116)', () => {
 describe('automatic navigation (specs 115 + 116)', () => {
   it('shows media, API keys and settings only when their default routes are mounted', () => {
     const none = mountedAdminDestinations({ children: [{ path: 'collections' }] });
-    expect(links(adminNavFor('/admin', undefined, none))).toEqual([
-      '/admin/collections',
-      '/admin/users'
-    ]);
+    expect(links(adminNavFor('/admin', undefined, none))).toEqual(['/admin/collections']);
     const all = mountedAdminDestinations({
       children: [
+        { path: 'collections/:collection' },
+        { path: 'users' },
         { path: 'media' },
         { path: 'api-keys' },
         { path: '', children: [{ path: 'settings' }] }
@@ -67,6 +67,29 @@ describe('automatic navigation (specs 115 + 116)', () => {
       '/admin/api-keys',
       '/admin/settings'
     ]);
+  });
+
+  it('never links Collections or Users when their route is not mounted (spec 125)', () => {
+    const nav = (children: Route[]) =>
+      adminNavFor('/admin', undefined, mountedAdminDestinations({ children }));
+    expect(links(nav([{ path: 'users' }]))).toEqual(['/admin/users']);
+    expect(nav([{ path: 'media' }]).map((group) => group.items.length)).toEqual([1]);
+    expect(nav([])).toEqual([]);
+  });
+
+  it('keeps both links when the route config cannot tell (spec 125)', () => {
+    const both = ['/admin/collections', '/admin/users'];
+    for (const route of [
+      null,
+      {},
+      { children: [{ path: '', loadChildren: () => [] }] },
+      { children: [{ path: '**' }] },
+      { children: [{ path: ':page' }] }
+    ]) {
+      expect(links(adminNavFor('/admin', undefined, mountedAdminDestinations(route)))).toEqual(
+        both
+      );
+    }
   });
 
   it('platform nav and automatic nav agree for default paths', () => {

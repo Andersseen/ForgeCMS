@@ -23,7 +23,9 @@
   "publishConfig": {
     "access": "public"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/styles.css"
+  ],
   "files": [
     "dist",
     "README.md"
@@ -36,11 +38,12 @@
     "./vite": {
       "types": "./dist/vite-linker.d.ts",
       "default": "./dist/vite-linker.js"
-    }
+    },
+    "./styles.css": "./dist/styles.css"
   },
   "scripts": {
-    "build": "ngc -p tsconfig.build.json",
-    "test": "vitest run --dir .",
+    "build": "ngc -p tsconfig.build.json && node scripts/build-styles.mjs",
+    "test": "vitest run --dir . && node --test scripts/*.test.mjs",
     "test:watch": "vitest --dir .",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -92,11 +95,14 @@
     "@angular/router": "21.2.27",
     "@babel/core": "7.29.0",
     "@forge-cms/testing": "workspace:*",
+    "@tailwindcss/postcss": "4.3.0",
     "@types/babel__core": "7.20.5",
     "@voltui/components": "1.6.0",
     "jsdom": "27.4.0",
     "lumen-icons": "0.2.0",
+    "postcss": "8.5.34",
     "rxjs": "7.8.2",
+    "tailwindcss": "4.3.0",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

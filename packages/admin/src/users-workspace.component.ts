@@ -62,6 +62,7 @@ function emptyForm(): UserFormValue {
  */
 @Component({
   selector: 'forge-users-workspace',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     VoltCard,

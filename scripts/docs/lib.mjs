@@ -226,13 +226,19 @@ export const STALE_PHRASES = [
   /not a remote Cloudflare/i
 ];
 
-export function checkStalePhrases({ root, files }) {
+/** What a reader outside this repository must not meet: internal spec numbers and the deployment hostname (spec 125). */
+export const INTERNAL_REFERENCES = [
+  /\bspecs? \d{3}\b/i,
+  /(?<!pr-<number>\.)forge-cms\.pages\.dev/i
+];
+
+export function checkStalePhrases({ root, files, phrases = STALE_PHRASES }) {
   const failures = [];
   for (const file of files) {
     readFileSync(file, 'utf8')
       .split('\n')
       .forEach((line, index) => {
-        for (const pattern of STALE_PHRASES) {
+        for (const pattern of phrases) {
           if (pattern.test(line))
             failures.push(`${relative(root, file)}:${index + 1}: stale claim /${pattern.source}/`);
         }
@@ -273,6 +279,7 @@ const PUBLIC_SPECIFIERS = new Set([
   '@forge-cms/angular/server',
   '@forge-cms/angular/vite',
   '@forge-cms/admin/vite',
+  '@forge-cms/admin/styles.css',
   '@forge-cms/testing/contracts'
 ]);
 
@@ -342,7 +349,8 @@ export function checkAgentKitDocs({ root }) {
     if (!front || front[1] !== skill) failures.push(`${path}: frontmatter name must be "${skill}"`);
     if (!guide.includes(`\`${skill}\``))
       failures.push(`agent-kit.md does not list the skill ${skill}`);
-    for (const specifier of text.match(/@forge-cms\/[a-z0-9-]+(?:\/[a-z0-9/-]+)?/g) ?? []) {
+    for (const specifier of text.match(/@forge-cms\/[a-z0-9-]+(?:\/[a-z0-9/-]+(?:\.css)?)?/g) ??
+      []) {
       if (!PUBLIC_SPECIFIERS.has(specifier))
         failures.push(`${path}: not a public specifier: ${specifier}`);
     }
