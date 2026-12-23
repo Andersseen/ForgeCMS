@@ -120,7 +120,7 @@ function posts(
 }
 
 /** Any document request, at either depth. */
-type AnyDocumentRequest = DocumentRequest<UntypedForgeSchema, string, 0 | 1>;
+type AnyDocumentRequest = DocumentRequest<UntypedForgeSchema, string, 0 | 1, string>;
 
 function doc(params: WritableSignal<AnyDocumentRequest | undefined>) {
   const resource = TestBed.runInInjectionContext(() => documentResource(() => params()));
@@ -472,6 +472,25 @@ describe('documentResource', () => {
     aAgain.resolve({ data: { id: 'a' } });
     await settle();
     expect(resource.value()).toEqual({ id: 'b' });
+  });
+
+  it('switching language is a new request and never shows the previous language', async () => {
+    const params = signal<AnyDocumentRequest | undefined>({
+      collection: 'posts',
+      id: 'a',
+      locale: 'en'
+    });
+    const resource = doc(params);
+    transport.last('/posts/a?locale=en').resolve({ data: { id: 'a', title: 'Summer' } });
+    await settle();
+    expect(resource.value()).toEqual({ id: 'a', title: 'Summer' });
+
+    params.set({ collection: 'posts', id: 'a', locale: 'es' });
+    TestBed.tick();
+    expect(resource.value()).toBeUndefined();
+    transport.last('/posts/a?locale=es').resolve({ data: { id: 'a', title: 'Verano' } });
+    await settle();
+    expect(resource.value()).toEqual({ id: 'a', title: 'Verano' });
   });
 
   it('edit → create (no id): the old request never refills the resource', async () => {

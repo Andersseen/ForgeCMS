@@ -469,21 +469,24 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
    * Generates a preview of a document by merging stored data with unsaved changes.
    * Useful for live preview in the admin UI before saving.
    * If id is provided, merges changes with existing document. Otherwise, previews new document.
+   * With `options.locale`, `data` and the result are in that locale, as in {@link updateDocument}.
    * The result is not validated, so every field may be missing.
    */
-  async previewDocument<TSlug extends ForgeCollectionSlug<S>, D extends 0 | 1 = 0>(
+  async previewDocument<
+    TSlug extends ForgeCollectionSlug<S>,
+    D extends 0 | 1 = 0,
+    L extends string | undefined = undefined
+  >(
     collection: TSlug,
-    data: ForgeUpdateInput<S, NoInfer<TSlug>>,
-    options?: { id?: string; depth?: D },
+    data: ForgeUpdateInput<S, NoInfer<TSlug>, NoInfer<L>>,
+    options?: { id?: string } & ForgeDocumentReadOptions<D, L>,
     request?: ForgeRequestOptions
-  ): Promise<Partial<ForgeDocument<S, TSlug, D>>> {
-    const queryString = buildQueryString(
-      options?.depth !== undefined ? { depth: options.depth } : undefined
-    );
+  ): Promise<Partial<ForgeDocument<S, TSlug, D, L>>> {
+    const queryString = query({ depth: options?.depth, locale: options?.locale });
     const segments = options?.id
       ? [this.collection(collection), encodePathSegment(options.id, 'document id'), 'preview']
       : [this.collection(collection), 'preview'];
-    return this.data<Partial<ForgeDocument<S, TSlug, D>>>({
+    return this.data<Partial<ForgeDocument<S, TSlug, D, L>>>({
       method: 'POST',
       url: this.content(segments, queryString),
       json: data,
@@ -697,36 +700,44 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
   }
 
   /**
-   * Reads a singleton global document (depth 0, no locale: localized fields are per-locale maps).
+   * Reads a singleton global document at depth 0. With `request.locale`, localized fields resolve to that
+   * locale (with fallback); without it they are per-locale maps.
    * Returns `null` if the global has never been configured.
    */
-  async getGlobal<TSlug extends ForgeGlobalSlug<S>>(
+  async getGlobal<TSlug extends ForgeGlobalSlug<S>, L extends string | undefined = undefined>(
     global: TSlug,
-    request?: ForgeRequestOptions
-  ): Promise<ForgeGlobalDocument<S, TSlug> | null> {
+    request?: ForgeRequestOptions & ForgeWriteOptions<L>
+  ): Promise<ForgeGlobalDocument<S, TSlug, L> | null> {
     const failure = `Failed to fetch global '${global}'`;
     const body = await this.requester.send({
       method: 'GET',
-      url: this.content(['globals', encodePathSegment(global, 'global slug')]),
+      url: this.content(
+        ['globals', encodePathSegment(global, 'global slug')],
+        query({ locale: request?.locale })
+      ),
       failure,
       passStatuses: [404],
       signal: request?.signal
     });
     if (body instanceof PassedStatus) return null;
-    return dataOf<ForgeGlobalDocument<S, TSlug>>(body, failure);
+    return dataOf<ForgeGlobalDocument<S, TSlug, L>>(body, failure);
   }
 
   /**
    * Creates or updates a singleton global document. Partial: omitted fields keep their stored values.
+   * With `request.locale`, localized fields take that locale's value and the other locales are kept.
    */
-  async updateGlobal<TSlug extends ForgeGlobalSlug<S>>(
+  async updateGlobal<TSlug extends ForgeGlobalSlug<S>, L extends string | undefined = undefined>(
     global: TSlug,
-    data: ForgeGlobalInput<S, NoInfer<TSlug>>,
-    request?: ForgeRequestOptions
-  ): Promise<ForgeGlobalWriteResult<S, TSlug>> {
-    return this.data<ForgeGlobalWriteResult<S, TSlug>>({
+    data: ForgeGlobalInput<S, NoInfer<TSlug>, NoInfer<L>>,
+    request?: ForgeRequestOptions & ForgeWriteOptions<L>
+  ): Promise<ForgeGlobalWriteResult<S, TSlug, L>> {
+    return this.data<ForgeGlobalWriteResult<S, TSlug, L>>({
       method: 'PUT',
-      url: this.content(['globals', encodePathSegment(global, 'global slug')]),
+      url: this.content(
+        ['globals', encodePathSegment(global, 'global slug')],
+        query({ locale: request?.locale })
+      ),
       json: data,
       failure: `Failed to update global '${global}'`,
       signal: request?.signal

@@ -83,6 +83,7 @@ export {
   type ForgeGlobalInput,
   type ForgeGlobalSlug,
   type ForgeGlobalWriteResult,
+  type ForgeLocalizedRichText,
   type ForgeLocalizedValue,
   type ForgeQueryField,
   type ForgeQueryOptions,
@@ -96,6 +97,7 @@ export {
   type UntypedDocument,
   type UntypedForgeSchema
 } from './schema.js';
+export type { UnknownBlock } from '@forge-cms/core';
 
 export {
   CmsApiService,
