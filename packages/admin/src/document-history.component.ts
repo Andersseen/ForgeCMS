@@ -37,6 +37,7 @@ const SYSTEM_KEYS = new Set(['id', 'created_at', 'updated_at', '_storageKey']);
  */
 @Component({
   selector: 'forge-document-history',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     NgTemplateOutlet,

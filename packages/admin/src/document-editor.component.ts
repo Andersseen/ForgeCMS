@@ -59,6 +59,7 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
  */
 @Component({
   selector: 'forge-document-editor',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     ForgeCollectionFormComponent,

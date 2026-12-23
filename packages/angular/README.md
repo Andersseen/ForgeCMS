@@ -10,6 +10,8 @@ Angular client SDK for ForgeCMS.
 pnpm add @forge-cms/angular
 ```
 
+This package has no visual components that need a stylesheet. The admin does: see [`@forge-cms/admin`](../admin/README.md).
+
 ```ts
 import { provideForgeCms } from '@forge-cms/angular';
 

@@ -15,6 +15,7 @@ import { ForgeAdminI18n } from './admin-i18n.js';
  */
 @Component({
   selector: 'forge-confirm-dialog',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [VoltButton, VoltCard, ForgeModalFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,

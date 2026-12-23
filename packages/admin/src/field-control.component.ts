@@ -77,6 +77,7 @@ const NATIVE_REQUIRED_KINDS = new Set([
  */
 @Component({
   selector: 'forge-field-control',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     NgTemplateOutlet,

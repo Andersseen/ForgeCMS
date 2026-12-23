@@ -43,6 +43,7 @@ export function apiKeyState(key: ForgeApiKeySummary, now: number = Date.now()): 
  */
 @Component({
   selector: 'forge-api-keys',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     VoltButton,

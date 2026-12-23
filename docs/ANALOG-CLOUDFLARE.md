@@ -14,7 +14,7 @@ it under local workerd with a local D1 (see [SUPPORT.md](SUPPORT.md#supported-ra
 pnpm add @forge-cms/core @forge-cms/db @forge-cms/auth @forge-cms/api @forge-cms/runtime @forge-cms/cloudflare @forge-cms/angular h3
 ```
 
-`h3` (`^1.15`) is an optional peer of `@forge-cms/runtime`; only the `@forge-cms/runtime/h3` entry imports it. Add `@forge-cms/admin` (and its Angular peers) when you mount the admin.
+`h3` (`^1.15`) is an optional peer of `@forge-cms/runtime`; only the `@forge-cms/runtime/h3` entry imports it. Add `@forge-cms/admin` (and its Angular peers) when you mount the admin, and import its stylesheet from your global CSS: `@import '@forge-cms/admin/styles.css';`.
 
 ## 2. Vite + Nitro (Analog 3 uses three plugins)
 

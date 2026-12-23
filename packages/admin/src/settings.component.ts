@@ -44,6 +44,7 @@ interface ForgeSettingsRouteOptions {
  */
 @Component({
   selector: 'forge-settings',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     VoltButton,

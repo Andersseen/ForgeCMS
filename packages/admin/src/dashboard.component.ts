@@ -23,6 +23,7 @@ import type { ForgeAdminConfig } from './config.js';
  */
 @Component({
   selector: 'forge-admin-dashboard',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     RouterLink,
