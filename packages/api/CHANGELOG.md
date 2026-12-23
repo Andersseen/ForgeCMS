@@ -1,5 +1,12 @@
 # @forge-cms/api
 
+## 1.11.1
+
+### Patch Changes
+
+- Updated dependencies [c3be5d3]
+  - @forge-cms/core@1.11.1
+
 ## 1.11.0
 
 ### Patch Changes

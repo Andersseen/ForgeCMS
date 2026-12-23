@@ -1,5 +1,20 @@
 # @forge-cms/demo-aesthetics
 
+## 0.0.42
+
+### Patch Changes
+
+- Updated dependencies [c3be5d3]
+  - @forge-cms/core@1.11.1
+  - @forge-cms/db@1.11.1
+  - @forge-cms/auth@1.11.1
+  - @forge-cms/runtime@1.11.1
+  - @forge-cms/cloudflare@1.11.1
+  - @forge-cms/admin@1.11.1
+  - @forge-cms/angular@1.11.1
+  - @forge-cms/api@1.11.1
+  - @forge-cms/storage@1.11.1
+
 ## 0.0.41
 
 ### Patch Changes
