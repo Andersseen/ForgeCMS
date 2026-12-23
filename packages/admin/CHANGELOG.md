@@ -1,5 +1,28 @@
 # @forge-cms/admin
 
+## 1.13.0
+
+### Minor Changes
+
+- b0ae230: `@forge-cms/admin/styles.css`: a compiled stylesheet, so the admin looks right without Tailwind in your app.
+
+  ```css
+  @import '@forge-cms/admin/styles.css';
+  ```
+
+  Before this, an admin installed by following the guides was plain HTML: nothing said that the templates need Tailwind. The rules only match inside the admin (each component now carries the class `forge-admin`), so your own pages keep their styles. Apps that already compile the admin's classes with their own Tailwind need no change.
+
+- df668f2: The product says and shows only what it does.
+  - The admin's default sidebar links **Collections** and **Users** only when their route is mounted under the layout, as it already did for the optional pages. Before, an admin without a users page still showed "Users", which led nowhere. If the layout's children are behind `loadChildren` it cannot tell, and both links stay. A `users` route mounted **outside** the layout's children loses its link: list it in `config.nav`. `DEFAULT_ADMIN_NAV` is unchanged.
+  - `runtime.init()` logs one warning when a collection sets `versions: { autosave: true }`, which has never had an effect.
+  - Every package README points to <https://forgecms.dev> and no longer mentions internal spec numbers.
+
+### Patch Changes
+
+- Updated dependencies [b0ae230]
+- Updated dependencies [bc7d392]
+  - @forge-cms/angular@1.13.0
+
 ## 1.12.0
 
 ### Minor Changes

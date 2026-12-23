@@ -1,5 +1,22 @@
 # @forge-cms/agent
 
+## 1.13.0
+
+### Patch Changes
+
+- b0ae230: `@forge-cms/admin/styles.css`: a compiled stylesheet, so the admin looks right without Tailwind in your app.
+
+  ```css
+  @import '@forge-cms/admin/styles.css';
+  ```
+
+  Before this, an admin installed by following the guides was plain HTML: nothing said that the templates need Tailwind. The rules only match inside the admin (each component now carries the class `forge-admin`), so your own pages keep their styles. Apps that already compile the admin's classes with their own Tailwind need no change.
+
+- ea558e3: The quickstarts bundled with the agent kit work with what `npm create analog@latest` and `npm install typescript` give you today.
+  - The Angular/Analog quickstart targets Analog 3, Angular 22 and Vite 8: the three Vite plugins, `h3@^1.15`, no `zone.js`, and one API route with `createForgeHandler`. The previous version built no server on Analog 3. The first administrator is created at `POST /api/auth/bootstrap`.
+  - The server quickstart compiles with TypeScript 6 and 7 (`"rootDir": "src"`).
+  - There is one recommended entry, the Angular/Analog quickstart.
+
 ## 1.12.0
 
 ### Minor Changes
