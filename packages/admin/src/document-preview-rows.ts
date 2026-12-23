@@ -51,6 +51,8 @@ function scalarText(
       return Array.isArray(value)
         ? value.map((entry) => documentLabel(entry, undefined, labels.locales)).join(', ')
         : documentLabel(value, undefined, labels.locales);
+    case 'decimal':
+      return [value, field.decimal?.currency].filter(Boolean).join(' ');
     case 'json':
       return truncate(JSON.stringify(value) ?? '', MAX_TEXT);
     default:
@@ -98,7 +100,17 @@ export function previewRows(
         continue;
       }
 
-      if (field.kind === 'group' && typeof value === 'object') {
+      if (field.localized === true && typeof value === 'object' && !Array.isArray(value)) {
+        // One line per language, each rendered as the field's own kind.
+        const translations = value as Record<string, unknown>;
+        const perLocale = Object.keys(translations).map((locale) => ({
+          ...field,
+          name: locale,
+          label: `${field.label} (${locale})`,
+          localized: false
+        }));
+        walk(perLocale, translations, depth, `${key}.`);
+      } else if (field.kind === 'group' && typeof value === 'object') {
         rows.push({ key, depth, label: field.label, text: '', empty: false });
         walk(field.fields ?? [], value as Record<string, unknown>, depth + 1, `${key}.`);
       } else if (field.kind === 'array' && Array.isArray(value)) {

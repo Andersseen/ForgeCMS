@@ -9,7 +9,7 @@ import { Directive, ElementRef, afterEveryRender, inject, input } from '@angular
  * `<volt-input>` host would label a wrapper no assistive technology focuses. This directive sits on
  * the field's wrapper and sets them on the element that actually carries `controlId`.
  *
- * It only ever touches `aria-invalid` and its own token in `aria-describedby`, so a control that
+ * It only ever touches `aria-invalid`, `inputmode` when given one, and its own tokens in `aria-describedby`, so a control that
  * already describes itself (e.g. a hint) keeps that.
  */
 @Directive({ selector: '[forgeControlA11y]', standalone: true })
@@ -20,8 +20,13 @@ export class ForgeControlA11yDirective {
   /** The id of the element holding the error text; only referenced while `invalid`. */
   readonly errorId = input<string | null>(null, { alias: 'forgeControlErrorId' });
 
-  /** The error id this directive last wrote, so a changed one replaces it instead of piling up. */
-  private applied: string | null = null;
+  /** The id of an always-present hint, referenced before the error. */
+  readonly hintId = input<string | null>(null, { alias: 'forgeControlHintId' });
+  /** The on-screen keyboard to offer (`decimal`), for a control whose `type` must stay `text`. */
+  readonly inputMode = input<string | null>(null, { alias: 'forgeControlInputMode' });
+
+  /** The ids this directive last wrote, so a changed one replaces it instead of piling up. */
+  private applied: readonly string[] = [];
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   constructor() {
@@ -41,12 +46,15 @@ export class ForgeControlA11yDirective {
     if (invalid) control.setAttribute('aria-invalid', 'true');
     else control.removeAttribute('aria-invalid');
 
-    const errorId = this.errorId();
+    const inputMode = this.inputMode();
+    if (inputMode !== null) control.setAttribute('inputmode', inputMode);
+
+    const own = [this.hintId(), invalid ? this.errorId() : null].filter((id) => id !== null);
     const tokens = (control.getAttribute('aria-describedby') ?? '')
       .split(/\s+/)
-      .filter((token) => token !== '' && token !== this.applied && token !== errorId);
-    this.applied = invalid ? errorId : null;
-    if (invalid && errorId !== null) tokens.push(errorId);
+      .filter((token) => token !== '' && !this.applied.includes(token) && !own.includes(token));
+    this.applied = own;
+    tokens.push(...own);
     if (tokens.length > 0) control.setAttribute('aria-describedby', tokens.join(' '));
     else control.removeAttribute('aria-describedby');
   }

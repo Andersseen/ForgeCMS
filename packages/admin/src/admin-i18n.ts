@@ -266,6 +266,12 @@ export interface AdminMessages extends AdminAuthMessages {
    * English returns the server's message unchanged; other catalogues write their own from the code.
    */
   fieldError: (code: string, message: string) => string;
+  /** Name of a localized field's language buttons. */
+  fieldLanguage: (label: string) => string;
+  /** The empty option of a select field. */
+  selectOption: string;
+  /** Under a decimal input: how to write the amount. `currency` is a code such as `EUR`. */
+  decimalHint: (scale: number, currency?: string) => string;
   errAuth: string;
   errNetwork: string;
   errAborted: string;
@@ -778,6 +784,12 @@ const en: AdminMessages = {
   discardKeep: 'Keep editing',
   errValidation: 'Fix the highlighted fields and try again.',
   fieldError: (_code, message) => message,
+  fieldLanguage: (label) => `${label} language`,
+  selectOption: 'Select…',
+  decimalHint: (scale, currency) =>
+    `${currency ? `Amount in ${currency}. ` : ''}${
+      scale === 0 ? 'Whole number.' : `Use a point, with up to ${scale} decimals.`
+    }`,
   errAuth: "You're not signed in, or your session expired. Please sign in again.",
   errNetwork: "Couldn't reach the server. Check your connection and try again.",
   errAborted: 'The request was cancelled.',
@@ -1299,7 +1311,9 @@ const es: AdminMessages = {
   fieldError: (code, message) => {
     // The numbers live after the quoted field name (which may itself contain a row index).
     const rest = message.replace(/^(Field|Row) "[^"]*"( locale "[^"]*")?/, '');
-    const n = /(\d+(?:\.\d+)?)/.exec(rest)?.[1] ?? '';
+    const n = /-?\d+(?:\.\d+)?/.exec(rest)?.[0] ?? '';
+    const locale = /^Field "[^"]*" locale "([^"]*)"/.exec(message)?.[1];
+    if (locale !== undefined) return `Revisa la traducción "${locale}": el valor no es válido.`;
     switch (code) {
       case 'required':
         return 'Este campo es obligatorio.';
@@ -1317,6 +1331,12 @@ const es: AdminMessages = {
         return `Puedes tener como máximo ${n} filas.`;
       case 'type_number':
         return 'Introduce un número.';
+      case 'type_decimal':
+        return `Introduce un importe con punto decimal, sin espacios ni comas, como ${n}.`;
+      case 'decimal_scale':
+        return `Escribe como máximo ${n} decimales.`;
+      case 'decimal_precision':
+        return `Escribe como máximo ${n} cifras antes del punto.`;
       case 'email_format':
         return 'Introduce un correo electrónico válido.';
       case 'slug_format':
@@ -1331,6 +1351,12 @@ const es: AdminMessages = {
         return 'Revisa este campo: el valor no es válido.';
     }
   },
+  fieldLanguage: (label) => `Idioma de ${label}`,
+  selectOption: 'Selecciona…',
+  decimalHint: (scale, currency) =>
+    `${currency ? `Importe en ${currency}. ` : ''}${
+      scale === 0 ? 'Número entero.' : `Usa punto decimal, con ${scale} decimales como máximo.`
+    }`,
   errAuth: 'No has iniciado sesión o tu sesión ha caducado. Vuelve a iniciar sesión.',
   errNetwork: 'No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.',
   errAborted: 'La solicitud se canceló.',

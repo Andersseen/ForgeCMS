@@ -50,11 +50,12 @@ interface ChartBar {
           actions
           class="h-9 rounded-md border border-border bg-background px-3 text-sm"
           aria-label="Date range"
-          [value]="range()"
           (change)="onRangeChange($event)"
         >
           @for (option of rangeOptions; track option) {
-            <option [value]="option">{{ rangeLabels[option] }}</option>
+            <option [value]="option" [selected]="option === range()">
+              {{ rangeLabels[option] }}
+            </option>
           }
         </select>
       </forge-page-header>
