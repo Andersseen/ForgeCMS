@@ -61,6 +61,7 @@ interface BreadcrumbItem {
 
 @Component({
   selector: 'forge-admin-layout',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     RouterOutlet,

@@ -21,7 +21,7 @@ import {
   loadChromium,
   ng
 } from '../ssr-consumer/shared.mjs';
-import { copyExample, run } from './shared.mjs';
+import { copyExample, repoRoot, run } from './shared.mjs';
 
 const QUICKSTART_PACKAGES = [
   '@forge-cms/core',
@@ -250,11 +250,70 @@ async function exercise(origin) {
   );
 }
 
+/**
+ * What a visitor sees (spec 122): `computed` runs in the page. Reading computed styles is the point: a stylesheet that
+ * is missing, not loaded or not matching leaves a usable page that every role- and text-based check still passes.
+ */
+const computed = (locator, properties) =>
+  locator.evaluate((element, names) => {
+    const style = getComputedStyle(element);
+    return Object.fromEntries(names.map((name) => [name, style[name]]));
+  }, properties);
+
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+/** The host's own page keeps the browser's (or its own) styles: nothing of the admin's reset or theme reaches it. */
+async function assertHostUntouched(page) {
+  const heading = await computed(page.locator('h1'), ['fontSize', 'fontWeight', 'marginTop']);
+  if (heading.fontSize !== '32px' || heading.fontWeight !== '700' || heading.marginTop === '0px')
+    fail(`the admin stylesheet restyles the host's <h1>: ${JSON.stringify(heading)}`);
+  const list = await computed(page.locator('ul').first(), ['listStyleType']);
+  if (list.listStyleType !== 'disc') fail('the admin stylesheet restyles the host lists');
+  const body = await computed(page.locator('body'), ['marginTop', 'backgroundColor']);
+  if (body.marginTop !== '8px' || body.backgroundColor !== TRANSPARENT)
+    fail(`the admin stylesheet restyles the host's <body>: ${JSON.stringify(body)}`);
+  const primary = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--primary')
+  );
+  if (primary !== '') fail(`the admin theme defines --primary for the whole page: ${primary}`);
+}
+
+async function assertButtonStyled(button, where) {
+  const style = await computed(button, ['backgroundColor', 'color', 'borderRadius', 'height']);
+  if (style.backgroundColor === TRANSPARENT || style.backgroundColor === 'rgb(239, 239, 239)')
+    fail(`${where}: the main button has no theme background: ${JSON.stringify(style)}`);
+  if (style.borderRadius === '0px' || Number.parseFloat(style.height) < 28)
+    fail(`${where}: the main button is unstyled: ${JSON.stringify(style)}`);
+}
+
+async function assertShellStyled(page) {
+  const viewport = page.viewportSize();
+  const sidebar = await page.locator('volt-sidebar aside').first().boundingBox();
+  if (!sidebar || sidebar.width < 180 || sidebar.width > 320 || sidebar.x !== 0)
+    fail(`the sidebar is not a side column: ${JSON.stringify(sidebar)}`);
+  if (sidebar.height !== viewport.height) fail(`the sidebar is ${sidebar.height}px high`);
+  const main = await page.locator('#forge-admin-main').boundingBox();
+  if (!main || main.x < sidebar.width) fail('the content is not beside the sidebar');
+}
+
+/** Screenshots for a person to look at; CI uploads them. */
+async function screenshot(page, name) {
+  const dir = join(repoRoot, '.quality', 'quickstart');
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: join(dir, `${name}.png`) });
+}
+
 async function browser(origin) {
   const chromium = await loadChromium();
   const browser = await chromium.launch();
   try {
-    const page = await (await browser.newContext()).newPage();
+    const page = await (
+      await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 2,
+        colorScheme: 'light'
+      })
+    ).newPage();
     const problems = [];
     page.on('console', (message) => {
       // The anonymous `GET /api/auth/me` is an expected 401: the browser logs it as a failed resource load.
@@ -267,20 +326,38 @@ async function browser(origin) {
 
     await page.goto(`${origin}/`);
     await page.getByText('Hello Analog').waitFor();
+    await assertHostUntouched(page);
     // The guard sends an anonymous visitor to the sign-in page, remembering where they were going.
     await page.goto(`${origin}/admin/collections`);
     await page.waitForURL(/\/admin\/login\?returnUrl=/);
     await page.locator('#forge-signin-email').fill(ADMIN.email);
     await page.locator('#forge-signin-password').fill(ADMIN.password);
-    await page.getByRole('button', { name: /sign in|log in/i }).click();
+    const signIn = page.getByRole('button', { name: /sign in|log in/i });
+    await screenshot(page, 'admin-login');
+    await assertButtonStyled(signIn, 'sign-in');
+    await signIn.click();
     await page.waitForURL(`${origin}/admin/collections`);
     await page.getByText(/posts/i).first().waitFor();
+    await screenshot(page, 'admin-collections');
+    await assertShellStyled(page);
+    await page.goto(`${origin}/admin/collections/posts`);
+    await page.getByText('Hello Analog').first().waitFor();
+    await screenshot(page, 'admin-posts');
+    await assertButtonStyled(page.getByRole('button', { name: /^new|create/i }).first(), 'posts');
+    await page.goto(`${origin}/admin/collections/posts/new`);
+    await page.getByRole('dialog').waitFor();
+    await screenshot(page, 'admin-editor');
+    // Leaving the admin inside the same page load must not leave its styles behind.
+    await page.goto(`${origin}/admin/collections`);
+    await page.getByRole('link', { name: 'Exit' }).click();
+    await page.getByRole('heading', { name: 'My site' }).waitFor();
+    await assertHostUntouched(page);
     if (problems.length > 0) fail(`browser problems:\n${problems.join('\n')}`);
   } finally {
     await browser.close();
   }
   console.log(
-    '  ✓ browser: public page · admin guard → /admin/login → sign in → /admin/collections (no console errors)'
+    '  ✓ browser: public page · admin guard → /admin/login → sign in → /admin/collections (no console errors) · admin styled · host page untouched'
   );
 }
 

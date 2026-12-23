@@ -39,6 +39,7 @@ export interface StatusChangeRequest {
  */
 @Component({
   selector: 'forge-collection-list',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     VoltBadge,

@@ -30,6 +30,7 @@ const CONTROL =
  */
 @Component({
   selector: 'forge-list-filters',
+  host: { class: 'forge-admin' },
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

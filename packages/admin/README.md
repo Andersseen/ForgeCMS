@@ -12,6 +12,20 @@ editor, sign-in/sign-up and users workspace, plus the route helpers `forgeAdminC
 pnpm add @forge-cms/admin @forge-cms/angular @voltui/components lumen-icons @angular/cdk
 ```
 
+Load the stylesheet from your global CSS. It is already compiled, so you do not need Tailwind, and it only affects the admin:
+
+```css
+@import '@forge-cms/admin/styles.css';
+```
+
+Without it the admin is plain, unstyled HTML. To change colors or the font, set the variables on `.forge-admin`:
+
+```css
+.forge-admin {
+  --primary: oklch(0.55 0.2 30);
+}
+```
+
 Guide: https://forge-cms.pages.dev/docs/small-project-guide
 
 ## Compatibility

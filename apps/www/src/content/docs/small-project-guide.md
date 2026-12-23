@@ -147,6 +147,12 @@ Then the generic collection CRUD routes, same shape, one file per verb:
 
 ## 5. Mount the admin
 
+Import the admin's compiled stylesheet from your global CSS (no Tailwind needed; it only affects the admin, see [Admin UI](/docs/admin-ui#styles)):
+
+```css
+@import '@forge-cms/admin/styles.css';
+```
+
 ```ts
 // app/admin.routes.ts
 import type { Routes } from '@angular/router';

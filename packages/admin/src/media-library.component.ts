@@ -70,6 +70,7 @@ export function formatFileSize(size: number): string {
  */
 @Component({
   selector: 'forge-media-library',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     VoltButton,

@@ -30,6 +30,7 @@ import { ForgeModalFocusDirective } from './modal-focus.directive.js';
  */
 @Component({
   selector: 'forge-document-preview',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     NgComponentOutlet,

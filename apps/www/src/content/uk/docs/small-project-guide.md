@@ -150,6 +150,12 @@ export default defineEventHandler(async (event) => {
 
 ## 5. Підключення адмін-панелі
 
+Імпортуйте скомпільовану таблицю стилів панелі зі свого глобального CSS (Tailwind не потрібен; вона впливає лише на панель, див. [Admin UI](/docs/admin-ui#styles)):
+
+```css
+@import '@forge-cms/admin/styles.css';
+```
+
 ```ts
 // app/admin.routes.ts
 import type { Routes } from '@angular/router';

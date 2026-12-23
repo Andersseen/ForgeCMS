@@ -49,6 +49,7 @@ function isEmptySelection(value: unknown): boolean {
  */
 @Component({
   selector: 'forge-relation-picker',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [VoltInput, VoltButton],
   changeDetection: ChangeDetectionStrategy.OnPush,

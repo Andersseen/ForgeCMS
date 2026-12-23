@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 @Component({
   selector: 'forge-page-header',
+  host: { class: 'forge-admin' },
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

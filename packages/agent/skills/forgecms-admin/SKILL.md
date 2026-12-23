@@ -11,6 +11,7 @@ The admin is a set of reusable Angular components and route factories. It suppor
 
 - `provideRouter(routes, withComponentInputBinding())` - route data reaches the pages as component inputs. Without it the admin breaks.
 - The official linker in Vite: `angularLinker()` from `@forge-cms/admin/vite`.
+- The compiled stylesheet in the host's global CSS: `@import '@forge-cms/admin/styles.css';` (no Tailwind needed). Without it the admin is unstyled HTML.
 
 ## Default mount (`/admin`)
 

@@ -5,6 +5,7 @@ import { ForgeAdminI18n } from './admin-i18n.js';
 
 @Component({
   selector: 'forge-error-state',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [VoltCard, VoltButton, LmnAlertCircleIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,

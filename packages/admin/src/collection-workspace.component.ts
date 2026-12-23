@@ -108,6 +108,7 @@ const STATUS_OPTIONS: StatusFilter[] = ['all', 'published', 'draft'];
  */
 @Component({
   selector: 'forge-collection-workspace',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     RouterOutlet,

@@ -23,6 +23,7 @@ const PUBLIC_SPECIFIERS = new Set([
   '@forge-cms/angular/server',
   '@forge-cms/angular/vite',
   '@forge-cms/admin/vite',
+  '@forge-cms/admin/styles.css',
   '@forge-cms/testing/contracts'
 ]);
 
@@ -48,7 +49,7 @@ describe('skill pack structure', () => {
 
   it('uses only public Forge specifiers (never src/, dist/ or the agent kit) in code and prose', () => {
     for (const { name, text } of all) {
-      for (const match of text.matchAll(/@forge-cms\/[a-z0-9-]+(?:\/[a-z0-9/-]+)?/g)) {
+      for (const match of text.matchAll(/@forge-cms\/[a-z0-9-]+(?:\/[a-z0-9/-]+(?:\.css)?)?/g)) {
         const specifier = match[0];
         const known = PUBLIC_SPECIFIERS.has(specifier) || specifier === '@forge-cms/agent';
         expect(known, `${name}: ${specifier}`).toBe(true);
