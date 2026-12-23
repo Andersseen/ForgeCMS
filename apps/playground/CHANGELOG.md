@@ -1,5 +1,16 @@
 # @forge-cms/playground
 
+## 0.0.43
+
+### Patch Changes
+
+- Updated dependencies [c3be5d3]
+  - @forge-cms/core@1.11.1
+  - @forge-cms/db@1.11.1
+  - @forge-cms/auth@1.11.1
+  - @forge-cms/runtime@1.11.1
+  - @forge-cms/storage@1.11.1
+
 ## 0.0.42
 
 ### Patch Changes
