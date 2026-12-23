@@ -1,5 +1,12 @@
 # @forge-cms/admin
 
+## 1.13.1
+
+### Patch Changes
+
+- Updated dependencies [86feda6]
+  - @forge-cms/angular@1.13.1
+
 ## 1.13.0
 
 ### Minor Changes

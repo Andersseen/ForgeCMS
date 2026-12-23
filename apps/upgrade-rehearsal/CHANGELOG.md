@@ -1,5 +1,17 @@
 # @forge-cms/upgrade-rehearsal
 
+## 0.0.32
+
+### Patch Changes
+
+- @forge-cms/core@1.13.1
+- @forge-cms/db@1.13.1
+- @forge-cms/auth@1.13.1
+- @forge-cms/storage@1.13.1
+- @forge-cms/s3@1.13.1
+- @forge-cms/runtime@1.13.1
+- @forge-cms/cloudflare@1.13.1
+
 ## 0.0.31
 
 ### Patch Changes

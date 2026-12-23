@@ -1,5 +1,12 @@
 # @forge-cms/angular
 
+## 1.13.1
+
+### Patch Changes
+
+- 86feda6: `<forge-rich-text>` no longer adds a space around each run of text, so punctuation next to bold, code or a link stays attached (`signal(),` instead of `signal() ,`).
+  - @forge-cms/core@1.13.1
+
 ## 1.13.0
 
 ### Patch Changes
