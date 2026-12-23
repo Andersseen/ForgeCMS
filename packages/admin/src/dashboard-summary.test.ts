@@ -81,6 +81,8 @@ describe('loadDashboardSummary', () => {
 describe('capability-aware navigation', () => {
   it('detects only routes that are actually mounted, through path-less groups', () => {
     expect(mountedAdminDestinations({ children: [{ path: 'collections' }] })).toEqual({
+      collections: true,
+      users: false,
       dashboard: false,
       analytics: false
     });
@@ -88,7 +90,7 @@ describe('capability-aware navigation', () => {
       mountedAdminDestinations({
         children: [{ path: '', children: [{ path: 'dashboard' }, { path: 'analytics' }] }]
       })
-    ).toEqual({ dashboard: true, analytics: true });
+    ).toEqual({ collections: false, users: false, dashboard: true, analytics: true });
     expect(mountedAdminDestinations(null)).toEqual({ dashboard: false, analytics: false });
   });
 

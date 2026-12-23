@@ -34,5 +34,5 @@ const auth = new UsersCollectionAuthAdapter().init({
 `AUTH_SECRET` (at least 32 bytes) is required in every production build; the dev secret needs an explicit `devMode: true`.
 CSRF protection is enforced by the runtime handlers for cookie-authenticated mutations.
 
-Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmsauth) · guides: <https://forge-cms.pages.dev/docs/browser-auth> ·
-<https://forge-cms.pages.dev/docs/machine-auth> · <https://forge-cms.pages.dev/docs/access-control>
+Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmsauth) · guides: <https://forgecms.dev/docs/browser-auth> ·
+<https://forgecms.dev/docs/machine-auth> · <https://forgecms.dev/docs/access-control>

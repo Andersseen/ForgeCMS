@@ -15,6 +15,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  INTERNAL_REFERENCES,
   checkAgentKitDocs,
   checkLinks,
   checkReference,
@@ -96,6 +97,18 @@ report(
 );
 
 report('stale claims', checkStalePhrases({ root, files: currentFacing }).failures);
+report(
+  'public texts: no spec numbers, one website address',
+  checkStalePhrases({
+    root,
+    files: [
+      at('README.md'),
+      ...packageReadmes,
+      ...markdownFiles(at('apps/www/src/content')).filter((file) => !file.endsWith('CLAUDE.md'))
+    ],
+    phrases: INTERNAL_REFERENCES
+  }).failures
+);
 report('V2 roadmap inventory/public consistency', verifyV2Roadmap(root));
 
 console.log(`\nExternal links (report-only, not checked here): ${links.external.length}`);

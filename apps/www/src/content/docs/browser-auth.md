@@ -133,9 +133,9 @@ fails (a database error, or the same email submitted twice at once) leaves neith
 so the next valid first signup can still become the administrator. This needs a database whose
 `atomicWrite` is real — `UsersCollectionAuthAdapter` refuses to initialise otherwise.
 
-### Recovering a burned claim (databases written before spec 060)
+### Recovering a burned claim (databases written before 0.6)
 
-Before spec 060 the claim was written first and the user second, so a failure between them left the claim
+Before 0.6 the claim was written first and the user second, so a failure between them left the claim
 consumed with **no administrator** — every later signup became `viewer`. Such a database (claim present,
 zero admins) is deliberately **not** auto-repaired: public signup stays `viewer`, because "claim present,
 no admin" is also what an intentionally emptied admin set looks like, and repairing it automatically would
@@ -237,7 +237,7 @@ identifier bucket more generous than the client one, and key signup on the clien
 email every time). Forge passes `request`, so the client key is your choice: a platform header, a proxy
 header you trust, a tenant.
 
-Forge ships two tested implementations of the hook (since 1.1, spec 106). Both use the keys above:
+Forge ships two tested implementations of the hook (since 1.1). Both use the keys above:
 login per client **and** per account, signup per client. Defaults are unchanged: a handler without
 `throttle` throttles nothing.
 
@@ -418,7 +418,7 @@ request (unknown address, a request inside the cooldown, a provider failure) is 
 never in a URL, a log line, a subject line or a response; a provider failure is logged by error class only.
 Your `EmailSender` receives the code in the message body, so do not log message bodies in it.
 
-**Threat model (summary; the full table is [spec 112](https://github.com/andersseen/ForgeCMS/blob/main/docs/specs/112-login-code-by-email.md)).**
+**Threat model (summary; the full table is in [the design document](https://github.com/andersseen/ForgeCMS/blob/main/docs/specs/112-login-code-by-email.md)).**
 
 | Threat                   | Mitigation                                                                                                                                                          | Residual                                                                                               |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -438,7 +438,7 @@ Clears the cookie and returns `204` — idempotent, and CSRF-checked like any ot
 stateless (signed, not stored), so a plain logout is client-state-only: it cannot revoke a Bearer token a
 programmatic client still holds, or a copied cookie.
 
-### Session revocation (1.x policy, spec 107)
+### Session revocation (1.x policy)
 
 Every session token carries the user row's `_sessionVersion`, and every request re-reads that row. So with
 `UsersCollectionAuthAdapter` the following end sessions **on the next request**, not after 24 hours:
@@ -450,7 +450,7 @@ Every session token carries the user row's `_sessionVersion`, and every request 
 | Password change (`updateUser(id, { password })`)         | Every session of that user ends                                 |
 | User deleted                                             | Every session of that user ends                                 |
 | Role change                                              | Sessions continue with the new role                             |
-| A password rehash on login (spec 105)                    | None                                                            |
+| A password rehash on login                               | None                                                            |
 | `AUTH_SECRET` rotated                                    | Every session of every user ends                                |
 
 "Sign out everywhere" (since 1.1) is one more route:
@@ -510,7 +510,7 @@ export const ADMIN_ROUTES: Routes = [
     component: ForgeAdminLayoutComponent,
     canActivate: [forgeAuthGuard()], // any authenticated user
     children: [
-      ...forgeAdminContentRoutes(), // spec 052
+      ...forgeAdminContentRoutes(), // collections and editor
       {
         path: 'users',
         component: ForgeUsersWorkspaceComponent,

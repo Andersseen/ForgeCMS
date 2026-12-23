@@ -233,7 +233,7 @@ Know these before building on it:
 
 - **Deleting a document deletes exactly the object in its `_storageKey`**, after the database
   delete succeeds. If that fails, a storage intent records it for `reconcileStorage()`. A document without one (created from JSON, or recorded before storage keys existed)
-  deletes no object, and Forge logs a warning. Before spec 063, Forge guessed the key from `url`.
+  deletes no object, and Forge logs a warning. Earlier versions guessed the key from `url`.
   `url` is an editable field, so that guess could point at somebody else's file, and it was removed.
   Clean up objects from such older records by hand.
 - **No Local API upload.** Server code that must attach an object already in storage writes the row
@@ -242,4 +242,4 @@ Know these before building on it:
 - **No presigned/direct-to-storage uploads** — bytes go through your server, which matters for large
   files on a Worker.
 - **Upload references restrict.** Deleting a media document that an `upload` field still references
-  is refused (spec 064).
+  is refused.

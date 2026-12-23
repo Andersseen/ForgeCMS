@@ -496,7 +496,7 @@ Tested combinations (2026-11-17, `pnpm release:compat`):
 | `admin-22`     | angular + admin | 22.2.6  | 22.2.6           | 6.0.3      | 7.8.2 | 8.3.8 | 2.9.7               | 8.1.2   | 1.3.3  |
 | `angular-22`   | angular         | 22.2.6  | 22.2.6           | 6.0.3      | 7.8.2 | 8.3.8 | 2.9.7               | 8.1.2   | —      |
 
-- `@forge-cms/admin` supports Angular 21.2+ and 22 (since 1.1.0, spec 103). On Angular 22 install
+- `@forge-cms/admin` supports Angular 21.2+ and 22 (since 1.1.0). On Angular 22 install
   `@voltui/components` 1.3.2 or newer (the first VoltUI release that peers Angular 22); the app also
   installs `@angular/cdk`. Use `lumen-icons` 0.3.1 or newer on Angular 22 (0.2.x peers Angular 21 only).
 - Babel: Angular 22.1+ links with Babel 8; Angular 22.0.x and 21 link with Babel 7.

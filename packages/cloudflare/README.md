@@ -1,9 +1,9 @@
 # @forge-cms/cloudflare
 
 **Who needs it:** the Cloudflare deployment profile (Pages/Workers + D1 + R2). **Boundary:** server only. **Certified:** adapter contracts, local
-workerd/D1/R2, a packed production consumer, and an isolated real Cloudflare staging rehearsal with backup and restore (spec 090) — not a
+workerd/D1/R2, a packed production consumer, and an isolated real Cloudflare staging rehearsal with backup and restore — not a
 guarantee for every production deployment. Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmscloudflare) ·
-deployment: <https://forge-cms.pages.dev/docs/deployment>.
+deployment: <https://forgecms.dev/docs/deployment>.
 
 Cloudflare-native adapters and types for ForgeCMS.
 
@@ -53,7 +53,7 @@ To activate D1 later:
 3. Call `runtime.syncSchema()` on startup. It creates the tables, applies safe additive changes and
    refuses any change that needs a reviewed migration (`SchemaDriftError`, nothing executed; spec
    070). See [docs/SCHEMA-UPGRADES.md](../../docs/SCHEMA-UPGRADES.md).
-4. Apply refused changes with reviewed migrations (spec 072), from a deploy or maintenance script and
+4. Apply refused changes with reviewed migrations, from a deploy or maintenance script and
    **never at Worker startup**: `runtime.runMigrations(migrations, options)`. `D1DatabaseAdapter` runs
    each migration as one D1 `batch()` (a transaction that rolls back entirely on a failing statement),
    together with its `_forge_migrations` ledger entry. There is no interactive `BEGIN`/`COMMIT`. Back
@@ -97,7 +97,7 @@ migrations run on both.
 ## Forge Analytics (experimental)
 
 Privacy-minimizing pageview analytics on top of Cloudflare Workers Analytics Engine — see
-[spec 057](../../docs/specs/057-cloudflare-analytics-foundation.md) for the full design, collected
+[the design document](../../docs/specs/057-cloudflare-analytics-foundation.md) for the full design, collected
 fields, and what is deliberately not collected. This is an **opt-in, experimental ForgeCMS
 capability**, not a general analytics platform: it never runs unless an app wires it up, and it never
 touches `ForgeCmsRuntime`, `core`, or the API envelope.
@@ -162,6 +162,6 @@ beyond that.
 
 The tracker (`provideForgeAnalytics` from `@forge-cms/angular`) and the reusable admin dashboard
 (`forgeAdminAnalyticsRoutes`/`ForgeAnalyticsDashboardComponent` from `@forge-cms/admin`) are
-documented in [spec 057](../../docs/specs/057-cloudflare-analytics-foundation.md)'s Design section and
+documented in [the design document](../../docs/specs/057-cloudflare-analytics-foundation.md)'s Design section and
 each package's own exported doc comments. See `apps/demo-aesthetics` for a complete, working wiring of
 all three layers.

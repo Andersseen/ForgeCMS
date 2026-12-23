@@ -188,7 +188,10 @@ What you can rely on:
   so the outer update fails with `ConcurrentModificationError`. Change `data` in the hook instead.
 - `runtime.createVersion()` (Local API only) stores a snapshot you pass in yourself: no hooks, no access
   checks, stored exactly as given.
-- `versions: { autosave: true }` is accepted but currently does nothing. There is no editor autosave.
+- `versions: { autosave: true }` is accepted but currently does nothing, and the runtime logs a warning at startup. There is no
+  editor autosave.
+- **Saving a published document changes the public site at once.** Versions keep the previous state so you can restore it; they
+  do not hold the new one back. See the [limitations](https://github.com/Andersseen/ForgeCMS/blob/main/docs/LIMITATIONS.md).
 
 **Upgrading from an earlier release:** `syncSchema()` adds the version-number index to existing
 `_versions_*` tables. Two updates that ran at the same moment in earlier releases could leave two rows

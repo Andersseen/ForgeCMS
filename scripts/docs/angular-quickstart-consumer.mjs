@@ -318,6 +318,10 @@ async function assertShellStyled(page) {
   if (sidebar.height !== viewport.height) fail(`the sidebar is ${sidebar.height}px high`);
   const main = await page.locator('#forge-admin-main').boundingBox();
   if (!main || main.x < sidebar.width) fail('the content is not beside the sidebar');
+  // Only what the page mounts: a link to a route that does not exist leads nowhere (spec 125).
+  const links = await page.locator('volt-sidebar nav a').allInnerTexts();
+  if (links.map((text) => text.trim()).join() !== 'Collections')
+    fail(`the sidebar links routes the quickstart does not mount: ${links}`);
 }
 
 /** Screenshots for a person to look at; CI uploads them. */
