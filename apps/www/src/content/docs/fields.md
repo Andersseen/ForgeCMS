@@ -1,6 +1,6 @@
 ---
 title: Fields
-description: All 15 field kinds, their options, and how composite fields nest.
+description: All 16 field kinds, their options, and how composite fields nest.
 group: Content modelling
 order: 2
 ---
@@ -34,6 +34,27 @@ Same options as `text`; the admin renders a multi-line input.
 ```ts
 defineField.number({ min: 0, max: 5 });
 ```
+
+### `decimal`
+
+Since 1.12. An exact amount, such as a price:
+
+```ts
+defineField.decimal({ scale: 2, min: '0', max: '9999.99', currency: 'EUR' });
+```
+
+The value is a **string** (`'19.90'`), in the database, on Local API reads and in HTTP responses. A JavaScript number is
+refused, because `0.1 + 0.2` has already lost the amount.
+
+- `scale` is the number of decimals stored. `'19.9'` is saved as `'19.90'`; `'19.999'` is refused, never rounded.
+- `precision` limits the digits in total. The default and maximum is 38.
+- `currency` is a label for the admin. Forge does no conversion, arithmetic or formatting.
+- Write digits and one point: no spaces, commas, `+` or exponent.
+- You can filter with an exact value, `ne`, `in` and `null`, written with every decimal (`'19.90'`). `gt`, `lt`, `contains`
+  and sorting answer `400`: amounts are stored as text, and text order is not numeric order.
+
+A text field that already holds prices keeps working. Changing a field's kind, or its `scale`, needs a
+[reviewed migration](/docs/schema-upgrades).
 
 ### `boolean`
 
@@ -107,7 +128,8 @@ const body: RichTextContent = [
 ```
 
 The admin edits it with a real editor, and `<forge-rich-text>` renders it in Angular. Add
-`media: { collection: 'media' }` to allow images. See [Rich text](/docs/rich-text).
+`media: { collection: 'media' }` to allow images. Since 1.12 it can be
+[localized](/docs/collections#localization). See [Rich text](/docs/rich-text).
 
 ### `relation`
 
@@ -182,7 +204,7 @@ const hero = defineBlock({
   label: 'Hero',
   fields: {
     headline: defineField.text({ required: true }),
-    image: defineField.upload({ collection: 'media' })
+    align: defineField.select({ options: ['left', 'center'] })
   }
 });
 
@@ -200,17 +222,34 @@ const pages = defineCollection({
 });
 ```
 
-Rows come back as `BlockValue` — `Record<string, unknown> & { blockType: string }`. They are
-deliberately **not** a discriminated union: narrowing on `blockType` is a consumer-side concern, and
-a precise union makes the recursive field types unresolvable.
+Since 1.12, blocks declared with literal slugs are typed as a union, so comparing `blockType` gives you that block's fields:
 
 ```ts
-for (const block of page.layout as BlockValue[]) {
-  if (block.blockType === 'hero') {
-    // narrow it yourself, e.g. with a type guard per block
+for (const block of page.layout) {
+  switch (block.blockType) {
+    case 'hero':
+      block.headline; // string
+      break;
+    case 'richText':
+      block.body; // RichTextContent | null | undefined
+      break;
+    default:
+      // A stored row whose block you have since removed or renamed (`UnknownBlock`).
+      break;
   }
 }
 ```
+
+The `default` case is real: a read returns stored rows without validating them, so a block you removed from the schema can
+still arrive. Writing one back is refused.
+
+- Declare blocks with `defineBlock`. If even one slug is only known as `string`, the rows stay `BlockValue`
+  (`Record<string, unknown> & { blockType: string }`).
+- `BlockRow<typeof hero>` is one row's type. For JSON from somewhere else, `isBlock(hero, row)` checks the values too.
+- When you build a row in a separate variable, add `as const` to its `blockType`, or use `satisfies BlockInput<typeof hero>`.
+- Two blocks cannot share a slug in one field, and a block cannot have a field named `blockType`.
+
+A `relation` or `upload` inside a block is refused at startup. Keep references in top-level fields.
 
 Nesting is arbitrary — a `group` inside an `array` inside a `blocks` row validates, and the admin's
 `ForgeFieldControlComponent` recurses into itself to render it.

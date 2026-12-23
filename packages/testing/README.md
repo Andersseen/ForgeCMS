@@ -22,7 +22,7 @@ runDatabaseAdapterContractTests(() => new MyDatabaseAdapter());
 - `@forge-cms/testing/contracts` (an intentional public subpath) — `runDatabaseAdapterContractTests` (plus the query,
   constraint, conditional-write and atomic-write suites), `runAuthAdapterContractTests`, `runStorageAdapterContractTests`,
   `runAnalyticsWriterContractTests`, and the behavioural suites for schema drift, migrations, version history, relation
-  lifecycle, locale merge, write access, global lifecycle, first-admin bootstrap, last-admin concurrency and auth-managed delete.
+  lifecycle, locale merge, write access, global lifecycle, first-admin bootstrap, last-admin concurrency, auth-managed delete and structured content (1.12).
   It also exports `RICHTEXT_FIXTURES` (1.11): legacy, modern, unknown-node, unsafe-link and malformed rich-text documents
   with their expected classification, for adapter and renderer round-trip tests.
 

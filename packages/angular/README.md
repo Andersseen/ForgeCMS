@@ -29,7 +29,7 @@ https://forge-cms.pages.dev/docs/angular-client
 Typed client without codegen (spec 076): share the content model's type and call
 `injectForgeClient<SiteSchema>()` — slugs, query fields, create/update payloads and read results are
 checked against the JSON the server sends (ISO date strings, `depth: 1` targets or `null`,
-access-controlled fields optional, localized maps vs strings). `inject(CmsApiService)` stays the
+access-controlled fields optional, localized maps vs strings, `blocks` as a union by `blockType`). `inject(CmsApiService)` stays the
 untyped client for dynamic code.
 
 ```ts

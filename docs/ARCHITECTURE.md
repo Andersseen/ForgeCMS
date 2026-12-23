@@ -280,7 +280,8 @@ describe the JSON the handlers send, not the server-side value: create/update in
 dates are ISO strings; `depth: 1` targets may be `null` (many: readable targets only, not populated
 further, localized maps kept); a field with an `access.read` rule is optional; localized fields are maps
 unless `locale` was requested; writes may answer `{ id }` (spec 068). They rely on the literal option
-types `defineField.*` captures. `inject(CmsApiService)` stays the untyped (`UntypedDocument`) client.
+types `defineField.*` captures. Literal `blocks` are a union by `blockType` that always includes `UnknownBlock`, because reads
+return stored rows unvalidated (spec 121). `inject(CmsApiService)` stays the untyped (`UntypedDocument`) client.
 
 ### Contract tests
 
@@ -301,6 +302,11 @@ run the matching suite in its test file.** This is what makes adapters swappable
 - `defineField.richtext()` (spec 015) → value type `RichTextContent` (`RichTextNode[]`), where a node is
   `{ type: string, text?: string, children?: RichTextNode[], ...marks/extra }`. Validated recursively
   (structural only — no fixed node-type vocabulary); stored as JSON text, same pattern as `json`.
+- `defineField.decimal({ scale })` (spec 121) → a string with exactly `scale` decimals, stored as TEXT. The runtime's
+  `canonicalizeValues` pads it before the write; query validation refuses every operator that would compare text order.
+- `localized` (specs 066, 121) stores a locale map at the field's own path, also for `text`/`textarea` leaves of a `group`.
+  `localization.ts` merges a `locale` write into the stored document, and such a write commits only against the row it was
+  derived from. Rows of `array`/`blocks` have no identity to merge by, so localized fields there are refused at startup.
 - `defineField.upload({ collection })` (spec 016) → a string id referencing a document in the named
   upload-enabled collection; validated and stored exactly like a single `relation`.
 - `defineCollection({ slug, fields, hooks?, access?, upload?, drafts? })` → `CollectionDefinition`;

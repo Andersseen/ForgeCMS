@@ -90,4 +90,5 @@ without a framework.
 - No tables, colours, alignment, embeds or code blocks.
 - No image captions, crops or variants. The library panel shows the first 24 images and has no search.
 - Deleting an uploaded image does not update the text that uses it; the image is then shown as unavailable.
-- `richtext` fields cannot be localized, and their content cannot be queried.
+- A top-level `richtext` field can be [localized](/docs/collections#localization) since 1.12; one inside a group, array or
+  block cannot. Its content cannot be queried.

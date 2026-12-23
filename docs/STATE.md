@@ -1,5 +1,11 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-23 (spec 121 — structured content, localization and exact decimals, branch `feat/forge-1-12-structured-content-localization`, 1.12 candidate; nothing published).** Branched from `main` `b667e00` (1.11.1).
+> **Added (additive, no migration):** literal `blocks` are a union by `blockType` with `UnknownBlock` for stored rows whose block is gone; `localized` on top-level `richtext` and on `text`/`textarea` inside a `group`, with locale writes that merge; `defineField.decimal` (exact strings, equality queries only); admin inputs, previews and comparison for all three in English and Spanish; client `locale` for globals, previews and `documentResource`; `runStructuredContentContractTests`, run on InMemory, libSQL and local D1.
+> **Still refused:** relations and uploads inside composites; localized fields inside `array`/`blocks`; ordering, `contains` and sort on decimals. **V2-06 is not complete**; see docs/roadmap/v2/MILESTONES.md. **Not verified:** hosted Cloudflare (local workerd only) and human screen-reader tests. Gate results are in the pull request.
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-22 (spec 120 — security, reliability and production hardening, branch `fix/security-hardening-1.11.1`, 1.11.1 candidate; nothing pushed, merged or published).**
 > Audit of 1.11.0 (`61fbf64`). **Fixed, each with a regression test that fails on 1.11.0:** nested field access (group/array/blocks, globals, relations, versions); version history confidentiality; `access.create`
 > queries enforced on the final document; first-administrator bootstrap in every guide, example and fixture through `handleBootstrapAdmin`, and public signup kept closed until it has happened when the router has both;

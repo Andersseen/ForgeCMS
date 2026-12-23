@@ -175,20 +175,22 @@ widens it, so define the collection first and wrap it second.
 
 The types describe the JSON the server sends, which is not the same as the server-side value:
 
-| In the schema                            | In a read (`ForgeDocument`)                                            |
-| ---------------------------------------- | ---------------------------------------------------------------------- |
-| `id`, `created_at`, `updated_at`         | always present (`string`); `_status` too on `drafts: true` collections |
-| `required: true`                         | present                                                                |
-| not required                             | optional and nullable — absent on in-memory, `null` on SQL             |
-| `access: { read: … }` (any rule)         | optional: the server omits the field for callers the rule denies       |
-| `access: { read: [] }`                   | not in the type (never sent, e.g. `passwordHash`)                      |
-| `date`                                   | `string` (ISO-8601, `toISOString()` form)                              |
-| `relation` / `upload` at `depth: 0`      | the id (`string`), or `string[]` for `many: true`                      |
-| `relation` / `upload` at `depth: 1`      | target document **or `null`** (missing, unreadable, a hidden draft)    |
-| `relation({ many: true })` at `depth: 1` | array of the readable targets (others are dropped)                     |
-| `localized: true` without `locale`       | `Record<string, string>` — one value per locale                        |
-| `localized: true` with `locale`          | `string`, resolved with fallback                                       |
-| `select({ options: ['a', 'b'] })`        | `'a' \| 'b'`                                                           |
+| In the schema                            | In a read (`ForgeDocument`)                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `id`, `created_at`, `updated_at`         | always present (`string`); `_status` too on `drafts: true` collections            |
+| `required: true`                         | present                                                                           |
+| not required                             | optional and nullable — absent on in-memory, `null` on SQL                        |
+| `access: { read: … }` (any rule)         | optional: the server omits the field for callers the rule denies                  |
+| `access: { read: [] }`                   | not in the type (never sent, e.g. `passwordHash`)                                 |
+| `date`                                   | `string` (ISO-8601, `toISOString()` form)                                         |
+| `relation` / `upload` at `depth: 0`      | the id (`string`), or `string[]` for `many: true`                                 |
+| `relation` / `upload` at `depth: 1`      | target document **or `null`** (missing, unreadable, a hidden draft)               |
+| `relation({ many: true })` at `depth: 1` | array of the readable targets (others are dropped)                                |
+| `localized: true` without `locale`       | `Record<string, string>` — one value per locale (`RichTextContent` for rich text) |
+| `localized: true` with `locale`          | `string`, resolved with fallback                                                  |
+| `decimal`                                | `string`, never a number                                                          |
+| `blocks` with literal slugs              | a union by `blockType`, plus `UnknownBlock` for a block no longer declared        |
+| `select({ options: ['a', 'b'] })`        | `'a' \| 'b'`                                                                      |
 
 A populated target is the target's own depth-0 projection (not populated further; its localized fields
 stay per-locale maps) and is filtered by its own read rules.
@@ -203,13 +205,13 @@ localized field takes a plain string; without it, a per-locale map.
 not read it back (a public form posting to a staff-only collection). Narrow with
 `if ('created_at' in result) …`.
 
-**Globals.** `getGlobal` reads at depth 0 without a locale (localized fields are maps);
-`updateGlobal` takes a partial body.
+**Globals.** `getGlobal` reads at depth 0 and `updateGlobal` takes a partial body. Since 1.12 both accept `{ locale }`, as
+`previewDocument` does; without it localized fields are maps.
 
 **Limits.** Responses are not validated at runtime: the types are as true as the schema type you
 share. `afterRead` hooks that reshape documents are not visible to the types — read such a collection
 with the untyped client. `where` values stay loosely typed (field names are checked); the server
-validates them. `blocks` rows are `{ blockType: string; [field: string]: unknown }`.
+validates them. `blocks` rows are `ForgeBlockRow` (`{ blockType: string; [field: string]: unknown }`) when a block slug is not a literal.
 
 ### Typed resources
 
@@ -329,6 +331,8 @@ protected readonly product = documentResource(() => {
   return id ? { collection: 'products', id, depth: 1 } : undefined;
 });
 ```
+
+Since 1.12 the request also takes a `locale`, as `collectionResource` does.
 
 Every resource exposes `value()`, `isLoading()`, `error()` and `reload()`.
 

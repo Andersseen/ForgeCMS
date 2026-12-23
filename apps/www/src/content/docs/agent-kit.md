@@ -204,7 +204,7 @@ export const globals = [siteSettings];
 What an agent finds through the kit for common requests: "make the title editable in Spanish and English" -> `forgecms-localization` (and the _Localization_ section of the collections guide); "mount the admin at `/studio`" ->
 `forgecms-admin`; "enable client analytics" -> `forgecms-analytics` and the [Analytics guide](/docs/analytics); "prepare a migration" -> `forgecms-migrations-recovery`; "deploy D1 + R2" -> `forgecms-cloudflare`.
 
-Localization is exactly what the runtime supports: top-level `text` and `textarea` fields marked `localized: true`. Localized rich text, blocks, arrays, uploads and relations do not exist yet.
+Localization is exactly what the runtime supports: `text` and `textarea` fields, at the top level or inside a `group`, and (since 1.12) top-level `richtext`, marked `localized: true`. Localized blocks, arrays, uploads and relations do not exist.
 
 ## Limits
 

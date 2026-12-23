@@ -27,9 +27,9 @@ export const posts = defineCollection({
 });
 ```
 
-## Field kinds (15)
+## Field kinds (16)
 
-`text`, `textarea`, `number`, `boolean`, `date`, `email`, `select`, `slug`, `json`, `richtext`, `relation`, `upload`, `group`, `array`, `blocks`. Use `defineField.<kind>()`. Check exact options with `forge_docs_search`.
+`text`, `textarea`, `number`, `decimal` (1.12), `boolean`, `date`, `email`, `select`, `slug`, `json`, `richtext`, `relation`, `upload`, `group`, `array`, `blocks`. Use `defineField.<kind>()`. Check exact options with `forge_docs_search`.
 
 ## Rules and limits
 
@@ -38,9 +38,11 @@ export const posts = defineCollection({
 - **Globals:** `defineGlobal({ slug, fields, access })`; the slug is an identifier (`siteSettings`, not `site-settings`). Singletons with `read`/`update` access only (no create/delete access or delete hooks). Use them for site settings and navigation.
 - **Relations:** `depth` is `0` (ids) or `1` (referenced documents); nothing deeper. Relations inside `group`/`array`/`blocks` are refused at startup. `onDelete`: `restrict` (default), `cascade`, `set-null`.
 - **Uploads:** an upload-enabled collection (`upload: true`) plus `defineField.upload({ collection })`. No image processing, no presigned uploads.
-- **Localization:** top-level `text`/`textarea` only - see the `forgecms-localization` skill.
+- **Prices and exact amounts:** `defineField.decimal({ scale: 2, currency: 'EUR' })`; values are strings (`'19.90'`), never numbers. No numeric filters or sorting.
+- **Localization:** `text`/`textarea` (also in a `group`) and top-level `richtext` - see the `forgecms-localization` skill.
 - **Hooks:** nine collection stages plus field hooks; keep them small and deterministic. Hooks receive `overrideAccess`.
 - **Access:** every collection needs explicit access rules; see `forgecms-auth-access`.
+- **Typed blocks:** declare each with `defineBlock` and a literal slug, then `switch (row.blockType)`; keep a `default` for blocks removed from the schema.
 - **Blocks/arrays/groups:** recursive, but a stored block whose type left the schema is preserved until removed deliberately.
 - **Schema drift:** after changing fields, `planSchema()` shows what changed. Safe changes sync automatically; risky ones need a reviewed migration (`forgecms-migrations-recovery`).
 - `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` are usually on: use conditional spreads instead of passing `undefined`.

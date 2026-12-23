@@ -33,30 +33,32 @@ All twelve packages are ESM-only, share one version, and are imported only throu
 
 **Responsibility.** The schema DSL and runtime validation. Pure and isomorphic.
 
-**Main exports.** `evaluateFieldCondition`, `validateFieldConditions` and the `FieldCondition` types (declarative `admin.visibleWhen`, spec 118), `defineCollection`, `defineGlobal`, `defineBlock`, `defineField` (one factory per kind: `text`, `textarea`, `number`, `boolean`, `date`, `email`, `select`, `slug`,
+**Main exports.** `evaluateFieldCondition`, `validateFieldConditions` and the `FieldCondition` types (declarative `admin.visibleWhen`, spec 118), `defineCollection`, `defineGlobal`, `defineBlock`, `defineField` (one factory per kind: `text`, `textarea`, `number`, `decimal`, `boolean`, `date`, `email`, `select`, `slug`,
 `json`, `richtext`, `relation`, `upload`, `group`, `array`, `blocks`); `validateCollection`, `validateField`, `validateFieldMap`; `slugify`; the `AccessFn`/`AccessRule` and
 `FieldAccess` types; the hook types (`BeforeValidateHook`, `BeforeChangeHook`, `AfterChangeHook`, `BeforeReadHook`, `AfterReadHook`, `BeforeDeleteHook`, `AfterDeleteHook`,
 `BeforeOperationHook`, `AfterOperationHook`); inference helpers `CollectionData`, `CollectionInput`, `CollectionDocument`; `setLogger`, `getLogger`, `consoleLogger`,
 `createSilentLogger`; email (1.4, spec 112): the `EmailSender`, `EmailMessage` and `LoginCodeEmailTemplate` types and `defaultLoginCodeEmail`; rich text (1.11, spec 119):
 the `forge-richtext-1` profile helpers `parseRichTextProfile`, `inspectRichText`, `canonicalRichTextBlock`, `isRichTextContent`, the link policy `checkRichTextHref`
-(`RichTextHrefPolicy`), the render model `toRichTextRenderModel` and `richTextPlainText`, the `RICHTEXT_*` constants and their `RichText*` types.
+(`RichTextHrefPolicy`), the render model `toRichTextRenderModel` and `richTextPlainText`, the `RICHTEXT_*` constants and their `RichText*` types. Structured content (1.12, spec 121): `isBlock` and the `BlockRow`, `BlockInput`, `UnknownBlock`, `UnknownBlockType` and
+`LocalizedValue` types; `canonicalDecimal`, `compareDecimals`, `DECIMAL_MAX_PRECISION` and the `DecimalField`/`DecimalFieldOptions` types; `validateFieldStructure`.
 
 **Important options.**
 
-| Option                                                                             | Default  | Meaning                                                                                                                      |
-| ---------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| collection `slug`                                                                  | —        | Required; a valid identifier. Slugs starting with `_forge` are reserved                                                      |
-| collection `fields`                                                                | —        | Field map; names are identifiers                                                                                             |
-| collection `drafts`                                                                | `false`  | Adds `_status` (`draft`/`published`); drafts are hidden from callers who cannot see them                                     |
-| collection `upload`                                                                | `false`  | `POST` also accepts `multipart/form-data` (part `file`)                                                                      |
-| collection `access`                                                                | allow    | Per-operation functions returning `boolean` or a query; see [access control](../apps/www/src/content/docs/access-control.md) |
-| collection `hooks`, `indexes`, `admin` (`useAsTitle`, `defaultColumns`), `locales` | none     | See the [collections guide](../apps/www/src/content/docs/collections.md)                                                     |
-| field `required`, `defaultValue`, `unique`, `index`, `label`, `access`, `hooks`    | off/none | Base options of every kind; `defaultValue` applies on **create** only                                                        |
-| field `localized`                                                                  | `false`  | Only top-level `text`/`textarea` in a collection/global that declares `locales`                                              |
-| `richtext({ media: { collection } })`                                              | none     | Upload collection the admin editor inserts images from (1.11); the runtime refuses a non-upload collection at startup        |
+| Option                                                                             | Default         | Meaning                                                                                                                      |
+| ---------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| collection `slug`                                                                  | —               | Required; a valid identifier. Slugs starting with `_forge` are reserved                                                      |
+| collection `fields`                                                                | —               | Field map; names are identifiers                                                                                             |
+| collection `drafts`                                                                | `false`         | Adds `_status` (`draft`/`published`); drafts are hidden from callers who cannot see them                                     |
+| collection `upload`                                                                | `false`         | `POST` also accepts `multipart/form-data` (part `file`)                                                                      |
+| collection `access`                                                                | allow           | Per-operation functions returning `boolean` or a query; see [access control](../apps/www/src/content/docs/access-control.md) |
+| collection `hooks`, `indexes`, `admin` (`useAsTitle`, `defaultColumns`), `locales` | none            | See the [collections guide](../apps/www/src/content/docs/collections.md)                                                     |
+| field `required`, `defaultValue`, `unique`, `index`, `label`, `access`, `hooks`    | off/none        | Base options of every kind; `defaultValue` applies on **create** only                                                        |
+| field `localized`                                                                  | `false`         | Top-level `text`/`textarea`/`richtext`, or `text`/`textarea` in a `group`, when `locales` is declared                        |
+| `decimal({ scale, precision, min, max, currency })`                                | `precision: 38` | Exact amount as a string (1.12); `scale` is required, `currency` is a label only                                             |
+| `richtext({ media: { collection } })`                                              | none            | Upload collection the admin editor inserts images from (1.11); the runtime refuses a non-upload collection at startup        |
 
 **Errors.** Validation returns `ValidationError` items `{ field, message, code }` with code `required` or `type_<kind>`; invalid definitions throw at startup
-(for example an unsupported relation inside a `group`, or a localized field of another kind).
+(for example an unsupported relation inside a `group`, a localized field of another kind, incoherent `decimal` options, or two blocks with one slug in a field).
 
 **Stability.** Stable. See the [field matrix](MATRICES.md#field-support-matrix) for per-kind behaviour.
 
@@ -154,6 +156,8 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 **1.5 additions (all additive).** `createForgeRouter` (framework-neutral `(Request, env) → Response` router), `handleBootstrapAdmin` (first administrator behind an installation secret in `x-forge-setup-secret`; `409` once
 initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDeleteUser` (admin only), and `AdapterSetInput` (`adapters.storage` is optional without upload collections).
 
+**1.12 additions (spec 121).** `preview` honours `locale` (also `?locale=` over HTTP); the field description carries `decimal`, and a global's description carries `locales`.
+
 **1.11.1 additions (spec 120).** `handleSignup`'s `requireInitialized` (`404` until a user exists; `createForgeRouter` sets it when `routes.bootstrap` is configured), backed by the optional `AuthAdapter.hasUsers()`, and
 `writeRoles` on the version handlers (who may see draft versions when the collection has no `access.update` rule; default `admin`, `editor`).
 
@@ -225,7 +229,7 @@ page-server `load` sees); never `process.env`. See [ANALOG-CLOUDFLARE.md](ANALOG
 `isForgeApiError`, `buildQueryString`, `encodePathSegment`, role helpers (`isAdmin`, `canWriteContent`, `canManageUsers`, `userRole`, `USER_ROLES`); experimental:
 `provideForgeAnalytics`, `ForgeAnalyticsApiService`, `ForgeAnalyticsTracker`. Rich text (1.11, spec 119): the same profile, link-policy and render-model helpers as `@forge-cms/core` (a
 byte-identical copy, so the client stays type-only against core) and the optional `<forge-rich-text>` renderer (`ForgeRichTextComponent` with inputs `content`, `resolveImage`,
-`hrefPolicy`, `nodeRenderer`, `unavailableLabel`; its internal `ForgeRichText*` parts; the `ForgeRichTextImage`, `ForgeRichTextImageResolver` and `ForgeRichTextNodeRenderer` types).
+`hrefPolicy`, `nodeRenderer`, `unavailableLabel`; its internal `ForgeRichText*` parts; the `ForgeRichTextImage`, `ForgeRichTextImageResolver` and `ForgeRichTextNodeRenderer` types). Structured content (1.12, spec 121): the `UnknownBlock` and `ForgeLocalizedRichText` types, and a `locale` option on the global and preview methods of `CmsApiService`.
 It never uses `innerHTML`, renders a refused link as inert text and an unknown node through `nodeRenderer` or as escaped text; `FieldMeta.media` mirrors the field option.
 
 **Important options.** `provideForgeCms(config?)` — all keys optional:
@@ -291,7 +295,7 @@ The same `angularLinker()` re-exported so admin consumers need one import. Stabl
 The adapter contract suites an adapter must pass: `runDatabaseAdapterContractTests` (and the query, constraint, conditional-write and atomic-write suites), `runAuthAdapterContractTests`,
 `runStorageAdapterContractTests`, `runAnalyticsWriterContractTests`, and the behavioural suites `runSchemaDriftContractTests`, `runMigrationContractTests`, `runVersionHistoryContractTests`,
 `runRelationLifecycleContractTests`, `runLocaleMergeContractTests`, `runWriteAccessContractTests`, `runGlobalLifecycleContractTests`, `runFirstAdminBootstrapContractTests`,
-`runLastAdminConcurrencyContractTests`, `runAuthManagedDeleteContractTests`. The suites use Vitest globals. Fixtures (1.11, spec 119): `RICHTEXT_FIXTURES` (`RichTextFixture`) — legacy,
+`runLastAdminConcurrencyContractTests`, `runAuthManagedDeleteContractTests`, `runStructuredContentContractTests` (1.12, with `structuredContentSchema`). The suites use Vitest globals. Fixtures (1.11, spec 119): `RICHTEXT_FIXTURES` (`RichTextFixture`) — legacy,
 modern, unknown-node, unsafe-link and malformed rich-text documents with their expected classification, for adapter and renderer round-trip tests. Stable.
 
 ## `@forge-cms/agent`

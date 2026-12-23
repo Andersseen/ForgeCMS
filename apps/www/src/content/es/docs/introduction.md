@@ -45,7 +45,7 @@ contenido.
 
 ## Qué funciona hoy
 
-- **DSL de esquemas y validación**: 15 tipos de campo, incluidos `group`, `array` y `blocks` (la
+- **DSL de esquemas y validación**: 16 tipos de campo, incluidos `group`, `array` y `blocks` (la
   primitiva para construir páginas), validados en tiempo de ejecución en cada escritura.
 - **Una Local API tipada**: `find`, `findOne`, `findByID`, `create`, `update`, `delete` y `count`
   sobre el objeto runtime, que ejecutan el pipeline completo (control de acceso, hooks, borradores,

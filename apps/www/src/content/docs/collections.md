@@ -277,10 +277,12 @@ const site = defineGlobal({
 
 ## Localization
 
-- **Declaring it.** Declare `locales` on a collection or global, and mark `text`/`textarea` fields
-  `localized: true`. Each such field stores one value per locale.
+- **Declaring it.** Declare `locales` on a collection or global, and mark fields `localized: true`: a top-level `text`,
+  `textarea` or (since 1.12) `richtext`, or a `text`/`textarea` inside a `group`. Each stores one value per locale.
 - **Writing.** Write with `locale` (Local API) or `?locale=` (HTTP). Only that locale changes; the
-  others are kept.
+  others are kept. `null` removes that locale's value.
+- **Groups.** With `locale`, a group that holds localized fields is **merged**: send only what changed, and other languages
+  and fields are kept. Without `locale` the group you send replaces the stored one, as for every group.
 - **Concurrent edits.** On a global, two simultaneous per-locale edits (each written with `locale`)
   cannot silently drop one: the later gets `409`. A write without `locale` that sends the whole map
   replaces it, last writer wins.
@@ -290,9 +292,12 @@ const site = defineGlobal({
   localized field is not supported.
 - **Refused at startup:**
   - a localized field without `locales`;
-  - a localized field of any other kind;
-  - a localized field nested in a `group`/`array`/`blocks`;
+  - a localized field of any other kind, or localized rich text inside a group;
+  - a localized field inside an `array` or `blocks`: rows have no stored identity, so after a reorder a translation could
+    not be matched to its row;
   - a localized `relation`/`upload`.
+- **Turning it on later.** A value saved before the field was localized is kept: the admin shows it as the first language.
+  Save it once as a map, without `locale`, before translating it through the API.
 
 ## Registering collections
 

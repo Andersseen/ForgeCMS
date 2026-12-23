@@ -77,7 +77,12 @@ The inventory below is ordered by dependency and product value, not by release n
 - **Dependencies:** V2-01 release baseline; coordinate with V2-05 serialization.
 - **Acceptance:** Realistic structured and multilingual content can be modeled and consumed without recurring casts or unsafe workarounds.
 - **Evidence:** Strict compile-time consumer fixtures, runtime validation tests, and cross-adapter contract/parity runs.
-- **Status:** **Next.** The current limitations are documented in `docs/MATRICES.md`; no V2 changes are underway.
+- **Status:** **Next.** A first part is implemented for 1.12 (spec 121) and becomes **Available** once that release is published: typed block unions, localized rich text, localized text inside groups, and exact decimals. **Still pending, so the milestone is not complete:**
+  - relations inside `group`/`array`/`blocks`: needs an indexed reference table written in the same atomic batch as the document, so target checks, `onDelete` and restores stay enforceable;
+  - localization inside `array`/`blocks`: needs a persisted row id that survives reorder, removal, restore and older clients;
+  - date-only and timezone modeling;
+  - portable querying inside structured values, identical on InMemory, libSQL and D1;
+  - numeric ordering and range filters for decimals: needs a stored sortable form.
 
 ## V2-07 — Editorial Workflows, Versions & Identity
 

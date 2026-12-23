@@ -29,12 +29,14 @@ export const posts = defineCollection({
 
 ## Stable entry points
 
-- `defineCollection`, `defineGlobal`, `defineBlock`, `defineField.<kind>` — the 15 field kinds: `text`, `textarea`,
-  `number`, `boolean`, `date`, `email`, `select`, `slug`, `json`, `richtext`, `relation`, `upload`, `group`, `array`,
+- `defineCollection`, `defineGlobal`, `defineBlock`, `defineField.<kind>` — the 16 field kinds: `text`, `textarea`,
+  `number`, `decimal`, `boolean`, `date`, `email`, `select`, `slug`, `json`, `richtext`, `relation`, `upload`, `group`, `array`,
   `blocks`.
 - Access rules (`AccessFn`, `FieldAccess`), the nine collection hooks and the field hooks.
 - `validateCollection` / `validateField` and the `ValidationError` shape (`required`, `type_<kind>`).
 - Type inference: `CollectionData`, `CollectionInput`, `CollectionDocument`, `InferFields`.
+- Structured content (1.12): `BlockRow`, `BlockInput`, `UnknownBlock` and `isBlock` for `blocks`; `canonicalDecimal` and
+  `compareDecimals` for exact amounts.
 - `slugify`, the identifier guards and the `ForgeLogger` hooks.
 - Rich text (1.11): the `forge-richtext-1` profile (`parseRichTextProfile`, `inspectRichText`, `canonicalRichTextBlock`,
   `isRichTextContent`), the link policy `checkRichTextHref` and a framework-independent render model
