@@ -106,13 +106,15 @@ Your server route ──►  runtime.find(...)  (Local API, no HTTP)  ──┘
 
 ## Куди рухатися далі
 
+**Почніть тут: [Angular/Analog quickstart](/docs/angular-quickstart)** (англійською) — від порожньої теки до робочої адмін-панелі.
+Решта — на потім.
+
 - [What's new since 1.0](/docs/whats-new) (англійською) — функції, додані в кожному випуску.
 - [Дорожня карта ForgeCMS](/docs/roadmap) (англійською) — що вже доступно і що буде далі.
-- [Server quickstart](/docs/server-quickstart) і [Angular/Analog quickstart](/docs/angular-quickstart)
-  (англійською) — два перевірені шляхи для початку.
+- [Server quickstart](/docs/server-quickstart) (англійською) — ForgeCMS без Angular і без адмін-панелі.
 - [Посібник для невеликого проєкту](/uk/docs/small-project-guide) — користувачі, автентифікація через
   cookie, публікації та робоча адмін-панель.
-- [Швидкий старт](/uk/docs/quickstart) — мінімальний шлях через Local API з адаптерами in-memory.
+- [Лише Local API](/uk/docs/quickstart) — мінімальний шлях через Local API з адаптерами in-memory.
 - [Troubleshooting](/docs/troubleshooting) і
   [навмисні обмеження](https://github.com/Andersseen/ForgeCMS/blob/main/docs/LIMITATIONS.md)
   (англійською).

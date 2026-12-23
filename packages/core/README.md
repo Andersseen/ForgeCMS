@@ -51,4 +51,4 @@ the [reference](../../docs/REFERENCE.md#forge-cmscore) and the [field matrix](..
 ESM only, Node >= 22, TypeScript strict (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess` are supported).
 Versioned together with the other ten public packages — see [support](../../docs/SUPPORT.md).
 
-Docs: <https://forge-cms.pages.dev/docs/collections> · <https://forge-cms.pages.dev/docs/fields>
+Docs: <https://forgecms.dev/docs/collections> · <https://forgecms.dev/docs/fields>

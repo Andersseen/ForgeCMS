@@ -1,14 +1,13 @@
 ---
-title: Швидкий старт
+title: 'Швидкий старт: лише Local API'
 description: Встановіть ForgeCMS, визначте колекцію та виконайте CRUD-операції через Local API.
 group: Getting started
 order: 2
 ---
 
-Це найменша можлива ForgeCMS: Local API з адаптерами in-memory, без жодного надійного сховища. Для
-реального проєкту скористайтеся перевіреним [Server quickstart](/docs/server-quickstart) (libSQL,
-перший адміністратор, контроль доступу) або [Angular/Analog quickstart](/docs/angular-quickstart)
-(з адмін-панеллю), обидва англійською. Почніть із власного репозиторію:
+Вперше з ForgeCMS? [Почніть з Angular/Analog quickstart](/docs/angular-quickstart) (англійською): він
+завершується робочою адмін-панеллю. Ця сторінка — лише найменший приклад Local API з адаптерами in-memory
+і без адмін-панелі. У власному репозиторії:
 
 ```sh
 pnpm add @forge-cms/core @forge-cms/runtime @forge-cms/db @forge-cms/auth @forge-cms/storage

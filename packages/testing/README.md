@@ -27,4 +27,4 @@ runDatabaseAdapterContractTests(() => new MyDatabaseAdapter());
   with their expected classification, for adapter and renderer round-trip tests.
 
 The suites use Vitest's globals. Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmstesting) · adapters guide:
-<https://forge-cms.pages.dev/docs/adapters#writing-your-own>
+<https://forgecms.dev/docs/adapters#writing-your-own>

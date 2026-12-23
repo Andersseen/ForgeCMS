@@ -186,6 +186,13 @@ export class ForgeCmsRuntime<
     this.adapters.auth.init(env);
     // An omitted storage adapter is never initialised (spec 113).
     if (this.config.adapters.storage !== undefined) this.adapters.storage.init(env);
+    const inert = this.config.collections.filter((c) => versionOps.autosaveEnabled(c));
+    if (inert.length > 0) {
+      console.warn(
+        `[forge-cms] versions.autosave has no effect yet (${inert.map((c) => `'${c.slug}'`).join(', ')}): ` +
+          `nothing is saved until the editor saves. Every save still creates a version.`
+      );
+    }
     return this;
   }
 

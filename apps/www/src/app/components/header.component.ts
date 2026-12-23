@@ -91,7 +91,7 @@ import { LmnXMarkIcon } from 'lumen-icons/x-mark';
             GitHub
             <lmn-arrow-top-right-on-square [size]="16" [ariaLabel]="t('common.opensInNewTab')" />
           </a>
-          <a voltButton size="sm" [routerLink]="site.docsPath('small-project-guide')">{{
+          <a voltButton size="sm" [routerLink]="site.docsPath('angular-quickstart')">{{
             t('navigation.getStarted')
           }}</a>
         </div>

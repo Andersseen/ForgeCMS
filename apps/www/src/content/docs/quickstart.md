@@ -1,13 +1,12 @@
 ---
-title: Quickstart
+title: 'Quickstart: Local API only'
 description: Install ForgeCMS, define a collection, and run CRUD through the Local API.
 group: Getting started
 order: 2
 ---
 
-This is the smallest possible ForgeCMS: the Local API with in-memory adapters, nothing durable. For a real project
-follow the verified [Server quickstart](/docs/server-quickstart) (libSQL, first admin, access control) or the
-[Angular/Analog quickstart](/docs/angular-quickstart) (admin included). Start from your own repository:
+New to ForgeCMS? [Start with the Angular/Analog quickstart](/docs/angular-quickstart): it ends in a working admin. This page is only
+the smallest possible taste of the Local API, with in-memory adapters and no admin. In your own repository:
 
 ```sh
 pnpm add @forge-cms/core @forge-cms/runtime @forge-cms/db @forge-cms/auth @forge-cms/storage

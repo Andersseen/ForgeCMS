@@ -36,6 +36,27 @@ export const A3 = {
   rxjs: '7.8.2'
 };
 
+/** What `@analogjs/platform` 3 needs under strict peers, for any packed Analog 3 consumer. */
+export const ANALOG_PEERS = {
+  // Its content pipeline's non-optional peers.
+  marked: '^18.0.0',
+  'marked-gfm-heading-id': '^4.1.3',
+  'marked-mangle': '^1.1.12',
+  // The WebAssembly fallback of @angular/build's bundler (see verify-angular-compat).
+  '@emnapi/core': '^1.7.1',
+  '@emnapi/runtime': '^1.7.1'
+};
+export const ANALOG_PNPM = {
+  peerDependencyRules: {
+    allowedVersions: {
+      '@napi-rs/wasm-runtime>@emnapi/core': '>=2.0.0-alpha.0 <2.0.0-beta.0',
+      '@napi-rs/wasm-runtime>@emnapi/runtime': '>=2.0.0-alpha.0 <2.0.0-beta.0'
+    }
+  },
+  // workerd and esbuild download/verify their native binaries in an install script.
+  onlyBuiltDependencies: ['esbuild', 'workerd', 'lmdb', '@parcel/watcher', 'msgpackr-extract']
+};
+
 const PACKAGES = [
   '@forge-cms/core',
   '@forge-cms/db',
@@ -87,24 +108,11 @@ function manifest(tarballs) {
       typescript: A3.typescript,
       vite: A3.vite,
       wrangler: A3.wrangler,
-      // Non-optional peers of `@analogjs/platform` 3 itself (its content pipeline), not of Forge.
-      marked: '^18.0.0',
-      'marked-gfm-heading-id': '^4.1.3',
-      'marked-mangle': '^1.1.12',
-      // The WebAssembly fallback of @angular/build's bundler (see verify-angular-compat).
-      '@emnapi/core': '^1.7.1',
-      '@emnapi/runtime': '^1.7.1'
+      ...ANALOG_PEERS
     },
     pnpm: {
       overrides: tarballs,
-      peerDependencyRules: {
-        allowedVersions: {
-          '@napi-rs/wasm-runtime>@emnapi/core': '>=2.0.0-alpha.0 <2.0.0-beta.0',
-          '@napi-rs/wasm-runtime>@emnapi/runtime': '>=2.0.0-alpha.0 <2.0.0-beta.0'
-        }
-      },
-      // workerd and esbuild download/verify their native binaries in an install script.
-      onlyBuiltDependencies: ['esbuild', 'workerd', 'lmdb', '@parcel/watcher', 'msgpackr-extract']
+      ...ANALOG_PNPM
     }
   };
 }
