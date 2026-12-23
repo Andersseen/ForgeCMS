@@ -3,6 +3,7 @@ import { VoltCard } from '@voltui/components';
 
 @Component({
   selector: 'forge-empty-state',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [VoltCard],
   changeDetection: ChangeDetectionStrategy.OnPush,

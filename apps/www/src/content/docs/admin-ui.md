@@ -10,6 +10,40 @@ compose into your own router. The URLs, the guards and the API locations stay yo
 
 Peer dependencies: `@angular/cdk`, `@voltui/components`, `lumen-icons`, `rxjs` (plus Angular itself).
 
+## Styles
+
+Without its stylesheet the admin works but looks like plain HTML. Import the compiled one from your global CSS:
+
+```css
+@import '@forge-cms/admin/styles.css';
+```
+
+With the Angular CLI you can list it in `angular.json` instead: `"styles": ["@forge-cms/admin/styles.css", "src/styles.css"]`.
+
+- **No Tailwind needed.** The file already contains everything the admin and its Volt UI components use, about 15 KB gzipped.
+- **Your pages are not affected.** Every rule only matches inside an element with the class `forge-admin`, which the admin's components put on themselves. That includes the reset and the theme variables. Pages you mount inside the admin shell do
+  get the admin's look; to use it elsewhere, add `class="forge-admin"` to a container. The one rule outside the admin removes the default `<body>` margin while the shell or a sign-in page fills the window.
+- **Palette and style.** `provideVoltTheme({ color: 'sage', style: 'soft' })` in `app.config.ts` picks a Volt theme (colors `volt`, `ember`, `sage`, `dusk`, `glacier`; styles `sharp`, `soft`, `brutal`, `ghost`, `retro`).
+- **Your own colors and font.** Set the variables on the admin after importing the file:
+
+```css
+.forge-admin {
+  --primary: oklch(0.55 0.2 30);
+  --font-sans: 'Inter', sans-serif;
+}
+.dark .forge-admin {
+  --primary: oklch(0.75 0.15 30);
+}
+```
+
+If your app already uses Tailwind 4 with Volt UI you can compile the admin's classes with your own build and skip this file. Both the reset and the theme are then global:
+
+```css
+@import 'tailwindcss';
+@import '@voltui/components/themes.css';
+@source '../node_modules/@forge-cms/admin/dist';
+```
+
 ## Mounting the admin
 
 The whole reusable admin — sign-in, shell, collections, the document editor and the users workspace —

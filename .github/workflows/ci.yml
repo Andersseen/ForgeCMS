@@ -222,6 +222,15 @@ jobs:
       - name: Verify the documented quickstarts
         run: pnpm docs:verify:consumers
 
+      # The admin of that clean project, as a new user sees it (spec 122).
+      - name: Upload the quickstart screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickstart-screenshots
+          path: .quality/quickstart/*.png
+          if-no-files-found: ignore
+
       # The hashes, versions and per-stage outcomes are the reusable evidence for R02–R04 and L01. The tarballs stay
       # out of the artifact: it records WHICH bytes were certified, not a copy to install.
       - name: Upload the certification result

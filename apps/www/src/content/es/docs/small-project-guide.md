@@ -152,6 +152,12 @@ Consulta [REST API](/docs/rest-api) (en inglés) para ver el contrato completo q
 
 ## 5. Montar el panel de administración
 
+Importa la hoja de estilos ya compilada del panel desde tu CSS global (no necesitas Tailwind; solo afecta al panel, consulta [Admin UI](/docs/admin-ui#styles)):
+
+```css
+@import '@forge-cms/admin/styles.css';
+```
+
 ```ts
 // app/admin.routes.ts
 import type { Routes } from '@angular/router';

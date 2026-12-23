@@ -63,7 +63,28 @@ export default function bootstrap() {
 }
 ```
 
-## 3. Collections and the runtime (server)
+## 3. Load the admin's styles
+
+The admin ships its own compiled stylesheet, so you do not need Tailwind. Import it from your global stylesheet:
+
+<!-- snippet: docs/examples/analog-quickstart/src/styles.css -->
+
+```css
+/* The admin's compiled stylesheet: no Tailwind needed, and it only matches elements of the admin. */
+@import '@forge-cms/admin/styles.css';
+
+/* Your site's own styles go here. */
+```
+
+and link that file from the `<head>` of `index.html`, if your template does not already do it:
+
+```html
+<link rel="stylesheet" href="/src/styles.css" />
+```
+
+Your own pages keep their styles: every rule is limited to the admin. Colors and theme options are in [Admin UI](/docs/admin-ui#styles).
+
+## 4. Collections and the runtime (server)
 
 Put server code under `src/server`. The collections define users, an upload-enabled `media` collection and `posts` with drafts:
 
@@ -180,7 +201,7 @@ async function buildServer(): Promise<Server> {
 The runtime is built lazily on the first request (Cloudflare Workers forbid async I/O at module scope, and this shape works everywhere). Set `AUTH_SECRET` (at least 32 bytes) in `.env` for development and
 in the environment of the built server.
 
-## 4. Mount the API routes
+## 5. Mount the API routes
 
 Every route is a thin wrapper over a runtime handler; no logic lives in the route. A small helper builds the framework-agnostic `ApiContext` from an h3 event:
 
@@ -281,7 +302,7 @@ export default defineEventHandler(async (event) => {
 });
 ```
 
-## 5. The Angular side: providers, routes, admin
+## 6. The Angular side: providers, routes, admin
 
 The admin reads its route data through component inputs, so the router needs `withComponentInputBinding()`. `provideForgeCms()` is the one place that names the APIs — the values below are the defaults.
 
@@ -372,7 +393,7 @@ workspace and sign-up, see [Admin UI](/docs/admin-ui#mounting-somewhere-other-th
 }
 ```
 
-## 6. Run it and log in
+## 7. Run it and log in
 
 ```sh
 echo "AUTH_SECRET=$(openssl rand -base64 32)" > .env

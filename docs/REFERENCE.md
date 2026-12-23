@@ -286,6 +286,9 @@ references, never URLs. Content outside the profile is kept as protected blocks 
 
 The same `angularLinker()` re-exported so admin consumers need one import. Stable.
 
+**Stylesheet.** `@forge-cms/admin/styles.css` is the compiled look of the admin and its Volt components (no Tailwind in the host). Every rule is limited to `.forge-admin`, the class each admin
+component puts on its own element; override its theme variables there. See [Admin UI](../apps/www/src/content/docs/admin-ui.md#styles).
+
 ## `@forge-cms/testing`
 
 **Responsibility.** Test helpers (`createTestCollection`, `createTestRequest`). Development dependency only. Stable.

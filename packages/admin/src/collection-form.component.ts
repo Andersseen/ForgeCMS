@@ -34,6 +34,7 @@ const FOCUSABLE =
  */
 @Component({
   selector: 'forge-collection-form',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [VoltButton, VoltCard, ForgeFieldControlComponent, ForgeModalFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,

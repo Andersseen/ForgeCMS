@@ -32,6 +32,7 @@ import { safeAdminRedirect } from './safe-redirect.js';
  */
 @Component({
   selector: 'forge-sign-in',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     RouterLink,

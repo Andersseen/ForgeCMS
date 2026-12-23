@@ -30,6 +30,7 @@ let nextPickerId = 0;
  */
 @Component({
   selector: 'forge-upload-picker',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [VoltButton],
   changeDetection: ChangeDetectionStrategy.OnPush,

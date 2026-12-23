@@ -29,6 +29,7 @@ import { normalizeAdminBasePath } from './mount-path.js';
  */
 @Component({
   selector: 'forge-sign-up',
+  host: { class: 'forge-admin' },
   standalone: true,
   imports: [
     VoltButton,

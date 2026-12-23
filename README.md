@@ -59,6 +59,8 @@ pnpm add @forge-cms/admin        # reusable Angular admin (Angular 21.2+ / 22)
 pnpm add -D @forge-cms/testing   # adapter contract suites, if you write an adapter
 ```
 
+The admin comes with a compiled stylesheet: add `@import '@forge-cms/admin/styles.css';` to your global CSS. You do not need Tailwind.
+
 ## A schema, a runtime, the Local API
 
 ```ts
