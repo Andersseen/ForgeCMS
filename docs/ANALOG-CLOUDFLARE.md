@@ -148,12 +148,15 @@ async function build(env: ServerEnv): Promise<ForgeCmsRuntime<ServerEnv>> {
 <!-- snippet: docs/examples/analog-cloudflare/src/server/routes/api/[...forge].ts -->
 
 ```ts
+import { UPLOAD_PRESETS } from '@forge-cms/runtime';
 import { createForgeHandler } from '@forge-cms/runtime/h3';
 import { getRuntime, type ServerEnv } from '../../runtime';
 
 // The whole HTTP API — content, auth, users, first-administrator setup — from one route.
 export default createForgeHandler<ServerEnv>({
   getRuntime: (env) => getRuntime(env),
+  // Without this an upload has no size or type limit.
+  upload: UPLOAD_PRESETS.conservative,
   routes: {
     users: true,
     // The installation secret is a Worker binding, read per request.
@@ -162,7 +165,7 @@ export default createForgeHandler<ServerEnv>({
 });
 ```
 
-This serves `/api/v1/:collection…`, `/api/v1/collections`, `/api/auth/login|logout|me`, and — because you enabled them — `/api/auth/users…` and `/api/auth/bootstrap`. **Every privileged group is off
+This serves `/api/v1/:collection…`, uploaded files at `/api/media/…`, `/api/v1/collections`, `/api/auth/login|logout|me`, and — because you enabled them — `/api/auth/users…` and `/api/auth/bootstrap`. **Every privileged group is off
 unless you list it** (`users`, `bootstrap`, `signup`, `loginCode`, `versions`); a disabled route answers `404`. Session cookies are `Secure` by default; pass `cookieSecure: false` only for plain
 `http://` development.
 

@@ -108,6 +108,9 @@ curl -G "…/api/v1/posts" --data-urlencode 'sort=[{"field":"featured","order":"
 curl "…/api/v1/posts?limit=10&offset=20"
 ```
 
+A list without `limit` returns the first **50** documents, and `limit` accepts at most 500; the version history works the same way. `limit=0` returns no documents, only the total in `meta.totalDocs`. The [Local API](/docs/local-api) has no default:
+server code that omits `limit` reads everything.
+
 Read `meta.totalPages` / `meta.hasNextPage` rather than counting pages yourself.
 
 ### Relation population
@@ -204,7 +207,7 @@ export default defineEventHandler(async (event) => {
 ```
 
 Handlers: `handleList`, `handleRead`, `handleCreate`, `handleUpdate`, `handleDelete`, plus
-`handleFile` for stored bytes. Each takes `{ runtime, requireAuth?, allowedRoles? }`:
+`handleFile` for stored bytes. To mount all of them from one route, use `createForgeHandler` from `@forge-cms/runtime/h3`. Each takes `{ runtime, requireAuth?, allowedRoles? }`:
 
 ```ts
 return handleCreate(context, { runtime, allowedRoles: ['admin', 'editor'] });

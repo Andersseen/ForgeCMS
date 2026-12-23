@@ -546,6 +546,12 @@ export function runDatabaseAdapterQueryContractTests(
       expect(await titles({ offset: 99 })).toEqual([]);
     });
 
+    it('reads `limit: 0` as "no records", not as "no limit"', async () => {
+      expect(await adapter.findMany({ collection: 'articles', limit: 0 })).toEqual([]);
+      expect(await adapter.findMany({ collection: 'articles', limit: 0, offset: 1 })).toEqual([]);
+      expect(await adapter.count('articles')).toBe(4);
+    });
+
     it('still supports flat implicit-AND across fields (backward compatibility)', async () => {
       const results = await adapter.findMany({
         collection: 'articles',
