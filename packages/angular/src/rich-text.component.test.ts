@@ -65,6 +65,24 @@ describe('<forge-rich-text>', () => {
     expect(el.querySelector('ul > li > ol > li')?.textContent?.trim()).toBe('1.1');
   });
 
+  it('adds no whitespace around runs, marks, links or line breaks', async () => {
+    const el = await render([
+      p(
+        t('Use '),
+        t('signal()', { code: true }),
+        t(', then '),
+        t('re', { bold: true }),
+        t('run ('),
+        { type: 'link', href: '/docs', children: [t('docs')] },
+        t(').\nNext')
+      )
+    ]);
+    expect(el.querySelector('p')?.textContent).toBe('Use signal(), then rerun (docs).Next');
+    expect(el.querySelector('code')?.textContent).toBe('signal()');
+    expect(el.querySelector('a')?.textContent).toBe('docs');
+    expect(el.querySelectorAll('p br')).toHaveLength(1);
+  });
+
   it('keeps markup as text and never creates elements from it', async () => {
     const el = await render([
       p(t('<script>alert(1)</script>')),

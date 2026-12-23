@@ -87,7 +87,8 @@ export class ForgeRichTextOutletDirective {
           @if (!$first) {
             <br />
           }
-          {{ line }}
+          <!-- Kept inside its own container: on a line of its own the text would gain a space on each side. -->
+          <ng-container>{{ line }}</ng-container>
         }
       }
     }
