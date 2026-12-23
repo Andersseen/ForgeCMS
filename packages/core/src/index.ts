@@ -600,7 +600,7 @@ export interface CollectionDefinition<
   drafts?: boolean;
   /**
    * Enables version history for this collection. Every update creates a snapshot that can be
-   * listed, compared, and restored. Autosave creates frequent drafts without publishing.
+   * listed, compared, and restored. `autosave` has no effect yet: the runtime warns about it at startup.
    */
   versions?: boolean | { autosave?: boolean };
   /**

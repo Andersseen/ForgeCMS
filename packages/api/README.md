@@ -26,4 +26,4 @@ export function listPosts(request: Request, runtime: ForgeCmsRuntime) {
 `ApiContext`, `CrudHandlerConfig`, `CrudHandlers`, `defineCrudHandlers`. Every handler returns a standard `Response`
 with the stable envelope: list → `{ data, meta }`, item → `{ data }`, error → `{ error, details? }`, delete → `204`.
 
-Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmsapi) · REST contract: <https://forge-cms.pages.dev/docs/rest-api>
+Reference: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmsapi) · REST contract: <https://forgecms.dev/docs/rest-api>

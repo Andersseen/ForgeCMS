@@ -11,4 +11,4 @@ V2 aims to make ForgeCMS production-ready for more teams and editorial work: eas
 - [Cross-cutting quality requirements](QUALITY.md)
 - [Canonical milestone inventory](milestones.json)
 
-The public summary is [forge-cms.pages.dev/docs/roadmap](https://forge-cms.pages.dev/docs/roadmap). Progress and discussion belong in [GitHub issues](https://github.com/Andersseen/ForgeCMS/issues) and pull requests. Each feature proposal will receive its own small spec before implementation.
+The public summary is [forgecms.dev/docs/roadmap](https://forgecms.dev/docs/roadmap). Progress and discussion belong in [GitHub issues](https://github.com/Andersseen/ForgeCMS/issues) and pull requests. Each feature proposal will receive its own small spec before implementation.

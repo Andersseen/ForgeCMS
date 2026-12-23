@@ -9,7 +9,7 @@ This is the long form, for after the [Angular/Analog quickstart](/docs/angular-q
 
 You have a small Angular/Analog project. You want users, a login, a protected admin, and a couple
 of content types. This page is that path, start to finish — nothing here is aspirational: every
-snippet is the same code proven by `apps/tiny-project` in this repository (spec 055), a
+snippet is the same code proven by `apps/tiny-project` in this repository, a
 deliberately tiny external-style consumer built only on the public `@forge-cms/*` exports below.
 
 ## 1. Install

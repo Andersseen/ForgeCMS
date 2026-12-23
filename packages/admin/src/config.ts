@@ -72,7 +72,7 @@ export interface ForgeAdminConfig {
    */
   collections?: ReadonlyArray<{ readonly slug: string }>;
   /**
-   * Sidebar navigation. Omit to keep {@link DEFAULT_ADMIN_NAV}.
+   * Sidebar navigation. Omit to list what is mounted: see {@link DEFAULT_ADMIN_NAV}.
    *
    * Before spec 042 the nav was hardcoded, so every consuming app had to implement all six of its
    * destinations or ship dead links — even when the app had no media library or API page, and even
@@ -101,7 +101,8 @@ export interface ForgeAdminConfig {
  * The built-in navigation for an admin mounted at `basePath`: only destinations the package itself
  * ships routes for (`forgeAdminContentRoutes()` and `ForgeUsersWorkspaceComponent`). Dashboards,
  * media, API and settings pages are the host's own — add them through `nav` (spec 087). The
- * dashboard and analytics links appear only when `mounted` says their route is (spec 115).
+ * optional links appear only when `mounted` says their route is (spec 115); Collections and Users disappear when it
+ * says theirs is not (spec 125).
  */
 export function adminNavFor(
   basePath: string,
@@ -116,8 +117,13 @@ export function adminNavFor(
     apiKeys?: string;
     settings?: string;
   },
-  /** Optional destinations whose routes are mounted (spec 115/116); omitted means none, as before. */
+  /**
+   * Which routes are mounted. An omitted optional destination is not shown (spec 115/116); Collections and Users are
+   * hidden only by an explicit `false` (spec 125).
+   */
   mounted?: {
+    collections?: boolean;
+    users?: boolean;
     dashboard?: boolean;
     analytics?: boolean;
     media?: boolean;
@@ -125,13 +131,14 @@ export function adminNavFor(
     settings?: boolean;
   }
 ): ForgeAdminNavGroup[] {
-  const contentItems: ForgeAdminNavItem[] = [
-    {
+  const contentItems: ForgeAdminNavItem[] = [];
+  if (mounted?.collections !== false) {
+    contentItems.push({
       label: labels?.collections ?? 'Collections',
       routerLink: `${basePath}/collections`,
       icon: 'collections'
-    }
-  ];
+    });
+  }
   if (mounted?.analytics === true) {
     contentItems.push({
       label: labels?.analytics ?? 'Analytics',
@@ -141,9 +148,12 @@ export function adminNavFor(
       adminOnly: true
     });
   }
-  const groups: ForgeAdminNavGroup[] = [
-    { label: labels?.content ?? 'Content', items: contentItems },
-    {
+  const groups: ForgeAdminNavGroup[] = [];
+  if (contentItems.length > 0) {
+    groups.push({ label: labels?.content ?? 'Content', items: contentItems });
+  }
+  if (mounted?.users !== false) {
+    groups.push({
       label: labels?.usersAccess ?? 'Users & Access',
       items: [
         {
@@ -153,8 +163,8 @@ export function adminNavFor(
           adminOnly: true
         }
       ]
-    }
-  ];
+    });
+  }
   if (mounted?.dashboard === true) {
     groups.unshift({
       items: [

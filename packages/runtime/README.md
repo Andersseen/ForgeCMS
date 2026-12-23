@@ -36,14 +36,14 @@ const { docs } = await runtime.find({ collection: 'posts', where: { title: 'Hell
   fields no role can read or write (for example the users collection's `passwordHash` and `_sessionVersion`; since `0.13.3`).
 
 Full options, defaults and error codes: [docs/REFERENCE.md](../../docs/REFERENCE.md#forge-cmsruntime). Walkthroughs:
-<https://forge-cms.pages.dev/docs/server-quickstart> · <https://forge-cms.pages.dev/docs/local-api> · <https://forge-cms.pages.dev/docs/rest-api>
+<https://forgecms.dev/docs/server-quickstart> · <https://forgecms.dev/docs/local-api> · <https://forgecms.dev/docs/rest-api>
 
 ## Compatibility
 
 ESM only, Node >= 22 (or a Workers-compatible runtime for the Cloudflare profile). Versioned with the other public
 packages — see [support](../../docs/SUPPORT.md).
 
-## One route for the HTTP API, secure first admin, users (spec 113)
+## One route for the HTTP API, secure first admin, users
 
 ```ts
 // src/server/routes/api/[...forge].ts  (Analog / Nitro / any H3 1.15 host)

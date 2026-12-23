@@ -10,7 +10,7 @@ Database adapter contract for ForgeCMS, plus `InMemoryDatabaseAdapter` and `LibS
 ## libSQL loads lazily
 
 `LibSqlDatabaseAdapter` loads `@libsql/client` on its first database operation, not when `@forge-cms/db` is
-imported (spec 081), so an app that only uses `InMemoryDatabaseAdapter` (or D1 through `@forge-cms/cloudflare`)
+imported, so an app that only uses `InMemoryDatabaseAdapter` (or D1 through `@forge-cms/cloudflare`)
 never touches libSQL's native package. `init()` therefore does not open the database; a bad URL rejects the first
 call. If you serve an app that really opens a `file:` database from Nitro's `node-server` preset, keep the
 dependencies in `node_modules` instead of tracing them into the output (`nitro: { externals: { trace: false } }`):
@@ -18,7 +18,7 @@ Nitro's tracer cannot follow libSQL's per-platform native package. See the SSR g
 
 ## Schema upgrades
 
-`syncSchema(collections)` plans before it changes anything (spec 070). Fresh tables and safe additive
+`syncSchema(collections)` plans before it changes anything. Fresh tables and safe additive
 changes (a new optional field, a new index) run as one transaction. Anything that would drop, rename,
 retype, reinterpret or backfill data throws `SchemaDriftError` with nothing executed. Its `plan`
 lists every change, classified `safe-additive`, `manual-migration`, `unsupported` or `informational`.
@@ -37,7 +37,7 @@ classification and manual-migration guidance:
 
 ## Reviewed migrations
 
-The changes `syncSchema` refuses are applied by reviewed migrations (spec 072). A migration is data:
+The changes `syncSchema` refuses are applied by reviewed migrations. A migration is data:
 single SQL statements with bound args, and no callback.
 
 ```ts

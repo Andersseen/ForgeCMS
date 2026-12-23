@@ -151,17 +151,18 @@ const adminConfig: ForgeAdminConfig = {
 };
 ```
 
-| Key                | Default             | Effect                                                                         |
-| ------------------ | ------------------- | ------------------------------------------------------------------------------ |
-| `title`            | `ForgeCMS`          | Sidebar heading.                                                               |
-| `basePath`         | `/admin`            | Mount root (above).                                                            |
-| `nav`              | `DEFAULT_ADMIN_NAV` | Sidebar groups. Your links are used as written — spell the mount into them.    |
-| `collections`      | all                 | Slugs (`{ slug }`) shown on the collections index, in that order.              |
-| `signInPath`       | `{basePath}/login`  | "Log in" link and post-logout destination (e.g. a branded top-level `/login`). |
-| `logo`, `features` | —                   | **Deprecated, no effect.** Kept for compatibility; removed after 1.0.          |
+| Key                | Default            | Effect                                                                         |
+| ------------------ | ------------------ | ------------------------------------------------------------------------------ |
+| `title`            | `ForgeCMS`         | Sidebar heading.                                                               |
+| `basePath`         | `/admin`           | Mount root (above).                                                            |
+| `nav`              | what is mounted    | Sidebar groups. Your links are used as written — spell the mount into them.    |
+| `collections`      | all                | Slugs (`{ slug }`) shown on the collections index, in that order.              |
+| `signInPath`       | `{basePath}/login` | "Log in" link and post-logout destination (e.g. a branded top-level `/login`). |
+| `logo`, `features` | —                  | **Deprecated, no effect.** Kept for compatibility; removed after 1.0.          |
 
-The default nav lists only what the package itself mounts: **Collections** and an admin-only **Users**.
-[Optional pages](#optional-admin-pages) add their own link when you mount them. For a page of your own, add it to `nav`
+The default nav lists only routes you mounted under the layout: **Collections** (`forgeAdminContentRoutes()`), an admin-only
+**Users** (a `users` route) and the [optional pages](#optional-admin-pages). If those routes sit behind `loadChildren`, the layout cannot see
+them: it keeps Collections and Users and leaves the optional pages out, so pass your own `nav`. For a page of your own, add it to `nav`
 (the `dashboard`, `media`, `api`, `settings` and `analytics` icons are drawn by the package). `adminOnly: true` hides an item from
 non-admins.
 

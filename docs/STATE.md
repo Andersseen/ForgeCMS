@@ -1,5 +1,13 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-23 (specs 122 to 125 — a new user reaches a usable admin, 1.12 candidate; four pull requests, nothing merged or published).**
+> **122** (`claude/forge-1-12-admin-styles`): `@forge-cms/admin/styles.css`, compiled and limited to elements of the admin; no Tailwind needed. **123** (`claude/forge-1-12-api-defaults`): HTTP lists without `limit` answer 50 documents (behaviour change), `limit=0` is the same on every
+> adapter, the router takes `upload` and serves files, `_storageKey` never leaves the server. **124** (`claude/forge-1-12-quickstarts`): the Angular quickstart targets Analog 3 / Angular 22 / Vite 8 with one route, the server one compiles with TypeScript 7, `quickstart-latest.yml` follows both daily with `@latest`,
+> and there is one recommended entry. **125** (`claude/forge-1-12-coherence`): the default sidebar links only mounted routes, `versions.autosave` warns that it does nothing, public texts lose spec numbers and the deployment hostname. Drafts beside the published version are only designed (spec 126, for 2.0).
+> **Not verified:** hosted Cloudflare, `scripts/staging/journey.mjs` after its `_storageKey` change, the daily job on GitHub, and `consumers/strata-editorial`, which can load the stylesheet only once it is published. Gate results are in each pull request.
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-23 (spec 121 — structured content, localization and exact decimals, branch `feat/forge-1-12-structured-content-localization`, 1.12 candidate; nothing published).** Branched from `main` `b667e00` (1.11.1).
 > **Added (additive, no migration):** literal `blocks` are a union by `blockType` with `UnknownBlock` for stored rows whose block is gone; `localized` on top-level `richtext` and on `text`/`textarea` inside a `group`, with locale writes that merge; `defineField.decimal` (exact strings, equality queries only); admin inputs, previews and comparison for all three in English and Spanish; client `locale` for globals, previews and `documentResource`; `runStructuredContentContractTests`, run on InMemory, libSQL and local D1.
 > **Still refused:** relations and uploads inside composites; localized fields inside `array`/`blocks`; ordering, `contains` and sort on decimals. **V2-06 is not complete**; see docs/roadmap/v2/MILESTONES.md. **Not verified:** hosted Cloudflare (local workerd only) and human screen-reader tests. Gate results are in the pull request.
