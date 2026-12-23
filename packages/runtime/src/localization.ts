@@ -1,11 +1,12 @@
 import type { AnyField, CollectionDefinition, FieldMap } from '@forge-cms/core';
-import { fieldOf } from './field-access.js';
+import { InvalidInputError } from './errors.js';
+import { fieldOf } from './fields.js';
 
 /**
  * Localization utilities for handling localized fields and locale resolution.
  *
  * Localized fields store values as objects with locale codes as keys:
- * `{ en: "Hello", es: "Hola" }`
+ * `{ en: "Hello", es: "Hola" }`. Inside a `group` each localized leaf holds its own map (spec 121).
  *
  * Locale resolution follows a fallback chain:
  * - Exact match: `es-MX` -> value for `es-MX`
@@ -162,8 +163,48 @@ export function extractLocaleFromRequest(
   return undefined;
 }
 
+type Row = Record<string, unknown>;
+
+function isRow(value: unknown): value is Row {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** The localized kinds a field may have at the top level of its owner, and inside a `group` (specs 066, 121). */
+const LOCALIZABLE_KINDS: ReadonlySet<string> = new Set(['text', 'textarea', 'richtext']);
+const NESTED_LOCALIZABLE_KINDS: ReadonlySet<string> = new Set(['text', 'textarea']);
+
+const localeAware = new WeakMap<object, boolean>();
+
 /**
- * Processes a document for reading, resolving localized fields to the requested locale.
+ * Whether a write that names a `locale` addresses something in this field: a localized field itself, or a
+ * `group` with a localized leaf at any depth of nested groups. Cached per definition: most fields hold none.
+ */
+export function isLocaleAware(field: AnyField): boolean {
+  if (isLocalizedField(field)) return true;
+  if (field.kind !== 'group') return false;
+  const known = localeAware.get(field);
+  if (known !== undefined) return known;
+  const found = Object.values(field.options.fields).some(isLocaleAware);
+  localeAware.set(field, found);
+  return found;
+}
+
+function resolveRow(fields: Readonly<FieldMap>, row: Row, locale: string, locales: string[]): Row {
+  const resolved: Row = {};
+  for (const [name, value] of Object.entries(row)) {
+    const field = fieldOf({ fields }, name);
+    if (field === undefined || !isLocaleAware(field)) resolved[name] = value;
+    else if (isLocalizedField(field)) resolved[name] = getLocalizedValue(value, locale, locales);
+    else if (field.kind === 'group' && isRow(value)) {
+      resolved[name] = resolveRow(field.options.fields, value, locale, locales);
+    } else resolved[name] = value;
+  }
+  return resolved;
+}
+
+/**
+ * Processes a document for reading, resolving localized fields to the requested locale — top-level ones and
+ * the localized leaves of `group` fields (spec 121).
  */
 export function resolveLocalizedDocument(
   document: Record<string, unknown>,
@@ -173,23 +214,68 @@ export function resolveLocalizedDocument(
   if (!isLocalizedCollection(collection) || !locale) {
     return document;
   }
+  return resolveRow(collection.fields, document, locale, collection.locales!);
+}
 
-  const resolved: Record<string, unknown> = {};
+/** One localized value written into its stored map. `null` removes the translation; none left is `null`. */
+function writeTranslation(
+  path: string,
+  stored: unknown,
+  locale: string,
+  value: unknown
+): Row | null {
+  if (stored !== undefined && stored !== null && !isRow(stored)) {
+    // Written before the field was localized. Which locale it is in is not ours to guess, or to erase.
+    throw new InvalidInputError(
+      `Field '${path}' still holds a value saved before it was localized. Write it once without \`locale\`, ` +
+        `as a map such as { ${locale}: … }, before translating it.`
+    );
+  }
+  if (value !== null) return setLocalizedValue(stored, locale, value);
+  if (!isRow(stored)) return null;
+  const rest = Object.fromEntries(Object.entries(stored).filter(([key]) => key !== locale));
+  return Object.keys(rest).length > 0 ? rest : null;
+}
 
-  for (const [fieldName, value] of Object.entries(document)) {
-    const field = fieldOf(collection, fieldName);
-    if (field && isLocalizedField(field)) {
-      resolved[fieldName] = getLocalizedValue(value, locale, collection.locales!);
-    } else {
-      resolved[fieldName] = value;
+/** A submitted group merged over the stored one: what the caller leaves out, other locales included, is kept. */
+function mergeGroup(
+  fields: Readonly<FieldMap>,
+  submitted: Row,
+  stored: Row | undefined,
+  locale: string,
+  path: string
+): Row {
+  const merged: Row = { ...stored, ...submitted };
+  for (const [name, value] of Object.entries(submitted)) {
+    const field = fieldOf({ fields }, name);
+    if (value === undefined) {
+      if (stored?.[name] === undefined) delete merged[name];
+      else merged[name] = stored[name];
+    } else if (field !== undefined) {
+      merged[name] = storeValue(field, value, stored?.[name], locale, `${path}.${name}`);
     }
   }
+  return merged;
+}
 
-  return resolved;
+function storeValue(
+  field: AnyField,
+  value: unknown,
+  stored: unknown,
+  locale: string,
+  path: string
+): unknown {
+  if (value === undefined || !isLocaleAware(field)) return value;
+  if (isLocalizedField(field)) return writeTranslation(path, stored, locale, value);
+  return field.kind === 'group' && isRow(value)
+    ? mergeGroup(field.options.fields, value, isRow(stored) ? stored : undefined, locale, path)
+    : value;
 }
 
 /**
- * Processes a document for writing, storing values in the appropriate locale.
+ * Processes a document for writing, storing localized values in the given locale. A `group` that holds
+ * localized leaves is merged over the stored one (spec 121): replacing it whole, as other composite writes do,
+ * would erase every translation the caller did not read. `null` removes one locale's value.
  */
 export function storeLocalizedDocument(
   data: Record<string, unknown>,
@@ -200,34 +286,40 @@ export function storeLocalizedDocument(
   if (!isLocalizedCollection(collection) || !locale) {
     return data;
   }
+  // Assigning it would set the map's prototype instead of a translation, losing the value silently.
+  if (locale === '__proto__') throw new InvalidInputError(`Invalid locale '${locale}'`);
 
   const stored: Record<string, unknown> = {};
-
   for (const [fieldName, value] of Object.entries(data)) {
     const field = fieldOf(collection, fieldName);
-    if (field && isLocalizedField(field)) {
-      const existingValue = existing?.[fieldName];
-      stored[fieldName] = setLocalizedValue(existingValue, locale, value);
-    } else {
-      stored[fieldName] = value;
-    }
+    stored[fieldName] = field
+      ? storeValue(field, value, existing?.[fieldName], locale, fieldName)
+      : value;
   }
-
   return stored;
 }
 
-/** The field kinds whose per-locale values ForgeCMS validates and stores (spec 066). */
-const LOCALIZABLE_KINDS: ReadonlySet<string> = new Set(['text', 'textarea']);
+/** Whether a `locale` write of `data` was merged with stored values, so it must only commit against them. */
+export function mergesTranslations(
+  collection: CollectionDefinition,
+  data: Record<string, unknown>,
+  locale: string | undefined
+): boolean {
+  if (locale === undefined || !isLocalizedCollection(collection)) return false;
+  return Object.keys(data).some((name) => {
+    const field = fieldOf(collection, name);
+    return field !== undefined && isLocaleAware(field);
+  });
+}
 
 /**
- * The `localized` configurations no read or write can honour (spec 066), found at startup so they are
+ * The `localized` configurations no read or write can honour (specs 066, 121), found at startup so they are
  * refused instead of accepted and silently broken. One message per problem; empty = supported.
  *
  * - a localized field on a collection/global without `locales`: nothing can address a locale;
- * - a localized field of a kind other than `text`/`textarea`: core validation only understands
- *   per-locale strings, so such a field could never be written (a number, boolean, select…) or its
- *   per-locale values would go unvalidated (a slug or email format);
- * - a localized field inside a `group`/`array`/`blocks`: locale storage only addresses top-level fields.
+ * - a localized field of a kind whose per-locale values are not validated;
+ * - a localized field inside an `array` or `blocks`: rows have no stored identity, so once they are reordered
+ *   or removed a translation could not be matched to the row it belongs to.
  *
  * Localized `relation`/`upload` fields are left to spec 064's relation validation, which refuses them.
  */
@@ -237,25 +329,24 @@ export function validateLocalizationSchema(
   const errors: string[] = [];
   for (const owner of owners) {
     const hasLocales = owner.locales !== undefined && owner.locales.length > 0;
-    for (const [name, field] of Object.entries(owner.fields)) {
-      for (const path of nestedLocalized(field, name)) {
+    for (const { path, field, container, rows } of localizedFields(owner.fields)) {
+      if (field.kind === 'relation' || field.kind === 'upload') continue;
+      const where = `${owner.label}: field '${path}'`;
+      if (rows !== undefined) {
         errors.push(
-          `${owner.label}: field '${path}' is localized inside a ${field.kind} field. Locale storage only ` +
-            `addresses top-level fields, so it could never hold one value per locale (spec 066). Localize ` +
-            `a top-level field instead.`
+          `${where} is localized inside a field of kind '${rows}'. Its rows have no stored identity, so after a ` +
+            `reorder or a removal a translation could not be matched to its row (spec 121). Localize a ` +
+            `top-level field or a text/textarea in a group instead.`
         );
-      }
-      if (!isLocalizedField(field) || field.kind === 'relation' || field.kind === 'upload')
-        continue;
-      if (!LOCALIZABLE_KINDS.has(field.kind)) {
+      } else if (!(container ? NESTED_LOCALIZABLE_KINDS : LOCALIZABLE_KINDS).has(field.kind)) {
         errors.push(
-          `${owner.label}: field '${name}' is a localized ${field.kind} field. Only text and textarea ` +
-            `fields can be localized: per-locale values of other kinds are not validated, and most could ` +
-            `never be written (spec 066).`
+          `${where} is a localized ${field.kind} field. Only text, textarea and richtext fields can be ` +
+            `localized, and inside a group only text and textarea: per-locale values of other kinds are ` +
+            `not validated (specs 066, 121).`
         );
       } else if (!hasLocales) {
         errors.push(
-          `${owner.label}: field '${name}' is localized but no locales are declared, so no read or write ` +
+          `${where} is localized but no locales are declared, so no read or write ` +
             `could address a locale (spec 066). Add \`locales: [...]\`, or drop \`localized\`.`
         );
       }
@@ -264,20 +355,37 @@ export function validateLocalizationSchema(
   return errors;
 }
 
-function nestedLocalized(field: AnyField, path: string): string[] {
-  const maps =
-    field.kind === 'group' || field.kind === 'array'
-      ? [field.options.fields]
-      : field.kind === 'blocks'
-        ? field.options.blocks.map((block) => block.fields as FieldMap)
-        : [];
-  const found: string[] = [];
-  for (const fields of maps) {
-    for (const [name, inner] of Object.entries(fields)) {
-      const innerPath = `${path}.${name}`;
-      if (isLocalizedField(inner)) found.push(innerPath);
-      found.push(...nestedLocalized(inner, innerPath));
+interface LocalizedFieldPath {
+  path: string;
+  field: AnyField;
+  /** Declared inside a composite field. */
+  container: boolean;
+  /** The outermost row-based field (`array`/`blocks`) it is declared inside, if any. */
+  rows: 'array' | 'blocks' | undefined;
+}
+
+function localizedFields(
+  fields: Readonly<FieldMap>,
+  prefix = '',
+  rows?: 'array' | 'blocks'
+): LocalizedFieldPath[] {
+  return Object.entries(fields).flatMap(([name, field]) => {
+    const path = `${prefix}${name}`;
+    const own = isLocalizedField(field) ? [{ path, field, container: prefix !== '', rows }] : [];
+    switch (field.kind) {
+      case 'group':
+        return [...own, ...localizedFields(field.options.fields, `${path}.`, rows)];
+      case 'array':
+        return [...own, ...localizedFields(field.options.fields, `${path}.`, rows ?? 'array')];
+      case 'blocks':
+        return [
+          ...own,
+          ...field.options.blocks.flatMap((block) =>
+            localizedFields(block.fields, `${path}.${block.slug}.`, rows ?? 'blocks')
+          )
+        ];
+      default:
+        return own;
     }
-  }
-  return found;
+  });
 }

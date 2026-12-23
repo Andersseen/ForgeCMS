@@ -25,7 +25,7 @@ import {
 import { documentMatches, mergeWhere } from './access.js';
 import { assertNotAuthManaged } from './auth-managed.js';
 import { validateSort, validateWhere } from './query-validation.js';
-import { canonicalizeDates } from './dates.js';
+import { canonicalizeValues } from './canonical.js';
 import { applyAutoSlugs, applyFieldDefaults } from './defaults.js';
 import { checkAccess, statusConstraint } from './read-policy.js';
 import {
@@ -64,7 +64,7 @@ import {
 import type { RestorableVersion, RestoreVersionArgs } from './versions.js';
 import {
   isLocalizedCollection,
-  isLocalizedField,
+  mergesTranslations,
   storeLocalizedDocument,
   resolveLocalizedDocument
 } from './localization.js';
@@ -903,8 +903,8 @@ async function createDocument(
     'beforeChange hook'
   );
   data = screenHookOutput(data, {}, 'beforeChange', args.collection);
-  // One date representation at rest and on the wire (spec 076).
-  data = canonicalizeDates(collection.fields, data);
+  // One representation of dates and decimals at rest and on the wire (specs 076, 121).
+  data = canonicalizeValues(collection.fields, data);
 
   // A query-returning create rule grants only documents matching it, judged on exactly what is about to be
   // stored — after defaults, locale storage and hooks (spec 120).
@@ -1109,7 +1109,7 @@ async function prepareUpdate(
     'beforeChange hook'
   );
   data = screenHookOutput(data, existing, 'beforeChange', args.collection);
-  data = canonicalizeDates(collection.fields, data);
+  data = canonicalizeValues(collection.fields, data);
 
   return {
     collection,
@@ -1242,12 +1242,9 @@ function storedMergeGuard(prepared: PreparedUpdate): DatabaseWhere | undefined {
   const { collection, args, data, existing } = prepared;
   if (typeof existing.updated_at !== 'string') return undefined;
   if (prepared.carried) return { updated_at: existing.updated_at };
-  if (args.locale === undefined || !isLocalizedCollection(collection)) return undefined;
-  const merges = Object.keys(data).some((name) => {
-    const field = fieldOf(collection, name);
-    return field !== undefined && isLocalizedField(field);
-  });
-  return merges ? { updated_at: existing.updated_at } : undefined;
+  return mergesTranslations(collection, data, args.locale)
+    ? { updated_at: existing.updated_at }
+    : undefined;
 }
 
 /**
@@ -1706,7 +1703,10 @@ export async function preview(ctx: OperationContext, args: PreviewArgs): Promise
 
     const permitted = await authorizeFieldWrites(input, collection, args, 'update', { existing });
 
-    previewData = { ...existing, ...permitted.data };
+    previewData = {
+      ...existing,
+      ...storeLocalizedDocument(permitted.data, collection, args.locale, existing)
+    };
   } else {
     // A query-returning create rule is not applied here: it judges the final document (hooks included), a
     // preview runs no hooks and may be incomplete, and it shows the caller nothing but their own input.
@@ -1720,7 +1720,10 @@ export async function preview(ctx: OperationContext, args: PreviewArgs): Promise
 
     const permitted = await authorizeFieldWrites(content, collection, args, 'create');
 
-    previewData = id !== undefined ? { ...permitted.data, id } : permitted.data;
+    // As in a create: defaults and slugs come from the plain values, before they are stored per locale.
+    const seeded = applyAutoSlugs(collection, applyFieldDefaults(collection, permitted.data));
+    const stored = storeLocalizedDocument(seeded, collection, args.locale);
+    previewData = id !== undefined ? { ...stored, id } : stored;
   }
 
   previewData = applyAutoSlugs(
@@ -1728,8 +1731,8 @@ export async function preview(ctx: OperationContext, args: PreviewArgs): Promise
     applyFieldDefaults(collection, previewData),
     existing ?? undefined
   );
-  // A preview renders like a read, so its dates take the stored representation (spec 076).
-  previewData = canonicalizeDates(collection.fields, previewData);
+  // A preview renders like a read, so its dates and decimals take the stored representation.
+  previewData = canonicalizeValues(collection.fields, previewData);
 
   if (args.depth && args.depth > 0) {
     previewData = await populateRecord(previewData, collection, ctx, {
@@ -1742,7 +1745,7 @@ export async function preview(ctx: OperationContext, args: PreviewArgs): Promise
     previewData = await filterReadableFields(previewData, collection, user);
   }
 
-  return previewData;
+  return resolveLocalizedDocument(previewData, collection, args.locale);
 }
 
 export { populateRecord, populateRecords };

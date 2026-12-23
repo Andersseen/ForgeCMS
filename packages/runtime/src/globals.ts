@@ -16,7 +16,7 @@ import {
 } from './errors.js';
 import { documentMatches, resolveAccess } from './access.js';
 import { afterStamp } from './concurrency.js';
-import { canonicalizeDates } from './dates.js';
+import { canonicalizeValues } from './canonical.js';
 import { applyAutoSlugs, applyFieldDefaults } from './defaults.js';
 import type { AccessDecision } from './access.js';
 import { statusConstraint } from './read-policy.js';
@@ -30,10 +30,10 @@ import {
   runBeforeValidateHooks,
   runFieldHooks
 } from './hooks.js';
-import { authorizeFieldWrites, fieldOf, filterReadableFields } from './field-access.js';
+import { authorizeFieldWrites, filterReadableFields } from './field-access.js';
 import { screenHookOutput, screenUpdateInput } from './system-fields.js';
 import {
-  isLocalizedField,
+  mergesTranslations,
   resolveLocalizedDocument,
   storeLocalizedDocument
 } from './localization.js';
@@ -315,13 +315,7 @@ export async function updateGlobal(
     existing ?? undefined
   );
   const mergesStored =
-    existing !== null &&
-    (carried ||
-      (args.locale !== undefined &&
-        Object.keys(input).some((name) => {
-          const field = fieldOf(global, name);
-          return field !== undefined && isLocalizedField(field);
-        })));
+    existing !== null && (carried || mergesTranslations(collectionProxy, input, args.locale));
 
   const seeded = existing
     ? applyAutoSlugs(collectionProxy, localized, existing)
@@ -389,7 +383,7 @@ export async function updateGlobal(
     'beforeChange hook'
   );
   data = screenHookOutput(data, stored, 'beforeChange', `global '${global.slug}'`);
-  data = canonicalizeDates(global.fields, data);
+  data = canonicalizeValues(global.fields, data);
 
   // A global's relation/upload targets must exist, now and when it commits (spec 064 §4) — a global
   // reference restricts deletion of its target, so it must never be written pointing at nothing.

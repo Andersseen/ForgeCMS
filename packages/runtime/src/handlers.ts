@@ -917,13 +917,16 @@ export async function handlePreview<TEnv = unknown>(
 
   try {
     const body = (await context.request.json().catch(() => ({}))) as Record<string, unknown>;
-    const depth = parseDepth(new URL(context.request.url));
+    const url = new URL(context.request.url);
+    const depth = parseDepth(url);
+    const locale = parseLocale(url);
 
     const doc = await options.runtime.preview({
       collection: collectionSlug,
       data: body,
       ...(documentId !== undefined && { id: documentId }),
       depth,
+      ...(locale !== undefined && { locale }),
       user,
       overrideAccess: false
     });

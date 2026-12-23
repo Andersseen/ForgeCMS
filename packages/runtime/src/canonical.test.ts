@@ -7,7 +7,7 @@ import { InMemoryAuthAdapter } from '@forge-cms/auth';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
 import { ForgeCmsRuntime } from './runtime.js';
 import { handleRead } from './handlers.js';
-import { canonicalizeDates } from './dates.js';
+import { canonicalizeValues } from './canonical.js';
 
 /**
  * Spec 076 (demo finding 24): one date representation — the `toISOString()` string — at rest, on Local
@@ -126,15 +126,15 @@ describe.each(adapters)('date representation on %s (spec 076)', (_name, makeAdap
   });
 });
 
-describe('canonicalizeDates', () => {
+describe('canonicalizeValues', () => {
   it('returns the same object when nothing changes', () => {
     const data = { title: 'x', startsAt: ISO };
-    expect(canonicalizeDates(events.fields, data)).toBe(data);
+    expect(canonicalizeValues(events.fields, data)).toBe(data);
   });
 
   it('leaves null, absent and invalid values to validation', () => {
     const data = { startsAt: null, venue: { openedOn: 'nope' } };
-    expect(canonicalizeDates(events.fields, data)).toBe(data);
+    expect(canonicalizeValues(events.fields, data)).toBe(data);
   });
 
   it('previews with the stored representation', async () => {
