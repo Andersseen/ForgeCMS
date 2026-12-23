@@ -52,6 +52,7 @@ import {
   write
 } from './shared.mjs';
 import { durableFileJourney } from './files.mjs';
+import { structuredContentJourney } from './structured.mjs';
 
 const ADMIN = { email: 'admin@journey.test', password: 'journey-admin-password-123' };
 const SECRET = randomBytes(48).toString('base64'); // ≥ 32 bytes; per run, localhost only
@@ -1076,18 +1077,14 @@ async function journey({ profile, dir, outDir, s3 }) {
 
     // --- 11. durable files: multipart upload → handleFile → restart → delete (spec 084) -----------------------
     await adminPage.goto(`${origin()}/studio/collections/posts`);
-    await durableFileJourney({
-      profile,
-      browser,
-      adminPage,
-      origin,
-      state,
-      s3,
-      restart: async () => {
-        await server.stop();
-        server = await launch(dir, profile, outDir, state, s3);
-      }
-    });
+    const restart = async () => {
+      await server.stop();
+      server = await launch(dir, profile, outDir, state, s3);
+    };
+    await durableFileJourney({ profile, browser, adminPage, origin, state, s3, restart });
+
+    // --- 12. structured, translated content and exact amounts (spec 121) -----------------------------------------
+    await structuredContentJourney({ profile, adminPage, restart });
 
     if (adminLog.problems.length > 0)
       fail(`admin browser problems:\n${adminLog.problems.join('\n')}`);

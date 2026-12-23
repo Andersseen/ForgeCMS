@@ -392,6 +392,96 @@ test('spec 119: a keyboard editor writes formatted rich text, lists, a link and 
   expect(lookups).toHaveLength(1);
 });
 
+test('spec 121: an editor translates rich text and SEO, prices an article exactly, and both languages survive', async ({
+  page
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await loginAs(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+  await page.goto('/studio/collections/articles/new');
+  await hydrated(page);
+  const language = (field: string, code: string) =>
+    page.getByRole('group', { name: `${field} language` }).getByRole('button', { name: code });
+
+  await page.locator('input[id="headline"]').fill('Summer hours');
+  await page.locator('input[id="seo.title"]').fill('Hours');
+  const english = page.getByRole('textbox', { name: 'Body (en)' });
+  await english.click();
+  await page.keyboard.type('Open daily');
+
+  await language('Body', 'es').click();
+  const spanish = page.getByRole('textbox', { name: 'Body (es)' });
+  await expect(spanish).toBeVisible();
+  await expect(spanish).not.toContainText('Open daily');
+  await spanish.click();
+  await page.keyboard.type('Abierto');
+  // Undo history belongs to one language: it can empty this one, never bring the other back.
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+  for (let i = 0; i < 5; i++) await page.keyboard.press(`${mod}+z`);
+  await expect(spanish).not.toContainText('Open daily');
+  await page.keyboard.type('Abierto');
+  await language('SEO title', 'es').click();
+  await page.locator('input[id="seo.title"]').fill('Horario');
+
+  const price = page.getByRole('textbox', { name: 'Price' });
+  await expect(price).toHaveAttribute('inputmode', 'decimal');
+  await expect(price).toHaveAccessibleDescription(/Amount in EUR/);
+  await price.fill('19,9');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(price).toHaveAttribute('aria-invalid', 'true');
+  await expect(price).toHaveAccessibleDescription(/decimal string/);
+  await expectAccessible(page, 'article editor with a refused decimal');
+
+  for (const width of [390, 768, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({
+        path: testInfo.outputPath(`article-${width}-${scheme}.png`),
+        fullPage: true
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await price.fill('19.9');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/studio\/collections\/articles$/);
+
+  const read = async (query: string) => {
+    const response = await page.request.get(`/api/content/articles?status=draft${query}`);
+    expect(response.status()).toBe(200);
+    return ((await response.json()) as { data: Record<string, unknown>[] }).data[0]!;
+  };
+  const text = (value: string) => [
+    { type: 'paragraph', children: [{ type: 'text', text: value }] }
+  ];
+  const saved = await read('');
+  expect(saved).toMatchObject({
+    headline: { en: 'Summer hours' },
+    body: { en: text('Open daily'), es: text('Abierto') },
+    seo: { title: { en: 'Hours', es: 'Horario' } },
+    price: '19.90'
+  });
+  expect(await read('&locale=es')).toMatchObject({
+    headline: 'Summer hours',
+    body: text('Abierto'),
+    seo: { title: 'Horario' }
+  });
+
+  // Reopened, the editor shows both languages and nothing is dirty until something changes.
+  await page.goto(`/studio/collections/articles/${String(saved['id'])}`);
+  await hydrated(page);
+  await expect(page.getByRole('textbox', { name: 'Body (en)' })).toContainText('Open daily');
+  await language('Body', 'es').click();
+  await expect(page.getByRole('textbox', { name: 'Body (es)' })).toContainText('Abierto');
+  await expect(page.getByRole('textbox', { name: 'Price' })).toHaveValue('19.90');
+});
+
 test('validation error UX: a required field is left blank shows a real message', async ({
   page
 }) => {

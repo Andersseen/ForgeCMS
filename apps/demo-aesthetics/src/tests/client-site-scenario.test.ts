@@ -94,7 +94,7 @@ describe('client site scenario (es + en)', () => {
     expect(en?.['siteName']).toBe('Sun Clinic');
   });
 
-  it('refuses the shapes the guide says are unsupported (localized richtext, nested, upload)', async () => {
+  it('accepts and refuses the localized shapes the guide lists', async () => {
     const { defineCollection, defineField } = await import('@forge-cms/core');
     const make = (
       fields: Record<string, ReturnType<(typeof defineField)[keyof typeof defineField]>>
@@ -108,10 +108,13 @@ describe('client site scenario (es + en)', () => {
         },
         env: { AUTH_SECRET: 'x'.repeat(40) }
       });
-    expect(() => make({ body: defineField.richtext({ localized: true } as never) })).toThrow();
-    expect(() => make({ n: defineField.number({ localized: true } as never) })).toThrow();
+    const title = defineField.text({ localized: true });
+    const body = defineField.richtext({ localized: true });
     expect(() =>
-      make({ g: defineField.group({ fields: { t: defineField.text({ localized: true }) } }) })
-    ).toThrow();
+      make({ body, seo: defineField.group({ fields: { title } }) }).init()
+    ).not.toThrow();
+    expect(() => make({ n: defineField.number({ localized: true } as never) })).toThrow();
+    expect(() => make({ g: defineField.group({ fields: { body } }) })).toThrow();
+    expect(() => make({ rows: defineField.array({ fields: { title } }) })).toThrow();
   });
 });

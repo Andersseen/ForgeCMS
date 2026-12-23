@@ -276,7 +276,7 @@ function manifest(combination, tarballs) {
   };
 }
 
-const CONTENT = `import { defineCollection, defineField } from '@forge-cms/core';
+const CONTENT = `import { defineBlock, defineCollection, defineField } from '@forge-cms/core';
 
 const SECRET = 'SERVER_ONLY_SECRET_MARKER';
 
@@ -291,7 +291,89 @@ export const posts = defineCollection({
   hooks: { beforeChange: [({ data }) => ({ ...data, signature: SECRET })] }
 });
 
-export const collections = [posts];
+const hero = defineBlock({
+  slug: 'hero',
+  fields: { title: defineField.text({ required: true }), align: defineField.select({ options: ['left', 'center'] }) }
+});
+const gallery = defineBlock({
+  slug: 'gallery',
+  fields: {
+    images: defineField.array({ required: true, fields: { url: defineField.text({ required: true }) } })
+  }
+});
+
+export const articles = defineCollection({
+  slug: 'articles',
+  locales: ['en', 'es'],
+  fields: {
+    body: defineField.richtext({ localized: true }),
+    seo: defineField.group({
+      fields: { title: defineField.text({ required: true, localized: true }), noIndex: defineField.boolean({ required: true }) }
+    }),
+    layout: defineField.blocks({ blocks: [hero, gallery] }),
+    price: defineField.decimal({ scale: 2, currency: 'EUR' })
+  }
+});
+
+export const collections = [posts, articles];
+`;
+
+// Spec 121: a strict template narrows a block with `@switch`, and translations and amounts are typed, on every tuple.
+const ARTICLE_COMPONENT = `import { Component } from '@angular/core';
+import {
+  ForgeRichTextComponent,
+  documentResource,
+  injectForgeClient,
+  type CmsApiService,
+  type ForgeCreateInput
+} from '@forge-cms/angular';
+import type { Schema } from './posts.component';
+
+@Component({
+  selector: 'app-article',
+  imports: [ForgeRichTextComponent],
+  template: \`
+    @if (article.value(); as doc) {
+      <h1>{{ doc.seo?.title?.toUpperCase() }}</h1>
+      <forge-rich-text [content]="doc.body" />
+      <p>{{ doc.price?.padStart(8) }}</p>
+      @for (row of doc.layout ?? []; track $index) {
+        @switch (row.blockType) {
+          @case ('hero') { <h2 [style.text-align]="row.align">{{ row.title.toUpperCase() }}</h2> }
+          @case ('gallery') {
+            @for (image of row.images; track image.url) { <img [src]="image.url" alt="" /> }
+          }
+          @default { <p>{{ row['anything'] }}</p> }
+        }
+      }
+    }
+  \`
+})
+export class ArticleComponent {
+  readonly article = documentResource<Schema, 'articles', 0, 'es'>(() => ({
+    collection: 'articles',
+    id: 'a1',
+    locale: 'es'
+  }));
+  private readonly cms = injectForgeClient<Schema>();
+
+  async translate(): Promise<void> {
+    await this.cms.updateDocument('articles', 'a1', { seo: { title: 'Hola' } }, { locale: 'es' });
+  }
+}
+
+// Never invoked. Removing any @ts-expect-error here fails tsc.
+export async function rejectedArticles(cms: CmsApiService<Schema>): Promise<void> {
+  type Layout = NonNullable<ForgeCreateInput<Schema, 'articles'>['layout']>;
+  // @ts-expect-error - unknown block slug
+  const slug: Layout = [{ blockType: 'heroo', title: 'x' }];
+  // @ts-expect-error - missing required field
+  const missing: Layout = [{ blockType: 'hero' }];
+  // @ts-expect-error - a number is not an exact amount
+  await cms.createDocument('articles', { price: 19.9, layout: [...slug, ...missing] });
+  // @ts-expect-error - without a locale the whole group is replaced
+  await cms.updateDocument('articles', 'a1', { seo: { title: { es: 'Hola' } } });
+}
 `;
 
 const POSTS_COMPONENT = `import { Component, signal } from '@angular/core';
@@ -410,12 +492,14 @@ export class AdminShellComponent {
 </html>
 `,
     'src/content.ts': CONTENT,
+    'src/article.component.ts': ARTICLE_COMPONENT,
     'src/posts.component.ts': POSTS_COMPONENT,
     'src/main.ts': `import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { RouterOutlet, provideRouter, type Routes } from '@angular/router';
 import { ForgeAuthSession, provideForgeCms } from '@forge-cms/angular';
-${adminImports}import { PostsComponent } from './posts.component';
+${adminImports}import { ArticleComponent } from './article.component';
+import { PostsComponent } from './posts.component';
 ${adminShell}
 ${
   combination.admin
@@ -429,6 +513,7 @@ export const legacyAdminRoutes: Routes = [
     : ''
 }
 const routes: Routes = [${adminRoutes}
+  { path: 'article', component: ArticleComponent },
   { path: '', component: PostsComponent }
 ];
 
