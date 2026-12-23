@@ -123,13 +123,19 @@ async function contentReads() {
   );
 }
 
+/** The object key behind an upload's public URL (`/api/media/<key>`): responses never name it (spec 123). */
+const storageKeyOf = (doc) =>
+  typeof doc?.url === 'string'
+    ? decodeURIComponent(doc.url.replace(/^\/api\/media\//, ''))
+    : undefined;
+
 async function mediaReads() {
   const doc = await api(`/api/content/media/${state.mediaId}`);
   check(
     'media doc persisted',
     doc.status === 200 && doc.json?.data?.filename === 'r03-fixture.bin'
   );
-  check('media _storageKey preserved', doc.json?.data?._storageKey === state.storageKey, '');
+  check('media url preserved', storageKeyOf(doc.json?.data) === state.storageKey, '');
   const file = await api(`/api/media/${state.storageKey}`);
   check(
     '/api/media → exact bytes',
@@ -262,10 +268,10 @@ async function write() {
   const up = await api('/api/content/media', { method: 'POST', body: form });
   check('multipart upload → 201', up.status === 201, `status ${up.status}`);
   state.mediaId = up.json?.data?.id;
-  state.storageKey = up.json?.data?._storageKey;
+  state.storageKey = storageKeyOf(up.json?.data);
   state.contentType = 'application/octet-stream';
   check(
-    'media doc has _storageKey',
+    'media doc has a /api/media url',
     typeof state.storageKey === 'string' && state.storageKey.startsWith('media/')
   );
   save();
@@ -278,7 +284,7 @@ async function write() {
   form2.set('file', new Blob(['private'], { type: 'text/plain' }), 'r03-private.txt');
   form2.set('visibility', 'private');
   const up2 = await api('/api/content/media', { method: 'POST', body: form2 });
-  const key2 = up2.json?.data?._storageKey;
+  const key2 = storageKeyOf(up2.json?.data);
   const anonPriv = await api(`/api/media/${key2}`, { auth: false });
   check(
     'private file hidden from anonymous',
