@@ -5,11 +5,14 @@ import {
 } from './identifiers.js';
 import { validateCollectionIndexes } from './collection-indexes.js';
 import { validateFieldConditions } from './field-conditions.js';
+import { validateFieldStructure } from './field-structure.js';
+import { validateFieldMap } from './validation.js';
 import type { FieldAdminOptions } from './field-conditions.js';
 
 export type FieldKind =
   | 'text'
   | 'number'
+  | 'decimal'
   | 'boolean'
   | 'date'
   | 'relation'
@@ -145,7 +148,8 @@ export interface BaseFieldOptions {
   hooks?: FieldHooks;
   /**
    * When true, the field stores values per locale as `{ en: "Hello", es: "Hola" }`.
-   * The stored value is a JSON object with locale codes as keys.
+   * The stored value is a JSON object with locale codes as keys. Supported on top-level `text`, `textarea`
+   * and `richtext`, and on `text`/`textarea` inside a `group`; anything else is refused at startup.
    */
   localized?: boolean;
   /** Presentational hints for admin UIs (spec 118). Purely additive; never validated against data. */
@@ -160,6 +164,22 @@ export interface TextFieldOptions extends BaseFieldOptions {
 export interface NumberFieldOptions extends BaseFieldOptions {
   min?: number;
   max?: number;
+}
+
+/**
+ * An exact base-10 amount (spec 121). Its value is a **string** (`'19.99'`), stored with exactly `scale`
+ * fraction digits. JavaScript numbers are refused: `0.1 + 0.2` has already lost the amount.
+ */
+export interface DecimalFieldOptions extends BaseFieldOptions {
+  /** Fraction digits stored. A value with more is refused, never rounded. */
+  scale: number;
+  /** Digits allowed in all, integer and fraction together. Default and maximum: 38. */
+  precision?: number;
+  /** Inclusive bounds, as decimal strings. `min: '0'` refuses negative values. */
+  min?: string;
+  max?: string;
+  /** ISO 4217 code shown beside the value. Metadata only: ForgeCMS never converts or formats amounts. */
+  currency?: string;
 }
 
 export type BooleanFieldOptions = BaseFieldOptions;
@@ -265,8 +285,28 @@ export interface BlocksFieldOptions extends BaseFieldOptions {
   maxRows?: number;
 }
 
-/** A single row of a `blocks` field: the chosen block's slug plus that block's field values. */
+/** A row of a `blocks` field whose schema is not known at compile time. See {@link BlockRow} for the typed one. */
 export type BlockValue = Record<string, unknown> & { blockType: string };
+
+/**
+ * Declaration only. An enum, not a branded string: TypeScript discriminates a union by `blockType` only while
+ * every member has a unit type there, and an enum member is one that no string literal equals.
+ */
+declare enum UndeclaredBlockType {
+  undeclared = ''
+}
+/** A `blockType` the schema does not declare: some string, never one of the declared slugs. */
+export type UnknownBlockType = UndeclaredBlockType;
+
+/**
+ * A stored row whose block was since removed or renamed (spec 121). Reads return stored rows without
+ * validating them, so a typed `blocks` value always includes this case: comparing `blockType` with a
+ * literal rules it out, and it is what remains in a `default:` branch. Writing one back is refused.
+ */
+export interface UnknownBlock {
+  blockType: UnknownBlockType;
+  [field: string]: unknown;
+}
 
 export function defineBlock<TSlug extends string, TFields extends FieldMap>(
   block: BlockDefinition<TSlug, TFields>
@@ -292,6 +332,8 @@ export interface FieldDefinition<
 
 export type TextField = FieldDefinition<'text', string, TextFieldOptions>;
 export type NumberField = FieldDefinition<'number', number, NumberFieldOptions>;
+/** An exact decimal's value is a string, at rest, on Local API reads and on the wire (spec 121). */
+export type DecimalField = FieldDefinition<'decimal', string, DecimalFieldOptions>;
 export type BooleanField = FieldDefinition<'boolean', boolean, BooleanFieldOptions>;
 /**
  * A date's value is an ISO-8601 string in `Date.prototype.toISOString()` form — at rest, on Local API
@@ -313,6 +355,7 @@ export type BlocksField = FieldDefinition<'blocks', BlockValue[], BlocksFieldOpt
 export type AnyField =
   | TextField
   | NumberField
+  | DecimalField
   | BooleanField
   | DateField
   | RelationField
@@ -329,9 +372,61 @@ export type AnyField =
 
 export type FieldMap = Record<string, AnyField>;
 
-/** The runtime value a single field definition carries. */
-export type FieldValue<TField> =
-  TField extends FieldDefinition<FieldKind, infer TValue, infer _TOptions> ? TValue : never;
+type RequiredField = { options: { required: true } };
+type LocalizedText = { kind: 'text' | 'textarea'; options: { localized: true } };
+type Flatten<T> = { [K in keyof T]: T[K] } & {};
+
+/** A value of a localized field: one locale's when the call names a `locale`, otherwise one per locale. */
+export type LocalizedValue<T> = T | Record<string, T>;
+
+/**
+ * The runtime value a single field definition carries, as precise as its literal options allow: `select`
+ * gives its options, `group` its nested fields, `blocks` a union of its {@link BlockRow}s. Options that are not
+ * literal fall back to the broad value.
+ */
+export type FieldValue<TField> = TField extends {
+  kind: 'select';
+  options: { options: readonly (infer TOption extends string)[] };
+}
+  ? TOption
+  : TField extends { kind: 'richtext'; options: { localized: true } }
+    ? LocalizedValue<RichTextContent>
+    : TField extends { kind: 'group'; options: { fields: infer TNested } }
+      ? string extends keyof TNested
+        ? Record<string, unknown>
+        : { -readonly [Key in keyof TNested]: NestedFieldValue<TNested[Key]> }
+      : TField extends { kind: 'blocks'; options: { blocks: readonly (infer TBlock)[] } }
+        ? BlockRows<TBlock, BlockRow<TBlock>>[]
+        : TField extends FieldDefinition<FieldKind, infer TValue, infer _TOptions>
+          ? TValue
+          : never;
+
+/** A group's leaf: localized text is `string` or a locale map, by whether the call named a `locale`. */
+type NestedFieldValue<TField> = TField extends LocalizedText
+  ? LocalizedValue<string>
+  : FieldValue<TField>;
+
+type BlockSlug<TBlock> = TBlock extends { slug: infer TSlug } ? TSlug : string;
+/** One nonliteral slug could be any block, so it makes the whole field broad. */
+type BlockRows<TBlock, TRow> = string extends BlockSlug<TBlock> ? BlockValue : TRow | UnknownBlock;
+
+/**
+ * One row of a `blocks` field, for a block defined with a literal slug (spec 121):
+ * `BlockRow<typeof hero>` is `{ blockType: 'hero'; title: string; subtitle?: string | null }`.
+ */
+export type BlockRow<TBlock> = TBlock extends { slug: infer TSlug; fields: infer TFields }
+  ? Flatten<
+      { blockType: TSlug } & {
+        -readonly [Key in keyof TFields as TFields[Key] extends RequiredField
+          ? Key
+          : never]: FieldValue<TFields[Key]>;
+      } & {
+        -readonly [Key in keyof TFields as TFields[Key] extends RequiredField
+          ? never
+          : Key]?: FieldValue<TFields[Key]> | null;
+      }
+    >
+  : never;
 
 /**
  * The runtime shape of a whole `FieldMap` — used for collections and for nested composite fields.
@@ -347,17 +442,57 @@ export type FieldOptionsOf<TField> =
 
 /**
  * The value a write may carry for one field (spec 076). Same as {@link FieldValue}, except that a `date`
- * also accepts a `Date` (stored as its ISO string) and `group`/`array` rows map their nested fields the
- * same way. Validation accepts more than this (a numeric timestamp, for example); the type advertises
- * the representations a typed caller should use.
+ * also accepts a `Date` (stored as its ISO string), a `select` accepts any `string` (validated at runtime),
+ * and `group`/`array`/`blocks` map their nested fields the same way. Every field of a group holding localized
+ * text is optional, because a write that names a `locale` merges into the stored group. Validation accepts
+ * more than this (a numeric timestamp, for example); the type advertises the representations a typed
+ * caller should use.
  */
 export type FieldInputValue<TField> = TField extends { kind: 'date' }
   ? Date | string
-  : TField extends { kind: 'group'; options: { fields: infer TNested extends FieldMap } }
-    ? InferInputFields<TNested>
-    : TField extends { kind: 'array'; options: { fields: infer TNested extends FieldMap } }
-      ? InferInputFields<TNested>[]
-      : FieldValue<TField>;
+  : TField extends { kind: 'select' }
+    ? string
+    : TField extends { kind: 'group'; options: { fields: infer TNested extends FieldMap } }
+      ? HoldsLocalizedText<TNested> extends true
+        ? {
+            -readonly [Key in keyof TNested]?: TNested[Key] extends LocalizedText
+              ? LocalizedValue<string> | null
+              : FieldInputValue<TNested[Key]> | null;
+          }
+        : InferInputFields<TNested>
+      : TField extends { kind: 'array'; options: { fields: infer TNested extends FieldMap } }
+        ? InferInputFields<TNested>[]
+        : TField extends { kind: 'blocks'; options: { blocks: readonly (infer TBlock)[] } }
+          ? BlockRows<TBlock, BlockInput<TBlock>>[]
+          : FieldValue<TField>;
+
+/** Whether a group's fields include localized text, at any depth of nested groups. */
+type HoldsLocalizedText<TFields> = string extends keyof TFields
+  ? false
+  : true extends {
+        [Key in keyof TFields]: TFields[Key] extends LocalizedText
+          ? true
+          : TFields[Key] extends { kind: 'group'; options: { fields: infer TNested } }
+            ? HoldsLocalizedText<TNested>
+            : false;
+      }[keyof TFields]
+    ? true
+    : false;
+
+/** {@link BlockRow} for writes: every value as {@link FieldInputValue}. */
+export type BlockInput<TBlock> = TBlock extends { slug: infer TSlug; fields: infer TFields }
+  ? Flatten<
+      { blockType: TSlug } & {
+        -readonly [Key in keyof TFields as TFields[Key] extends RequiredField
+          ? Key
+          : never]: FieldInputValue<TFields[Key]>;
+      } & {
+        -readonly [Key in keyof TFields as TFields[Key] extends RequiredField
+          ? never
+          : Key]?: FieldInputValue<TFields[Key]> | null;
+      }
+    >
+  : never;
 
 /** {@link InferFields} for writes: every value as {@link FieldInputValue}. */
 export type InferInputFields<TFields extends FieldMap> = {
@@ -671,6 +806,14 @@ function number(options: NumberFieldOptions = {}): NumberField {
   return createField<'number', number, NumberFieldOptions>('number', options);
 }
 
+/** An exact amount, as a string: `defineField.decimal({ scale: 2, min: '0', currency: 'EUR' })`. */
+function decimal<const TOptions extends DecimalFieldOptions>(
+  options: TOptions
+): FieldDefinition<'decimal', string, TOptions>;
+function decimal(options: DecimalFieldOptions): DecimalField {
+  return createField<'decimal', string, DecimalFieldOptions>('decimal', options);
+}
+
 function boolean(): FieldDefinition<'boolean', boolean, EmptyOptions>;
 function boolean<const TOptions extends BooleanFieldOptions>(
   options: TOptions
@@ -775,9 +918,8 @@ function array(options: ArrayFieldOptions): ArrayField {
 }
 
 /**
- * A repeatable list where each row picks one of `blocks`, discriminated by `blockType`. Rows stay
- * typed as {@link BlockValue} rather than a discriminated union — narrowing on `blockType` is a
- * consumer-side concern, and a precise union here makes the recursive field types unresolvable.
+ * A repeatable list where each row picks one of `blocks`, discriminated by `blockType`. With literal
+ * slugs, {@link FieldValue} is a union to narrow on `blockType` (spec 121): {@link BlockRow}.
  */
 function blocks<const TOptions extends BlocksFieldOptions>(
   options: TOptions
@@ -789,6 +931,7 @@ function blocks(options: BlocksFieldOptions): BlocksField {
 export const defineField = {
   text,
   number,
+  decimal,
   boolean,
   date,
   relation,
@@ -819,8 +962,24 @@ function reservedSlugError(kind: 'Collection' | 'Global', slug: string): string[
     : [];
 }
 
-function conditionErrors(kind: 'Collection' | 'Global', slug: string, fields: FieldMap): string[] {
-  return validateFieldConditions(fields).map((message) => `${kind} "${slug}" field ${message}`);
+function fieldErrors(kind: 'Collection' | 'Global', slug: string, fields: FieldMap): string[] {
+  return [...validateFieldStructure(fields), ...validateFieldConditions(fields)].map(
+    (message) => `${kind} "${slug}" field ${message}`
+  );
+}
+
+/**
+ * Whether `row` is a valid row of `block` (spec 121): its `blockType` matches and its values pass the
+ * block's field validation. For rows whose schema TypeScript cannot know — JSON from elsewhere, a broad
+ * {@link BlockValue}. On a typed document, comparing `blockType` is enough to narrow.
+ */
+export function isBlock<TBlock extends BlockDefinition>(
+  block: TBlock,
+  row: unknown
+): row is BlockRow<TBlock> {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return false;
+  const record = row as Record<string, unknown>;
+  return record.blockType === block.slug && validateFieldMap(block.fields, record).length === 0;
 }
 
 /**
@@ -840,7 +999,7 @@ export function defineCollection<
   const errors = [
     ...validateCollectionIdentifiers(config),
     ...validateCollectionIndexes(config),
-    ...conditionErrors('Collection', config.slug, config.fields),
+    ...fieldErrors('Collection', config.slug, config.fields),
     ...reservedSlugError('Collection', config.slug)
   ];
   if (errors.length > 0) {
@@ -858,7 +1017,7 @@ export function defineGlobal<
 ): GlobalDefinition<TSlug, TFields> & DraftsFlag<TDrafts> {
   const errors = [
     ...validateGlobalIdentifiers(config),
-    ...conditionErrors('Global', config.slug, config.fields),
+    ...fieldErrors('Global', config.slug, config.fields),
     ...reservedSlugError('Global', config.slug)
   ];
   if (errors.length > 0) {
@@ -915,6 +1074,11 @@ export {
   type FieldCondition,
   type FieldConditionValue
 } from './field-conditions.js';
+export { validateFieldStructure } from './field-structure.js';
+
+// Exact decimals (spec 121)
+export { DECIMAL_MAX_PRECISION, canonicalDecimal, compareDecimals } from './decimal.js';
+
 // Collection index validation
 export { validateCollectionIndexes } from './collection-indexes.js';
 

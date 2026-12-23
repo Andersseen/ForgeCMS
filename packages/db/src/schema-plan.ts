@@ -38,6 +38,7 @@ export const SCHEMA_CHANGE_KINDS = [
   'field-localized-changed',
   'field-cardinality-changed',
   'field-target-changed',
+  'field-scale-changed',
   'field-required-added',
   'field-default-changed',
   'index-added',
@@ -230,6 +231,8 @@ export interface FieldBaseline {
   many: boolean;
   /** relation/upload target collection. */
   target: string | null;
+  /** `decimal` fields only: stored fraction digits. */
+  scale?: number;
   required: boolean;
   /** The static `defaultValue` as JSON, `'dynamic'` for a non-JSON one (Date, function, ...), `null` when none. */
   default: string | null;
@@ -245,6 +248,7 @@ function fieldBaseline(field: AnyField): FieldBaseline {
     localized?: boolean;
     many?: boolean;
     collection?: unknown;
+    scale?: unknown;
     required?: boolean;
     defaultValue?: unknown;
   };
@@ -272,6 +276,7 @@ function fieldBaseline(field: AnyField): FieldBaseline {
     localized: options.localized === true,
     many: field.kind === 'relation' && options.many === true,
     target: referencing && typeof options.collection === 'string' ? options.collection : null,
+    ...(field.kind === 'decimal' && typeof options.scale === 'number' && { scale: options.scale }),
     required: options.required === true,
     default: defaultJson
   };
@@ -683,6 +688,19 @@ export async function planTable(
             ? 'Stored values are single ids; a many relation stores a JSON array of ids. Convert them in ' +
               'a reviewed migration.'
             : 'Stored values are JSON arrays of ids; choose the id to keep in a reviewed migration.'
+        });
+      }
+      if (previous.kind === current.kind && previous.scale !== current.scale) {
+        changes.push({
+          table,
+          kind: 'field-scale-changed',
+          target: { type: 'column', name: column.name },
+          classification: 'manual-migration',
+          stored: `${previous.scale} decimals`,
+          desired: `${current.scale} decimals`,
+          reason:
+            'Stored amounts are strings with exactly the previous number of decimals. Rewrite them with the ' +
+            'new one in a reviewed migration; dropping decimals is a rounding decision only you can make.'
         });
       }
       if (previous.target !== current.target) {

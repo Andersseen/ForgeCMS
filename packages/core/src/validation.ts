@@ -3,6 +3,7 @@ import type {
   ArrayFieldOptions,
   BlocksFieldOptions,
   CollectionDefinition,
+  DecimalFieldOptions,
   FieldMap,
   GroupFieldOptions,
   NumberFieldOptions,
@@ -10,6 +11,13 @@ import type {
   SelectFieldOptions,
   TextFieldOptions
 } from './index.js';
+import {
+  DECIMAL_MAX_PRECISION,
+  canonicalDecimal,
+  compareDecimals,
+  integerDigits,
+  parseDecimal
+} from './decimal.js';
 import { isRichTextContent } from './richtext.js';
 
 export interface ValidationError {
@@ -22,6 +30,9 @@ export type ValidationErrorCode =
   | 'required'
   | 'type_text'
   | 'type_number'
+  | 'type_decimal'
+  | 'decimal_scale'
+  | 'decimal_precision'
   | 'type_boolean'
   | 'type_date'
   | 'type_relation'
@@ -66,6 +77,74 @@ function isEmptyLocaleMap(value: unknown): boolean {
   );
 }
 
+/** A localized field's stored value: an object of locale → value, each value checked on its own. */
+function validateLocaleMap(
+  value: unknown,
+  fieldName: string,
+  typeCode: ValidationErrorCode,
+  typeLabel: string,
+  isValid: (localeValue: unknown) => boolean
+): ValidationError[] {
+  if (!isPlainObject(value)) {
+    return [
+      createError(fieldName, typeCode, `Field "${fieldName}" must be an object with locale keys.`)
+    ];
+  }
+  return Object.entries(value)
+    .filter(([, localeValue]) => !isValid(localeValue))
+    .map(([locale]) =>
+      createError(
+        fieldName,
+        typeCode,
+        `Field "${fieldName}" locale "${locale}" must be a ${typeLabel}.`
+      )
+    );
+}
+
+function validateDecimal(
+  options: DecimalFieldOptions,
+  value: unknown,
+  fieldName: string
+): ValidationError[] {
+  const { scale, precision = DECIMAL_MAX_PRECISION, min, max } = options;
+  if (typeof value !== 'string' || !parseDecimal(value)) {
+    const example = canonicalDecimal('19', scale) ?? '19';
+    return [
+      createError(
+        fieldName,
+        'type_decimal',
+        `Field "${fieldName}" must be a decimal string such as "${example}": digits and one point, ` +
+          `no spaces, commas or exponent${typeof value === 'number' ? '. Numbers are not exact' : ''}.`
+      )
+    ];
+  }
+  if (canonicalDecimal(value, scale) === null) {
+    return [
+      createError(
+        fieldName,
+        'decimal_scale',
+        `Field "${fieldName}" must have at most ${scale} decimals.`
+      )
+    ];
+  }
+  if (integerDigits(value) > precision - scale) {
+    return [
+      createError(
+        fieldName,
+        'decimal_precision',
+        `Field "${fieldName}" must have at most ${precision - scale} digits before the point.`
+      )
+    ];
+  }
+  if (min !== undefined && compareDecimals(value, min) < 0) {
+    return [createError(fieldName, 'min', `Field "${fieldName}" must be at least ${min}.`)];
+  }
+  if (max !== undefined && compareDecimals(value, max) > 0) {
+    return [createError(fieldName, 'max', `Field "${fieldName}" must be at most ${max}.`)];
+  }
+  return [];
+}
+
 function validateTextLike(
   field: AnyField,
   value: unknown,
@@ -75,27 +154,8 @@ function validateTextLike(
 ): ValidationError[] {
   const errors: ValidationError[] = [];
 
-  // Localized fields store values as objects with locale keys
   if (field.options.localized === true) {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      errors.push(
-        createError(fieldName, typeCode, `Field "${fieldName}" must be an object with locale keys.`)
-      );
-      return errors;
-    }
-    // Validate each locale value
-    for (const [locale, localeValue] of Object.entries(value)) {
-      if (typeof localeValue !== 'string') {
-        errors.push(
-          createError(
-            fieldName,
-            typeCode,
-            `Field "${fieldName}" locale "${locale}" must be a ${typeLabel}.`
-          )
-        );
-      }
-    }
-    return errors;
+    return validateLocaleMap(value, fieldName, typeCode, typeLabel, (v) => typeof v === 'string');
   }
 
   if (typeof value !== 'string') {
@@ -265,6 +325,11 @@ export function validateField(
       break;
     }
 
+    case 'decimal': {
+      errors.push(...validateDecimal(field.options, value, fieldName));
+      break;
+    }
+
     case 'boolean': {
       if (typeof value !== 'boolean') {
         errors.push(
@@ -373,6 +438,18 @@ export function validateField(
     }
 
     case 'richtext': {
+      if (opts.localized === true) {
+        errors.push(
+          ...validateLocaleMap(
+            value,
+            fieldName,
+            'type_richtext',
+            'rich text document (an array of nodes)',
+            isRichTextContent
+          )
+        );
+        break;
+      }
       if (!isRichTextContent(value)) {
         errors.push(
           createError(
