@@ -96,11 +96,13 @@ packages talk to the outside world. Read [Core concepts](/docs/concepts) for the
 
 ## Where to go next
 
+**Start here: the [Angular/Analog quickstart](/docs/angular-quickstart)**, from an empty folder to a working admin. Everything below is for later.
+
 - [What's new since 1.0](/docs/whats-new) — the features added in each release.
 - [ForgeCMS roadmap](/docs/roadmap) — what is already available and what comes next.
-- [Server quickstart](/docs/server-quickstart) and [Angular/Analog quickstart](/docs/angular-quickstart) — the two verified starting paths.
+- [Server quickstart](/docs/server-quickstart) — ForgeCMS without Angular or the admin.
 - [Small project guide](/docs/small-project-guide) — users, cookie auth, posts, and a working admin.
-- [Quickstart](/docs/quickstart) — the bare Local API path with in-memory adapters.
+- [Local API only](/docs/quickstart) — the bare Local API path with in-memory adapters.
 - [Troubleshooting](/docs/troubleshooting) and the [intentional limitations](https://github.com/Andersseen/ForgeCMS/blob/main/docs/LIMITATIONS.md).
 - [Core concepts](/docs/concepts) — the mental model, in one page.
 - [Collections](/docs/collections) and [Fields](/docs/fields) — the modelling reference.

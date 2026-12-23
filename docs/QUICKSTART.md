@@ -1,19 +1,19 @@
 # QUICKSTART — build your first ForgeCMS
 
-There are two canonical starting paths. Both are written for a project **outside this monorepo**, install only published `@forge-cms/*` packages, and are
-verified: `pnpm docs:verify:consumers` installs each one into a clean temporary project from the packed tarballs (strict peers, no workspace shortcuts), builds it and
-runs it.
+**Start with the [Angular/Analog quickstart](../apps/www/src/content/docs/angular-quickstart.md)** (<https://forgecms.dev/docs/angular-quickstart>): from an empty folder to a working admin.
 
-| You are…                                        | Follow                                                                          | Packages                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| A server/TypeScript developer (no Angular)      | [Server quickstart](../apps/www/src/content/docs/server-quickstart.md)          | `core` · `db` · `auth` · `storage` · `api` · `runtime`         |
-| An Angular/Analog developer who wants the admin | [Angular/Analog quickstart](../apps/www/src/content/docs/angular-quickstart.md) | the above + `angular` · `admin` + the documented Angular peers |
+Two variants, when that is not your case:
 
-Prerequisites for both: **Node >= 22**, **pnpm 10**, TypeScript 5.9 with strict ESM output. The same pages are published at
-A third path, for **Analog 3 on Cloudflare Workers + D1** (one catch-all API route, binding-based first-administrator setup, cold-start SSR, Spanish admin), is in
-[ANALOG-CLOUDFLARE.md](ANALOG-CLOUDFLARE.md); it is exercised by `pnpm release:ssr:analog3` rather than `docs:verify:consumers`.
+| You are…                                  | Follow                                                                 | Packages                                               |
+| ----------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------ |
+| A server/TypeScript developer, no Angular | [Server quickstart](../apps/www/src/content/docs/server-quickstart.md) | `core` · `db` · `auth` · `storage` · `api` · `runtime` |
+| Deploying Analog 3 to Cloudflare Workers  | [ANALOG-CLOUDFLARE.md](ANALOG-CLOUDFLARE.md)                           | the quickstart's + `cloudflare`                        |
 
-<https://forge-cms.pages.dev/docs/server-quickstart> and <https://forge-cms.pages.dev/docs/angular-quickstart>.
+All of them are for a project **outside this monorepo** and install only published `@forge-cms/*` packages. How they are verified:
+
+- `pnpm docs:verify:consumers` builds and runs both quickstarts from the packed tarballs, on pinned versions with strict peers. `pnpm release:ssr:analog3` does it for the Cloudflare one.
+- `node scripts/docs/follow-guides.mjs` follows both pages literally with the `@latest` version of everything. It runs daily
+  ([quickstart-latest.yml](../.github/workflows/quickstart-latest.yml)); `--packed` tries a page before the release it documents.
 
 After a quickstart:
 

@@ -43,7 +43,7 @@ import { ProductShowcaseComponent } from './product-showcase.component';
             <a
               voltButton
               size="lg"
-              [routerLink]="site.docsPath('small-project-guide')"
+              [routerLink]="site.docsPath('angular-quickstart')"
               class="forge-brand-button"
               >{{ t('hero.startBuilding') }} <lmn-arrow-right [size]="20"
             /></a>

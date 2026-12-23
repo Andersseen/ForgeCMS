@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { collectionResource } from '@forge-cms/angular';
 
 @Component({
-  selector: 'app-home-page',
+  selector: 'app-home',
   imports: [RouterLink],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>My site</h1>
     <a routerLink="/admin">Admin</a>
@@ -24,7 +23,7 @@ import { collectionResource } from '@forge-cms/angular';
     }
   `
 })
-export class HomePage {
+export default class Home {
   // Anonymous read of published posts through the typed client.
   protected readonly posts = collectionResource(() => ({
     collection: 'posts',

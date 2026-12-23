@@ -5,6 +5,8 @@ group: Getting started
 order: 4
 ---
 
+Esta es la versión larga, para después del [Angular/Analog quickstart](/docs/angular-quickstart) (en inglés).
+
 Tienes un proyecto pequeño de Angular/Analog. Quieres usuarios, un inicio de sesión, un panel de
 administración protegido y un par de tipos de contenido. Esta página es ese camino, de principio a
 fin, y aquí nada es una aspiración: cada fragmento es el mismo código que demuestra

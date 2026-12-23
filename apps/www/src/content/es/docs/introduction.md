@@ -111,13 +111,15 @@ panorama completo.
 
 ## Adónde ir después
 
+**Empieza aquí: el [Angular/Analog quickstart](/docs/angular-quickstart)** (en inglés), de una carpeta vacía a un panel de administración que
+funciona. Todo lo demás es para más adelante.
+
 - [What's new since 1.0](/docs/whats-new) (en inglés): las funciones añadidas en cada versión.
 - [Hoja de ruta de ForgeCMS](/docs/roadmap) (en inglés): lo que ya está disponible y lo que viene después.
-- [Server quickstart](/docs/server-quickstart) y [Angular/Analog quickstart](/docs/angular-quickstart)
-  (en inglés): los dos caminos de inicio verificados.
+- [Server quickstart](/docs/server-quickstart) (en inglés): ForgeCMS sin Angular ni panel de administración.
 - [Guía para un proyecto pequeño](/es/docs/small-project-guide): usuarios, autenticación con cookies,
   entradas y un panel de administración que funciona.
-- [Inicio rápido](/es/docs/quickstart): el camino mínimo con la Local API y adaptadores en memoria.
+- [Solo la Local API](/es/docs/quickstart): el camino mínimo con la Local API y adaptadores en memoria.
 - [Troubleshooting](/docs/troubleshooting) y las
   [limitaciones intencionadas](https://github.com/Andersseen/ForgeCMS/blob/main/docs/LIMITATIONS.md)
   (en inglés).
