@@ -1,12 +1,14 @@
 import { defineField } from '@forge-cms/core';
 import type { AnyField, CmsUser, CollectionDefinition, Version } from '@forge-cms/core';
-import type { DatabaseAdapter, DatabaseRecord } from '@forge-cms/db';
+import type { AuthUser, UserRole } from '@forge-cms/auth';
+import { hasAnyRole } from '@forge-cms/auth';
+import type { DatabaseAdapter, DatabaseRecord, DatabaseWhere } from '@forge-cms/db';
 import { isUniqueConstraintError as isDbUniqueConstraintError } from '@forge-cms/db';
 import type { OperationContext } from './context.js';
-import { ConcurrentModificationError, NotFoundError } from './errors.js';
+import { AccessDeniedError, ConcurrentModificationError, NotFoundError } from './errors.js';
 import { documentMatches } from './access.js';
 import { checkAccess, statusConstraint } from './read-policy.js';
-import { filterReadableFields } from './field-access.js';
+import { declaredContent, filterReadableFields } from './field-access.js';
 import { FORGE_OWNED_KEYS } from './system-fields.js';
 
 export interface ListVersionsArgs {
@@ -72,22 +74,36 @@ function autosaveEnabled(collection: CollectionDefinition): boolean {
   return false;
 }
 
+/** What an access-checked caller may see of one document's history. */
+interface HistoryAccess {
+  owner: DatabaseRecord;
+  /** The collection's read constraint: applied to every snapshot, not only to the current document. */
+  where: DatabaseWhere | undefined;
+  /** Whether snapshots that were never public are visible. */
+  drafts: boolean;
+}
+
 /**
- * A version's history must not tell an untrusted caller anything about its owning document that the
- * document's own read policy wouldn't already tell them (spec 058 §2 / maintainer brief §2). This
- * mirrors `findByID`'s own owner-lookup: collection-level denial surfaces as `403` (matching a normal
- * denied read), a missing owner or a row/draft mismatch surfaces as `404` (never confirms whether a
- * hidden document exists), exactly like `findByID` already behaves for a single document by id.
+ * Who may see which version (specs 058, 120). Being able to read a document is not enough to read
+ * everything it ever contained:
  *
- * Only called when `overrideAccess === false` — a trusted Local API call skips this entirely, same as
- * every other operation's `overrideAccess: true` default.
+ * 1. The caller must be able to read the current document, exactly as `findByID` decides it: collection
+ *    denial is a `403`; a missing owner, a row outside the read constraint or a draft an anonymous caller may
+ *    not see is a `404` (never confirming a hidden document exists).
+ * 2. The read constraint must also match the snapshot itself — a document handed over to another owner or
+ *    tenant does not take its earlier content along.
+ * 3. On a `drafts: true` collection a snapshot that is not `published` is editorial material: it needs
+ *    **update** access to the document ({@link mayEdit}). Everyone else sees published snapshots only.
+ *
+ * Only called when `overrideAccess === false`.
  */
-async function assertOwnerReadable(
+async function historyAccess(
   ctx: OperationContext,
   collection: CollectionDefinition,
   documentId: string,
-  user: CmsUser | null
-): Promise<void> {
+  user: CmsUser | null,
+  writeRoles: UserRole[] | undefined
+): Promise<HistoryAccess> {
   const owner = await ctx.adapters.database.findById(collection.slug, documentId);
   if (!owner) throw new NotFoundError(`Document '${documentId}' not found`);
 
@@ -107,14 +123,108 @@ async function assertOwnerReadable(
   if (status && !documentMatches(owner, status)) {
     throw new NotFoundError(`Document '${documentId}' not found`);
   }
+  return {
+    owner,
+    where: decision.where,
+    drafts: collection.drafts !== true || (await mayEdit(collection, owner, user, writeRoles))
+  };
 }
 
 /**
- * Lists all versions of a document, newest first.
+ * Whether the caller has update access to `owner`. A collection without an `access.update` rule leaves that
+ * decision to the HTTP route's write roles; the Local API has no route, so it uses the default ones.
+ */
+async function mayEdit(
+  collection: CollectionDefinition,
+  owner: DatabaseRecord,
+  user: CmsUser | null,
+  writeRoles: UserRole[] | undefined
+): Promise<boolean> {
+  if (collection.access?.update === undefined) {
+    return user !== null && hasAnyRole(user as AuthUser, writeRoles ?? ['admin', 'editor']);
+  }
+  try {
+    const decision = await checkAccess(collection, 'update', {
+      user,
+      overrideAccess: false,
+      id: owner.id as string,
+      data: {},
+      doc: owner
+    });
+    return !decision.where || documentMatches(owner, decision.where);
+  } catch (err) {
+    if (err instanceof AccessDeniedError) return false;
+    throw err;
+  }
+}
+
+/** The snapshot as the document row it was, for a read constraint. A field it lacks matches no value. */
+function snapshotRow(version: Version, owner: DatabaseRecord): DatabaseRecord {
+  return {
+    ...version.data,
+    id: version.documentId,
+    created_at: owner.created_at,
+    updated_at: version.createdAt
+  };
+}
+
+function isVisible(version: Version, access: HistoryAccess): boolean {
+  if (!access.drafts && version.data._status !== 'published') return false;
+  return !access.where || documentMatches(snapshotRow(version, access.owner), access.where);
+}
+
+async function readableVersion(
+  version: Version,
+  collection: CollectionDefinition,
+  user: CmsUser | null
+): Promise<Version> {
+  const data = declaredContent(collection, version.data);
+  return { ...version, data: await filterReadableFields(data, collection, user) };
+}
+
+/**
+ * Refuses an access-checked restore of a snapshot the caller may not read (spec 120): the restore returns
+ * the document, so it would otherwise hand out content {@link getVersion} hides. Update access itself is
+ * decided by `update()`; a caller who may write but not read gets nothing back, as for any other write.
+ */
+export async function assertRestorable(
+  ctx: OperationContext,
+  collection: CollectionDefinition,
+  version: Version,
+  user: CmsUser | null
+): Promise<void> {
+  const owner = await ctx.adapters.database.findById(collection.slug, version.documentId);
+  if (!owner) return;
+  let where: DatabaseWhere | undefined;
+  try {
+    ({ where } = await checkAccess(collection, 'read', {
+      user,
+      overrideAccess: false,
+      id: version.documentId,
+      doc: owner
+    }));
+  } catch (err) {
+    if (err instanceof AccessDeniedError) return;
+    throw err;
+  }
+  if (!isVisible(version, { owner, where, drafts: true })) {
+    throw new NotFoundError(`Version '${version.id}' not found`);
+  }
+}
+
+const HISTORY_SCAN_PAGE = 100;
+
+/**
+ * Lists all versions of a document, newest first. With `overrideAccess: false`, only the versions the caller
+ * may see ({@link historyAccess}); `limit`/`offset` then count those.
+ *
+ * `writeRoles` is for the HTTP layer: the roles its update route accepts when the collection has no
+ * `access.update` rule.
  */
 export async function listVersions(
   ctx: OperationContext,
-  args: ListVersionsArgs
+  args: ListVersionsArgs,
+  writeRoles?: UserRole[]
 ): Promise<Version[]> {
   const collection = getCollectionOrThrow(ctx, args.collection);
   if (!versionsEnabled(collection)) {
@@ -122,39 +232,70 @@ export async function listVersions(
   }
 
   const user = args.user ?? null;
-  const overrideAccess = args.overrideAccess !== false;
-  if (!overrideAccess) {
-    await assertOwnerReadable(ctx, collection, args.documentId, user);
+  const access =
+    args.overrideAccess === false
+      ? await historyAccess(ctx, collection, args.documentId, user, writeRoles)
+      : undefined;
+  const readPage = async (
+    where: DatabaseWhere,
+    page: { limit?: number; offset?: number }
+  ): Promise<Version[]> =>
+    (
+      await ctx.adapters.database.findMany({
+        collection: versionsCollectionSlug(collection.slug),
+        where,
+        sort: 'versionNumber',
+        order: 'desc',
+        ...page
+      })
+    ).map(toVersion);
+
+  let versions: Version[];
+  if (!access || (access.drafts && !access.where)) {
+    versions = await readPage(
+      { documentId: args.documentId },
+      {
+        ...(args.limit !== undefined && { limit: args.limit }),
+        ...(args.offset !== undefined && { offset: args.offset })
+      }
+    );
+  } else {
+    // Visibility depends on the snapshot's JSON, which no query can address: walk the history newest first
+    // and stop as soon as the requested page is full.
+    const offset = args.offset ?? 0;
+    const end = args.limit === undefined ? Number.POSITIVE_INFINITY : offset + args.limit;
+    const visible: Version[] = [];
+    let before: number | undefined;
+    while (visible.length < end) {
+      const page = await readPage(
+        {
+          documentId: args.documentId,
+          ...(before !== undefined && { versionNumber: { lt: before } })
+        },
+        { limit: HISTORY_SCAN_PAGE }
+      );
+      visible.push(...page.filter((version) => isVisible(version, access)));
+      before = page.at(-1)?.versionNumber;
+      if (page.length < HISTORY_SCAN_PAGE) break;
+    }
+    versions = visible.slice(offset, end);
   }
-
-  const versionsCollection = `_versions_${args.collection}`;
-  const records = await ctx.adapters.database.findMany({
-    collection: versionsCollection,
-    where: { documentId: args.documentId },
-    sort: 'versionNumber',
-    order: 'desc',
-    ...(args.limit !== undefined && { limit: args.limit }),
-    ...(args.offset !== undefined && { offset: args.offset })
-  });
-
-  const versions = records.map(toVersion);
-  if (overrideAccess) return versions;
-
-  return Promise.all(
-    versions.map(async (version) => ({
-      ...version,
-      data: await filterReadableFields(version.data, collection, user)
-    }))
-  );
+  if (!access) return versions;
+  return Promise.all(versions.map((version) => readableVersion(version, collection, user)));
 }
 
 /**
  * Gets a specific version by id. `overrideAccess: true` (the default, matching every other Local API
  * method) returns the raw, unfiltered snapshot with no owner-visibility check — used internally by
  * {@link import('./operations.js').restoreVersion}, where the authoritative access gate is the
- * subsequent `update()` call, not this read.
+ * subsequent `update()` call, not this read. With `overrideAccess: false`, a version the caller may not see
+ * ({@link historyAccess}) is a `404`, like one that does not exist.
  */
-export async function getVersion(ctx: OperationContext, args: GetVersionArgs): Promise<Version> {
+export async function getVersion(
+  ctx: OperationContext,
+  args: GetVersionArgs,
+  writeRoles?: UserRole[]
+): Promise<Version> {
   const collection = getCollectionOrThrow(ctx, args.collection);
   if (!versionsEnabled(collection)) {
     throw new Error(`Collection '${args.collection}' does not have versions enabled`);
@@ -169,8 +310,9 @@ export async function getVersion(ctx: OperationContext, args: GetVersionArgs): P
   const overrideAccess = args.overrideAccess !== false;
   if (overrideAccess) return version;
 
-  await assertOwnerReadable(ctx, collection, version.documentId, user);
-  return { ...version, data: await filterReadableFields(version.data, collection, user) };
+  const access = await historyAccess(ctx, collection, version.documentId, user, writeRoles);
+  if (!isVisible(version, access)) throw new NotFoundError(`Version '${args.versionId}' not found`);
+  return readableVersion(version, collection, user);
 }
 
 /** Attempts (in total) manual {@link createVersion} makes to allocate a version number under contention. */

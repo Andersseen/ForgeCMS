@@ -258,45 +258,26 @@ The other content routes —
 **Media** — uploaded files are served by `handleFile`, which applies the owning document's access rules, at the storage adapter's default URL `GET /api/media/[...key]`
 ([`[...key].get.ts`](https://github.com/Andersseen/ForgeCMS/blob/main/docs/examples/analog-quickstart/src/server/routes/api/media/[...key].get.ts)).
 
-**First admin** — the first user ever created is always an admin. This route creates it and signs it in, and refuses once any user exists:
+**First admin** — the first user ever created is always an admin, so creating it must not be open to whoever finds the site first. `handleBootstrapAdmin` requires your installation secret, creates one administrator even under concurrent requests, and refuses once any user exists:
 
 <!-- snippet: docs/examples/analog-quickstart/src/server/routes/api/bootstrap-admin.post.ts -->
 
 ```ts
-import {
-  createError,
-  defineEventHandler,
-  readBody,
-  setResponseHeader,
-  setResponseStatus
-} from 'h3';
-import { buildSessionCookie, type UsersCollectionAuthAdapter } from '@forge-cms/auth';
-import { sessionCookie } from '../../context';
+import { defineEventHandler } from 'h3';
+import { handleBootstrapAdmin } from '@forge-cms/runtime';
+import { apiContext, sessionCookie } from '../../context';
 import { getServerRuntime } from '../../runtime';
 
-// Creates the FIRST user, who is always an admin, and signs them in. Refuses once any user exists.
+// Creates the FIRST administrator and signs them in. The caller must send SETUP_TOKEN in the
+// `x-forge-setup-secret` header; without that setting nobody can create one. 409 once any user exists.
 export default defineEventHandler(async (event) => {
   const runtime = await getServerRuntime();
-  const auth = runtime.adapters.auth as UsersCollectionAuthAdapter;
-
-  if ((await auth.listUsers()).length > 0) {
-    throw createError({ statusCode: 409, statusMessage: 'Already initialized' });
-  }
-
-  const body = (await readBody<{ email?: string; password?: string }>(event)) ?? {};
-  if (!body.email || !body.password) {
-    throw createError({ statusCode: 400, statusMessage: 'Missing email or password' });
-  }
-
-  const created = await auth.createUser({ email: body.email, password: body.password });
-  if (!created.ok) throw createError({ statusCode: 400, statusMessage: created.reason });
-
-  const login = await auth.login(body.email, body.password);
-  if (login.ok)
-    setResponseHeader(event, 'set-cookie', buildSessionCookie(login.token, sessionCookie));
-
-  setResponseStatus(event, 201);
-  return { data: { user: created.user } };
+  return handleBootstrapAdmin(apiContext(event), {
+    runtime,
+    secret: () => process.env['SETUP_TOKEN'],
+    startSession: true,
+    cookie: sessionCookie
+  });
 });
 ```
 
@@ -395,21 +376,23 @@ workspace and sign-up, see [Admin UI](/docs/admin-ui#mounting-somewhere-other-th
 
 ```sh
 echo "AUTH_SECRET=$(openssl rand -base64 32)" > .env
+echo "SETUP_TOKEN=$(openssl rand -hex 24)" >> .env
 pnpm exec vite dev
 ```
 
-Create the first admin once (the route refuses a second call with `409`):
+Create the first admin once, with the setup token from `.env` (a wrong or missing one is `401`, a second call `409`):
 
 ```sh
 curl -X POST http://localhost:5173/api/bootstrap-admin \
   -H 'content-type: application/json' \
+  -H "x-forge-setup-secret: $(sed -n 's/^SETUP_TOKEN=//p' .env)" \
   -d '{"email":"admin@example.com","password":"a-long-passphrase"}'
 ```
 
 Open `/admin`: you are redirected to `/admin/login`; sign in and you land on `/admin/collections`, where the `posts` workspace lets you create, edit, publish and delete — generated from the definition above.
 Anonymous visitors to `/` see only published posts.
 
-For a production build, run `pnpm exec vite build`, then start the server with `AUTH_SECRET=… NODE_ENV=production node dist/analog/server/index.mjs`. `NODE_ENV=production` makes the session cookie
+For a production build, run `pnpm exec vite build`, then start the server with `AUTH_SECRET=… SETUP_TOKEN=… NODE_ENV=production node dist/analog/server/index.mjs`. `NODE_ENV=production` makes the session cookie
 `Secure`, so serve it over HTTPS.
 
 ## Where next

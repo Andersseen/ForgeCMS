@@ -19,7 +19,7 @@ import { CmsApiService, parseRichTextProfile, type RichTextHrefPolicy } from '@f
 import { VoltTextarea, buttonVariants } from '@voltui/components';
 import { ForgeAdminI18n } from './admin-i18n.js';
 import { describeAdminError } from './admin-error.js';
-import { documentImageUrl, documentLabel } from './document-label.js';
+import { documentImageUrl, documentLabel, labelLocales } from './document-label.js';
 import type {
   RichTextBlockChoice,
   RichTextEngine,
@@ -569,7 +569,8 @@ export class ForgeRichTextEditorComponent {
 
   valueChange = output<unknown>();
 
-  protected readonly m = inject(ForgeAdminI18n).m;
+  private readonly i18n = inject(ForgeAdminI18n);
+  protected readonly m = this.i18n.m;
   private readonly api = inject(CmsApiService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -1045,7 +1046,7 @@ export class ForgeRichTextEditorComponent {
         if (url === null) continue;
         const item = {
           id: String((doc as Record<string, unknown>).id),
-          label: documentLabel(doc),
+          label: documentLabel(doc, undefined, labelLocales(this.i18n.locale())),
           url
         };
         items.push(item);
@@ -1078,7 +1079,7 @@ export class ForgeRichTextEditorComponent {
       // No fabricated fields: the description lives on the rich-text node, written by a person.
       const doc = (await this.api.uploadFile(collection, file)) as Record<string, unknown>;
       const id = String(doc.id);
-      const label = documentLabel(doc);
+      const label = documentLabel(doc, undefined, labelLocales(this.i18n.locale()));
       const url = documentImageUrl(doc);
       this.images.set(`${collection}\u0000${id}`, {
         status: url === null ? 'unavailable' : 'ready',
@@ -1171,7 +1172,10 @@ export class ForgeRichTextEditorComponent {
           this.images.set(`${collection}\u0000${id}`, {
             status: url === null ? 'unavailable' : 'ready',
             url,
-            label: doc === undefined ? id : documentLabel(doc)
+            label:
+              doc === undefined
+                ? id
+                : documentLabel(doc, undefined, labelLocales(this.i18n.locale()))
           });
         }
       }

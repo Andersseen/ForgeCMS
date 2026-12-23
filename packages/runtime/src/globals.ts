@@ -30,7 +30,7 @@ import {
   runBeforeValidateHooks,
   runFieldHooks
 } from './hooks.js';
-import { assertWritableFields, filterReadableFields, FieldAccessError } from './field-access.js';
+import { authorizeFieldWrites, fieldOf, filterReadableFields } from './field-access.js';
 import { screenHookOutput, screenUpdateInput } from './system-fields.js';
 import {
   isLocalizedField,
@@ -298,30 +298,30 @@ export async function updateGlobal(
   const stored = existing ?? {};
   const input = screenUpdateInput(args.data, stored);
 
-  if (args.overrideAccess === false) {
-    try {
-      await assertWritableFields(input, collectionProxy, user, operation);
-    } catch (err) {
-      if (err instanceof FieldAccessError) throw new AccessDeniedError(err.message);
-      throw err;
-    }
-  }
+  const { data: permitted, carried } = await authorizeFieldWrites(
+    input,
+    collectionProxy,
+    args,
+    operation,
+    existing !== null ? { existing } : {}
+  );
 
-  // A locale write merges into the stored per-locale maps, so it is derived from `existing` and must
+  // A locale write (or one carrying over protected nested values, spec 120) is derived from `existing` and must
   // commit only while the row is still the one it was merged from (compare-and-set below).
   const localized = storeLocalizedDocument(
-    input,
+    permitted,
     collectionProxy,
     args.locale,
     existing ?? undefined
   );
-  const mergesLocales =
+  const mergesStored =
     existing !== null &&
-    args.locale !== undefined &&
-    Object.keys(input).some((name) => {
-      const field = global.fields[name];
-      return field !== undefined && isLocalizedField(field);
-    });
+    (carried ||
+      (args.locale !== undefined &&
+        Object.keys(input).some((name) => {
+          const field = fieldOf(global, name);
+          return field !== undefined && isLocalizedField(field);
+        })));
 
   const seeded = existing
     ? applyAutoSlugs(collectionProxy, localized, existing)
@@ -400,7 +400,7 @@ export async function updateGlobal(
     global,
     data,
     existing,
-    compareAndSet: mergesLocales,
+    compareAndSet: mergesStored,
     accessWhere: decision.where,
     assertions: targets.size > 0 ? targetAssertions(targets) : []
   });

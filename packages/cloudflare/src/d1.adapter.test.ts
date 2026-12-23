@@ -32,9 +32,13 @@ type ParsedWhereNode =
   | { type: 'or'; children: ParsedWhereNode[] }
   | { type: 'cmp'; key: string; op: '=' | '!=' | '>' | '>=' | '<' | '<='; value: unknown }
   | { type: 'in'; key: string; values: unknown[] }
-  | { type: 'like'; key: string; value: string }
+  | { type: 'instr'; key: string; value: string }
+  | { type: 'null'; key: string; negated: boolean }
   | { type: 'jsonEachContains'; key: string; value: unknown }
   | { type: 'const'; value: boolean };
+
+/** SQLite's `lower()` without ICU: ASCII letters only. */
+const lowerAscii = (text: string): string => text.replace(/[A-Z]/g, (c) => c.toLowerCase());
 
 /**
  * A small recursive-descent parser for the parenthesized `and`/`or` WHERE clauses
@@ -178,9 +182,14 @@ class WhereClauseParser {
       return { type: 'in', key: inMatch[1]!, values };
     }
 
-    const likeMatch = text.match(/^"([^"]+)"\s+LIKE\s+\?$/i);
-    if (likeMatch) {
-      return { type: 'like', key: likeMatch[1]!, value: this.nextValue() as string };
+    const instrMatch = text.match(/^instr\(lower\("([^"]+)"\), \?\) > 0$/);
+    if (instrMatch) {
+      return { type: 'instr', key: instrMatch[1]!, value: this.nextValue() as string };
+    }
+
+    const nullMatch = text.match(/^"([^"]+)" IS (NOT )?NULL$/);
+    if (nullMatch) {
+      return { type: 'null', key: nullMatch[1]!, negated: nullMatch[2] !== undefined };
     }
 
     const cmpMatch = text.match(/^"?([A-Za-z_][A-Za-z0-9_]*)"?\s*(!=|>=|<=|>|<|=)\s*\?$/);
@@ -212,11 +221,12 @@ function evalWhereNode(row: Record<string, unknown>, node: ParsedWhereNode | und
       return node.value;
     case 'in':
       return node.values.includes(row[node.key]);
-    case 'like': {
-      const pattern = String(node.value).replace(/^%|%$/g, '');
+    case 'instr': {
       const rowValue = row[node.key];
-      return typeof rowValue === 'string' && rowValue.includes(pattern);
+      return typeof rowValue === 'string' && lowerAscii(rowValue).includes(node.value);
     }
+    case 'null':
+      return ((row[node.key] ?? null) === null) !== node.negated;
     case 'jsonEachContains': {
       const raw = row[node.key];
       if (typeof raw !== 'string') return false;
@@ -229,6 +239,8 @@ function evalWhereNode(row: Record<string, unknown>, node: ParsedWhereNode | und
     }
     case 'cmp': {
       const rowValue = row[node.key];
+      // SQL: a comparison with NULL is never true.
+      if (rowValue === null || rowValue === undefined || node.value === null) return false;
       switch (node.op) {
         case '=':
           return rowValue === node.value;

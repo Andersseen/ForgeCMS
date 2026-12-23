@@ -2,10 +2,8 @@ import type { FieldMeta } from '@forge-cms/angular';
 
 /**
  * Operators the editorial filter builder may offer (spec 117). They are exactly the `DatabaseWhere`
- * operators every adapter implements identically (InMemory, libSQL, D1). `ne` is deliberately absent:
- * its behaviour against a NULL/unset value differs between adapters (documented on `DatabaseWhere`),
- * so offering "not equals" would give different answers on different hosts. `in`/`containsValue` are
- * not offered either — nothing in the editor needs them yet.
+ * operators every adapter implements identically (InMemory, libSQL, D1). `ne`, `in`
+ * and `containsValue` are not offered: nothing in the editor needs them yet.
  */
 export type FilterOperator = 'contains' | 'eq' | 'gt' | 'gte' | 'lt' | 'lte';
 

@@ -6,6 +6,7 @@ import { getLogger } from '@forge-cms/core';
 import type { AuthUser, UserRole } from '@forge-cms/auth';
 import { ForgeAuthError, hasAnyRole } from '@forge-cms/auth';
 import * as operations from './operations.js';
+import * as versionOps from './versions.js';
 import type { PaginatedDocs } from './operations.js';
 import {
   AccessDeniedError,
@@ -14,6 +15,7 @@ import {
   isForgeError,
   toApiErrorBody
 } from './errors.js';
+import { fieldOf } from './field-access.js';
 import { assertCsrfSafe } from './csrf.js';
 import { assertNotAuthManaged } from './auth-managed.js';
 import { describeErrorForLog } from './safe-error.js';
@@ -58,6 +60,11 @@ export interface HandlerOptions<TEnv = unknown> {
   runtime: AnyForgeCmsRuntime<TEnv>;
   requireAuth?: boolean;
   allowedRoles?: UserRole[];
+  /**
+   * `handleListVersions`/`handleGetVersion` only: the roles your update route accepts. On a collection with
+   * drafts and no `access.update` rule, only they see unpublished versions. Default `['admin', 'editor']`.
+   */
+  writeRoles?: UserRole[];
   upload?: UploadLimits;
 }
 
@@ -122,7 +129,7 @@ function toErrorResponse(err: unknown, user: AuthUser | null): Response {
 // --- request parsing -------------------------------------------------------------------------
 
 function coerceScalar(collection: CollectionDefinition, key: string, value: string): unknown {
-  const field = collection.fields[key];
+  const field = fieldOf(collection, key);
   if (!field) return value;
 
   switch (field.kind) {
@@ -143,7 +150,7 @@ function coerceScalar(collection: CollectionDefinition, key: string, value: stri
 }
 
 function assertValidFilterField(collection: CollectionDefinition, key: string): void {
-  if (!isSortableSystemField(collection, key) && !collection.fields[key]) {
+  if (!isSortableSystemField(collection, key) && !fieldOf(collection, key)) {
     throw new InvalidQueryError(
       `Unknown filter field '${key}' for collection '${collection.slug}'`
     );
@@ -244,7 +251,7 @@ function parseSort(
     return { sort: parseStructuredSort(sortParam) };
   }
 
-  if (!isSortableSystemField(collection, sortParam) && !collection.fields[sortParam]) {
+  if (!isSortableSystemField(collection, sortParam) && !fieldOf(collection, sortParam)) {
     throw new InvalidQueryError(
       `Unknown sort field '${sortParam}' for collection '${collection.slug}'`
     );
@@ -541,7 +548,7 @@ async function parseMultipartBody<TEnv>(
 
   const fields: Record<string, unknown> = {};
   formData.forEach((value, name) => {
-    if (name !== 'file' && typeof value === 'string' && collection.fields[name]) {
+    if (name !== 'file' && typeof value === 'string' && fieldOf(collection, name)) {
       fields[name] = value;
     }
   });
@@ -809,14 +816,18 @@ export async function handleListVersions<TEnv = unknown>(
     const limit = parseLimit(url);
     const offset = parseOffset(url);
 
-    const versions = await options.runtime.listVersions({
-      collection: collectionSlug,
-      documentId: context.params!['id']!,
-      user,
-      overrideAccess: false,
-      ...(limit !== undefined && { limit }),
-      ...(offset !== undefined && { offset })
-    });
+    const versions = await versionOps.listVersions(
+      options.runtime,
+      {
+        collection: collectionSlug,
+        documentId: context.params!['id']!,
+        user,
+        overrideAccess: false,
+        ...(limit !== undefined && { limit }),
+        ...(offset !== undefined && { offset })
+      },
+      options.writeRoles
+    );
 
     return jsonResponse({ data: versions });
   } catch (err) {
@@ -838,12 +849,11 @@ export async function handleGetVersion<TEnv = unknown>(
       return errorResponse('INVALID_INPUT', 'Missing versionId parameter', 400);
     }
 
-    const version = await options.runtime.getVersion({
-      collection: collectionSlug,
-      versionId,
-      user,
-      overrideAccess: false
-    });
+    const version = await versionOps.getVersion(
+      options.runtime,
+      { collection: collectionSlug, versionId, user, overrideAccess: false },
+      options.writeRoles
+    );
 
     return jsonResponse({ data: version });
   } catch (err) {

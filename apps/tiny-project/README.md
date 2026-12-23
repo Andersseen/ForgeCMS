@@ -15,8 +15,10 @@ users`, `drafts: true`, role-gated writes) + one small upload-enabled `media` co
 staff write). Nothing else — no second content collection, no media UI of its own.
 
 Unlike every other app in this repo, **this one seeds nothing**. First run means zero rows, zero
-users — `POST /api/bootstrap-admin` (an app-local route, not a new Forge capability; see its own
-doc comment) is how the very first admin gets created, at `/setup`.
+users. The very first admin is created at `/setup` (`POST /api/bootstrap-admin`, Forge's
+`handleBootstrapAdmin`) by whoever holds the deployment's `SETUP_TOKEN` (at least 16 characters). A build
+without `SETUP_TOKEN` creates no admin; only `pnpm dev` works without one. Public signup, when enabled, stays
+closed until that admin exists.
 
 ## Commands
 

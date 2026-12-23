@@ -55,6 +55,7 @@ import { durableFileJourney } from './files.mjs';
 
 const ADMIN = { email: 'admin@journey.test', password: 'journey-admin-password-123' };
 const SECRET = randomBytes(48).toString('base64'); // ≥ 32 bytes; per run, localhost only
+const SETUP_TOKEN = randomBytes(24).toString('hex');
 const POST = {
   title: 'Production journey post',
   slug: 'production-journey-post',
@@ -163,6 +164,7 @@ function manifest(tarballs) {
       wrangler: VERSIONS.wrangler
     },
     // Forge's internal dependencies (admin → angular → core, runtime → db …) must resolve to the tarballs too.
+    packageManager: 'pnpm@10.11.0',
     pnpm: { overrides: tarballs, ...peerRules() }
   };
 }
@@ -369,6 +371,7 @@ async function launch(dir, profile, outDir, state, s3) {
       HOST: '127.0.0.1',
       NODE_ENV: 'production',
       AUTH_SECRET: SECRET,
+      SETUP_TOKEN,
       FORGE_SSR_ORIGIN: origin,
       DATABASE_URL: `file:${join(state.storage, 'forge.db')}`,
       S3_BUCKET: s3.bucket,
@@ -392,6 +395,8 @@ async function launch(dir, profile, outDir, state, s3) {
       state.storage,
       '--binding',
       `AUTH_SECRET=${SECRET}`,
+      '--binding',
+      `SETUP_TOKEN=${SETUP_TOKEN}`,
       '--binding',
       `FORGE_SSR_ORIGIN=${origin}`,
       '--show-interactive-dev-session=false'
@@ -812,6 +817,16 @@ async function journey({ profile, dir, outDir, s3 }) {
       '  ✓ fresh consumer: SSR renders the empty state and Not found (no admin, no posts)'
     );
 
+    // --- 2a. a fresh production build is not claimable by its first visitor (spec 120) --------------------
+    for (const headers of [{}, { 'x-forge-setup-secret': 'not-the-setup-token-123' }]) {
+      const refused = await fetch(`${origin()}/api/bootstrap-admin`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify({ email: 'intruder@journey.test', password: 'another-password-123' })
+      });
+      if (refused.status !== 401) fail(`bootstrap without the setup token: ${refused.status}`);
+    }
+
     // --- 2. first admin through the setup page, then sign out and in through the admin UI ----------------
     const context = await browser.newContext();
     const { page: adminPage, log: adminLog } = await open(context, { strict: false });
@@ -819,11 +834,12 @@ async function journey({ profile, dir, outDir, s3 }) {
     await hydrated(adminPage);
     await adminPage.locator('input[name="email"]').fill(ADMIN.email);
     await adminPage.locator('input[name="password"]').fill(ADMIN.password);
+    await adminPage.locator('input[name="setupSecret"]').fill(SETUP_TOKEN);
     await adminPage.getByRole('button', { name: 'Create admin' }).click();
     await adminPage.waitForURL('**/studio/collections**');
     const second = await fetch(`${origin()}/api/bootstrap-admin`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'x-forge-setup-secret': SETUP_TOKEN },
       body: JSON.stringify({ email: 'again@journey.test', password: 'another-password-123' })
     });
     if (second.status !== 409) fail(`a second bootstrap answered ${second.status}`);

@@ -63,7 +63,9 @@ curl "…/api/v1/products?name[contains]=laser"     # case-insensitive
 ```
 
 Operators: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` (comma-separated), `contains`, `containsValue`
-(relation-array membership, `relation({ many: true })` fields only). An unknown operator is a `400`.
+(relation-array membership, `relation({ many: true })` fields only). An unknown field or operator, or a value
+of the wrong type, is a `400`. What each operator does with missing values and special characters is in the
+[Local API guide](/docs/local-api).
 
 ### Nested queries (`?where=`)
 

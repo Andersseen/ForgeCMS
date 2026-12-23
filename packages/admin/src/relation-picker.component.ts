@@ -17,7 +17,7 @@ import { Router } from '@angular/router';
 import { CmsApiService } from '@forge-cms/angular';
 import type { CollectionMeta } from '@forge-cms/angular';
 import { VoltButton, VoltInput } from '@voltui/components';
-import { documentLabel, shortId } from './document-label.js';
+import { documentLabel, labelLocales, shortId } from './document-label.js';
 import { describeAdminError } from './admin-error.js';
 import { ForgeAdminI18n } from './admin-i18n.js';
 
@@ -144,7 +144,8 @@ export class ForgeRelationPickerComponent implements OnInit {
   private readonly api = inject(CmsApiService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
-  protected readonly m = inject(ForgeAdminI18n).m;
+  private readonly i18n = inject(ForgeAdminI18n);
+  protected readonly m = this.i18n.m;
 
   collection = input.required<string>();
   many = input(false);
@@ -181,6 +182,8 @@ export class ForgeRelationPickerComponent implements OnInit {
   private mountPrefix: string | null = null;
   /** The target collection exists as far as this user's schema listing says. */
   private readonly targetKnown = signal(false);
+  /** The target collection's locales, default first; how a localized title is chosen. */
+  private readonly targetLocales = signal<readonly string[]>([]);
   private searchField: string | null = null;
   private searchToken = 0;
   private focusResultsWhenReady = false;
@@ -199,13 +202,17 @@ export class ForgeRelationPickerComponent implements OnInit {
               : { id: entry, label: labels[entry] ?? shortId(entry) };
           }
           const record = entry as Record<string, unknown>;
-          return { id: String(record.id ?? ''), label: documentLabel(record) };
+          return { id: String(record.id ?? ''), label: this.titleOf(record) };
         })
         // An empty id is "nothing selected" — clearing a single relation emits `''`, and counting
         // that as a selection left the picker with no way back to the search box.
         .filter((option) => option.id !== '')
     );
   });
+
+  private titleOf(doc: unknown): string {
+    return documentLabel(doc, undefined, labelLocales(this.i18n.locale(), this.targetLocales()));
+  }
 
   ngOnInit(): void {
     const mounted = CONTENT_ROUTE.exec(this.router.url);
@@ -234,6 +241,7 @@ export class ForgeRelationPickerComponent implements OnInit {
         (entry) => entry.slug === this.collection()
       );
       this.targetKnown.set(target !== undefined);
+      this.targetLocales.set(target?.locales ?? []);
       this.searchField =
         target?.fieldDefinitions.find((field) => SEARCHABLE_KINDS.has(field.kind))?.name ?? null;
 
@@ -249,7 +257,7 @@ export class ForgeRelationPickerComponent implements OnInit {
       });
       const labels: Record<string, string> = {};
       for (const doc of docs)
-        labels[String((doc as Record<string, unknown>).id)] = documentLabel(doc);
+        labels[String((doc as Record<string, unknown>).id)] = this.titleOf(doc);
       this.resolved.set(labels);
       // A successful lookup that left an id out means the server did not show it to this user.
       this.unavailableIds.set(new Set(unlabelled.filter((id) => labels[id] === undefined)));
@@ -279,7 +287,7 @@ export class ForgeRelationPickerComponent implements OnInit {
 
       const options = docs.map((doc) => ({
         id: String((doc as Record<string, unknown>).id),
-        label: documentLabel(doc)
+        label: this.titleOf(doc)
       }));
       // Without a searchable field the server cannot filter, so narrow the page client-side.
       const filtered = this.searchField

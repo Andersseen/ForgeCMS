@@ -9,6 +9,20 @@ New features are additive, and most are off until you turn them on. A few releas
 [full notes](#full-notes) list those. All `@forge-cms/*`
 packages share one version, so upgrade them together.
 
+## 1.11.1: security and reliability
+
+A security release: update every `@forge-cms/*` package together. It needs no data migration, but some
+requests that used to succeed are now refused.
+
+- Field rules apply inside groups, arrays and blocks, not only at the top level.
+- Draft versions are visible only to people who may edit the document.
+- A query returned by `access.create` is enforced on the document that would be stored.
+- The guides create the first administrator behind an installation secret.
+- Filters mean the same on every database, and mistakes in them are answered with `400`.
+- The admin shows translated titles, and offers Analytics only to administrators.
+
+Read [Access control](/docs/access-control) and [Query operators](/docs/local-api).
+
 ## 1.11: rich text and media authoring
 
 - The `richtext` field has a real editor: headings, quotes, lists, bold, italic, underline, inline code, links and images.

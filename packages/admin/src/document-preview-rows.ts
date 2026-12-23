@@ -36,17 +36,21 @@ function isEmpty(value: unknown): boolean {
   );
 }
 
-function scalarText(field: FieldMeta, value: unknown, yes: string, no: string): string {
+function scalarText(
+  field: FieldMeta,
+  value: unknown,
+  labels: { yes: string; no: string; locales?: readonly string[] }
+): string {
   switch (field.kind) {
     case 'boolean':
-      return value === true ? yes : no;
+      return value === true ? labels.yes : labels.no;
     case 'richtext':
       return truncate(richTextToPlainText(value), MAX_TEXT);
     case 'relation':
     case 'upload':
       return Array.isArray(value)
-        ? value.map((entry) => documentLabel(entry)).join(', ')
-        : documentLabel(value);
+        ? value.map((entry) => documentLabel(entry, undefined, labels.locales)).join(', ')
+        : documentLabel(value, undefined, labels.locales);
     case 'json':
       return truncate(JSON.stringify(value) ?? '', MAX_TEXT);
     default:
@@ -63,7 +67,13 @@ function scalarText(field: FieldMeta, value: unknown, yes: string, no: string): 
 export function previewRows(
   fields: readonly FieldMeta[],
   document: Readonly<Record<string, unknown>>,
-  labels: { yes: string; no: string; block: (index: number, label: string) => string }
+  labels: {
+    yes: string;
+    no: string;
+    block: (index: number, label: string) => string;
+    /** Order in which a related document's translated title is tried. */
+    locales?: readonly string[];
+  }
 ): PreviewRow[] {
   const rows: PreviewRow[] = [];
 
@@ -126,7 +136,7 @@ export function previewRows(
           key,
           depth,
           label: field.label,
-          text: scalarText(field, value, labels.yes, labels.no),
+          text: scalarText(field, value, labels),
           empty: false
         });
       }

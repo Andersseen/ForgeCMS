@@ -128,6 +128,7 @@ async function verifyServer({ workDir, version, reportDir }) {
         type: 'module',
         dependencies: forge,
         devDependencies: { typescript: VERSIONS.typescript, '@types/node': '22.15.3' },
+        packageManager: 'pnpm@10.11.0',
         pnpm: { overrides: forge }
       },
       null,

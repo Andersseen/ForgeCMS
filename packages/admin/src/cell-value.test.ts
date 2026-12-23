@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { FieldMeta } from '@forge-cms/angular';
 import { toCellView } from './cell-value.js';
 import { normaliseReferences } from './references.js';
-import { documentImageUrl, documentLabel, richTextToPlainText, shortId } from './document-label.js';
+import {
+  documentImageUrl,
+  documentLabel,
+  labelLocales,
+  localizedText,
+  richTextToPlainText,
+  shortId
+} from './document-label.js';
 
 function field(kind: string, extra: Partial<FieldMeta> = {}): FieldMeta {
   return { name: 'f', kind, label: 'F', required: false, ...extra };
@@ -152,5 +159,68 @@ describe('normaliseReferences', () => {
 
   it('keeps nulls as nulls rather than inventing an empty id', () => {
     expect(normaliseReferences(fields, { category: null })).toEqual({ category: null });
+  });
+});
+
+describe('localized values (spec 120)', () => {
+  const title = { en: 'Summer hours', es: 'Horario de verano' };
+  const localized = field('text', { localized: true });
+
+  it('shows the admin language, then the collection default, then any translation', () => {
+    expect(localizedText(title, labelLocales('es', ['en', 'es']))).toBe('Horario de verano');
+    expect(localizedText(title, labelLocales(undefined, ['en', 'es']))).toBe('Summer hours');
+    expect(localizedText({ fr: 'Été', en: 'Summer' }, labelLocales('es', ['en', 'fr']))).toBe(
+      'Summer'
+    );
+    expect(localizedText({ en: ' ', es: null, fr: 'Été' }, labelLocales('es', ['en', 'es']))).toBe(
+      'Été'
+    );
+    expect(localizedText({ de: 'Hallo' })).toBe('Hallo');
+  });
+
+  it('matches regions by language, both ways', () => {
+    expect(localizedText(title, ['es-MX'])).toBe('Horario de verano');
+    expect(localizedText({ 'en-GB': 'Colour', 'pt-BR': 'Cor' }, ['pt'])).toBe('Cor');
+  });
+
+  it('has no text for missing translations, and none for objects that are not translations', () => {
+    for (const value of [{}, { en: '' }, { en: null }, null, 3, ['en'], { en: { text: 'x' } }]) {
+      expect(localizedText(value, ['en'])).toBeNull();
+    }
+    expect(localizedText({ id: 'x', name: 'Ann', created_at: 'y' })).toBeNull();
+  });
+
+  it('never renders [object Object] in a cell', () => {
+    expect(toCellView(localized, title, ['es'])).toEqual({ kind: 'text', text: title.es });
+    expect(toCellView(field('textarea', { localized: true }), title, ['en'])).toEqual({
+      kind: 'muted',
+      text: title.en
+    });
+    expect(toCellView(localized, { en: '', es: '' }, ['en'])).toEqual({ kind: 'muted', text: '—' });
+    // Written before the field was localized, or left over after it no longer is.
+    expect(toCellView(localized, 'Plain', ['es'])).toEqual({ kind: 'text', text: 'Plain' });
+    expect(toCellView(field('text'), title, ['es']).text).not.toContain('[object');
+  });
+
+  it('labels documents and relations by their translated title', () => {
+    expect(documentLabel({ id: '1', title }, undefined, ['es'])).toBe('Horario de verano');
+    expect(documentLabel({ id: '1', headline: title, name: 'n' }, 'headline', ['es'])).toBe(
+      'Horario de verano'
+    );
+    // An untranslated title falls through to the next label field, then to the short id.
+    expect(documentLabel({ id: '1', title: { en: '' }, slug: 'summer' }, 'title', ['es'])).toBe(
+      'summer'
+    );
+    expect(documentLabel({ id: '0a1b2c3d-4e5f-6789', title: {} }, 'title')).toBe('0a1b2c3d…');
+    expect(
+      toCellView(
+        field('relation'),
+        [
+          { id: '1', title },
+          { id: '2', name: 'B' }
+        ],
+        ['es']
+      )
+    ).toEqual({ kind: 'text', text: 'Horario de verano, B' });
   });
 });

@@ -211,37 +211,48 @@ export default defineConfig({
 
 ## 6. Crear el primer administrador
 
-No hay ningún script de semillas ni ningún endpoint de arranque aparte al que llamar: el primer
-usuario que se crea en una instalación nueva siempre se promueve a `admin`, sea cual sea el rol que
-indiques:
-
-```ts
-const admin = await auth.createUser({ email: 'you@example.com', password: 'a-real-password' });
-// admin.user.role === 'admin', even though no role was requested
-```
-
-Una ruta que proteja esto tras la condición «todavía no existe ningún usuario» son unas pocas líneas
-de tu propio código de servidor, no una nueva capacidad de Forge:
+El primer usuario de una instalación vacía siempre es `admin`. En un despliegue público no puede ser quien
+encuentre la URL antes que tú, así que el primer administrador se crea con un **secreto de instalación** que
+solo tú conoces. Define `SETUP_TOKEN` (al menos 16 caracteres aleatorios, `openssl rand -hex 24`) junto a
+`AUTH_SECRET` —un secreto de Worker o Pages en Cloudflare, una variable de entorno en Node— y monta el
+manejador del propio Forge:
 
 ```ts
 // server/routes/api/bootstrap-admin.post.ts
 export default defineEventHandler(async (event) => {
-  const runtime = await getServerRuntime(event.context.cloudflare?.env);
-  const auth = runtime.adapters.auth as UsersCollectionAuthAdapter;
-
-  if ((await auth.listUsers()).length > 0) {
-    throw createError({ statusCode: 409, statusMessage: 'Already initialized' });
-  }
-
-  const body = await readBody(event);
-  const created = await auth.createUser({ email: body.email, password: body.password });
-  if (!created.ok) throw createError({ statusCode: 400, statusMessage: created.reason });
-  return { data: { user: created.user } };
+  const env = event.context.cloudflare?.env;
+  return handleBootstrapAdmin(
+    { request: toWebRequest(event), env },
+    {
+      runtime: await getServerRuntime(env),
+      secret: () => env?.SETUP_TOKEN ?? process.env['SETUP_TOKEN'],
+      startSession: true
+    }
+  );
 });
 ```
 
-Pon un pequeño formulario delante (o simplemente llámala una vez con `curl`) y tendrás un flujo real
-de primer arranque: cero filas, cero usuarios, una petición y un panel de administración que funciona.
+```sh
+curl -X POST https://your-site.example/api/bootstrap-admin \
+  -H 'content-type: application/json' \
+  -H "x-forge-setup-secret: $SETUP_TOKEN" \
+  -d '{"email":"you@example.com","password":"a-long-passphrase"}'
+```
+
+El manejador responde `401` si el secreto falta o es incorrecto y `409` en cuanto existe algún usuario. De
+varias peticiones simultáneas, exactamente una crea un administrador. Si `SETUP_TOKEN` no está definido, la
+petición falla y nadie se convierte en administrador. Si sirves la API con `createForgeRouter`, no necesitas
+una ruta propia: `routes: { bootstrap: { secret: (env) => env.SETUP_TOKEN } }` monta
+`POST /api/auth/bootstrap`.
+
+- **Desarrollo local.** Usa también un `SETUP_TOKEN` en tu `.env`. `insecureAllowWithoutSecret: true` omite el
+  secreto y es solo para un servidor de desarrollo (`import.meta.dev`); no lo actives nunca en una build.
+- **Registro público.** Está desactivado por defecto. El primer registro de una instalación vacía también
+  sería administrador, así que pasa `requireInitialized: true` a `handleSignup` (el router lo hace cuando
+  `bootstrap` está configurado): el registro responde `404` hasta que exista tu administrador.
+- **Sin pasar por HTTP.** Un script en el servidor puede llamar una vez a `auth.createUser({ email, password })`
+  contra la base de datos de producción. No expongas esa llamada en una ruta propia que solo compruebe si
+  existe algún usuario: cualquiera puede ganar esa carrera.
 
 ## 7. Iniciar sesión
 

@@ -601,6 +601,11 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
     return this.startSession(first);
   }
 
+  /** Whether the installation has any user yet (spec 120). */
+  async hasUsers(): Promise<boolean> {
+    return this.hasAnyUser(this.getDb());
+  }
+
   /**
    * Public, self-service signup. Unlike {@link createUser}, `input` has no `role` field at all — a
    * client cannot smuggle a role through the server API. The first user ever created gets `admin`

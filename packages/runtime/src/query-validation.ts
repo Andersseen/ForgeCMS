@@ -1,7 +1,8 @@
 import type { CollectionDefinition } from '@forge-cms/core';
-import type { DatabaseWhere, SortInput } from '@forge-cms/db';
+import type { DatabaseWhere, SortInput, WhereOperator } from '@forge-cms/db';
 import { WHERE_OPERATORS, normalizeSort } from '@forge-cms/db';
 import { InvalidQueryError, UnknownFieldError } from './errors.js';
+import { fieldOf } from './field-access.js';
 
 const DEFAULT_MAX_DEPTH = 6;
 const KNOWN_OPERATORS = new Set<string>(WHERE_OPERATORS);
@@ -18,42 +19,162 @@ function assertKnownField(
   systemFields: Set<string>,
   key: string
 ): void {
-  if (systemFields.has(key) || collection.fields[key]) return;
+  if (systemFields.has(key) || fieldOf(collection, key)) return;
   throw new UnknownFieldError(`Unknown filter field '${key}' for collection '${collection.slug}'`);
 }
 
+type QueryKind = 'text' | 'number' | 'boolean' | 'date' | 'references' | 'json';
+
+/** How a field's stored value can be compared. `localized` text is one value per locale: `contains` only. */
+function queryKindOf(
+  collection: CollectionDefinition,
+  key: string
+): { kind: QueryKind; localized: boolean } {
+  const field = fieldOf(collection, key);
+  if (!field) {
+    return {
+      kind: key === 'created_at' || key === 'updated_at' ? 'date' : 'text',
+      localized: false
+    };
+  }
+  const localized = field.options.localized === true;
+  switch (field.kind) {
+    case 'number':
+    case 'boolean':
+    case 'date':
+      return { kind: field.kind, localized };
+    case 'relation':
+      return { kind: field.options.many === true ? 'references' : 'text', localized };
+    case 'json':
+    case 'richtext':
+    case 'group':
+    case 'array':
+    case 'blocks':
+      return { kind: 'json', localized };
+    default:
+      return { kind: 'text', localized };
+  }
+}
+
+const VALUE_NAMES: Record<QueryKind, string> = {
+  text: 'a string',
+  number: 'a finite number',
+  boolean: 'a boolean',
+  date: 'a date (a Date or an ISO-8601 string)',
+  references: 'a document id or a list of them',
+  json: 'a JSON value'
+};
+
+function isValueOf(kind: QueryKind, value: unknown): boolean {
+  switch (kind) {
+    case 'text':
+      return typeof value === 'string';
+    case 'number':
+      return typeof value === 'number' && Number.isFinite(value);
+    case 'boolean':
+      return typeof value === 'boolean';
+    case 'date':
+      return (
+        (value instanceof Date || typeof value === 'string') &&
+        !Number.isNaN(new Date(value).getTime())
+      );
+    case 'references':
+      return (
+        typeof value === 'string' ||
+        (Array.isArray(value) && value.every((v) => typeof v === 'string'))
+      );
+    case 'json':
+      return typeof value !== 'function' && typeof value !== 'symbol' && typeof value !== 'bigint';
+  }
+}
+
 /**
- * Validates one field's condition. `toOperatorValues` (the executor) treats a plain object as an
- * "operator object" only if *every* key is a recognized operator name; otherwise it silently falls
- * back to comparing the whole object as a bare `eq` value — the intended, pre-existing behavior for
- * exact-match filtering on a `json`-typed field (`where: { metadata: { source: 'x' } }`). That
- * fallback must stay legal here too, so this only rejects the *ambiguous* case: an object with at
- * least one recognized operator key mixed with at least one unrecognized one
- * (`{ eq: 'a', contians: 'x' }`, an operator typo) — almost certainly a mistake, not a deliberate
- * literal-object comparison, since a real `json` value comparison has no reason to also carry a real
- * operator name as a sibling key. An object where *no* key is a recognized operator name is left
- * alone entirely.
+ * Validates one field's condition: operator names, argument shapes and value types, so the same query is
+ * either answered identically by every adapter or refused here with a `400` (spec 120).
+ *
+ * A plain object without any operator name is a literal value, which only a JSON-valued field can equal
+ * (`where: { metadata: { source: 'x' } }`); on any other field it can only be a mistyped operator. Mixing
+ * known and unknown operator names is refused everywhere.
  */
 function assertValidCondition(
   collection: CollectionDefinition,
   key: string,
-  condition: unknown
+  condition: unknown,
+  constraint: boolean
 ): void {
-  if (condition === null || typeof condition !== 'object' || Array.isArray(condition)) return;
+  const { kind, localized } = queryKindOf(collection, key);
+  const expectValue = (value: unknown) => {
+    if (value === null || (value === undefined && constraint) || isValueOf(kind, value)) return;
+    if (value === undefined) throw new InvalidQueryError(`Missing filter value for field '${key}'`);
+    throw new InvalidQueryError(
+      `Invalid filter value for field '${key}': expected ${VALUE_NAMES[kind]} or null`
+    );
+  };
 
-  const keys = Object.keys(condition);
-  const knownKeys = keys.filter((k) => KNOWN_OPERATORS.has(k));
-  const unknownKeys = keys.filter((k) => !KNOWN_OPERATORS.has(k));
-
-  if (unknownKeys.length > 0) {
-    if (knownKeys.length === 0) return; // no key looks like an operator — a bare object value
-    throw new InvalidQueryError(`Unknown operator '${unknownKeys[0]}' for field '${key}'`);
+  if (
+    condition === null ||
+    typeof condition !== 'object' ||
+    Array.isArray(condition) ||
+    condition instanceof Date
+  ) {
+    expectValue(condition);
+    return;
   }
 
-  if (keys.includes('containsValue') && collection.fields[key]?.kind !== 'relation') {
+  const keys = Object.keys(condition);
+  const unknown = keys.find((k) => !KNOWN_OPERATORS.has(k));
+  if (unknown !== undefined || keys.length === 0) {
+    if (kind === 'json' && !keys.some((k) => KNOWN_OPERATORS.has(k))) return; // a literal object
     throw new InvalidQueryError(
-      `The 'containsValue' operator is only valid on relation fields, not '${key}'`
+      unknown === undefined
+        ? `Missing filter operator for field '${key}'`
+        : `Unknown operator '${unknown}' for field '${key}'`
     );
+  }
+
+  // `{ gte: from, lt: undefined }` is an open range, as it always was; nothing but `undefined` is a mistake.
+  const operands = Object.entries(condition).filter(([, value]) => value !== undefined);
+  if (operands.length === 0) expectValue(undefined);
+
+  for (const [operator, value] of operands) {
+    const refuse = (reason: string) =>
+      new InvalidQueryError(`Invalid '${operator}' filter for field '${key}': ${reason}`);
+    switch (operator as WhereOperator) {
+      case 'eq':
+      case 'ne':
+        expectValue(value);
+        break;
+      case 'in':
+        if (!Array.isArray(value)) throw refuse('expected a list of values');
+        for (const item of value) expectValue(item);
+        break;
+      case 'gt':
+      case 'gte':
+      case 'lt':
+      case 'lte':
+        if (kind === 'json' || kind === 'references' || localized) {
+          throw refuse('this field has no order');
+        }
+        if (value === null) throw refuse(`expected ${VALUE_NAMES[kind]}`);
+        expectValue(value);
+        break;
+      case 'contains':
+        if (kind !== 'text' && kind !== 'date') {
+          throw refuse(
+            kind === 'references' ? `use 'containsValue' instead` : 'this field is not text'
+          );
+        }
+        if (typeof value !== 'string') throw refuse('expected a string');
+        break;
+      case 'containsValue':
+        if (kind !== 'references') {
+          throw new InvalidQueryError(
+            `The 'containsValue' operator is only valid on relation fields with 'many', not '${key}'`
+          );
+        }
+        if (typeof value !== 'string') throw refuse('expected a document id');
+        break;
+    }
   }
 }
 
@@ -66,12 +187,19 @@ function assertValidCondition(
 export function validateWhere(
   collection: CollectionDefinition,
   where: DatabaseWhere | undefined,
-  opts: { maxDepth?: number } = {}
+  opts: {
+    maxDepth?: number;
+    /**
+     * `where` is what an access rule returned, not a caller's query: an empty group and an `undefined`
+     * operand have a defined meaning there (spec 050; both match nothing) and are accepted.
+     */
+    constraint?: boolean;
+  } = {}
 ): void {
   if (!where) return;
   const systemFields = queryableSystemFields(collection);
   const maxDepth = opts.maxDepth ?? DEFAULT_MAX_DEPTH;
-  validateNode(collection, systemFields, where, maxDepth, 0);
+  validateNode(collection, systemFields, where, maxDepth, 0, opts.constraint === true);
 }
 
 /**
@@ -85,7 +213,8 @@ function validateNode(
   systemFields: Set<string>,
   where: DatabaseWhere,
   maxDepth: number,
-  depth: number
+  depth: number,
+  constraint: boolean
 ): void {
   if (depth > maxDepth) {
     throw new InvalidQueryError(`Query nesting exceeds the maximum depth of ${maxDepth}`);
@@ -96,20 +225,27 @@ function validateNode(
 
   for (const [key, value] of Object.entries(where)) {
     if (key === 'and' || key === 'or') {
-      if (!Array.isArray(value) || value.length === 0) {
+      if (!Array.isArray(value) || (value.length === 0 && !constraint)) {
         throw new InvalidQueryError(`"${key}" must be a non-empty array of query conditions`);
       }
       for (const child of value) {
         if (typeof child !== 'object' || child === null || Array.isArray(child)) {
           throw new InvalidQueryError(`Invalid query condition inside "${key}"`);
         }
-        validateNode(collection, systemFields, child as DatabaseWhere, maxDepth, depth + 1);
+        validateNode(
+          collection,
+          systemFields,
+          child as DatabaseWhere,
+          maxDepth,
+          depth + 1,
+          constraint
+        );
       }
       continue;
     }
 
     assertKnownField(collection, systemFields, key);
-    assertValidCondition(collection, key, value);
+    assertValidCondition(collection, key, value, constraint);
   }
 }
 

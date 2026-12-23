@@ -207,36 +207,48 @@ export default defineConfig({
 
 ## 6. Створення першого адміністратора
 
-Немає ні seed-скрипту, ні окремого bootstrap-ендпоінту: найперший користувач, створений у свіжій
-інсталяції, завжди отримує роль `admin`, незалежно від того, яку роль ви передали:
-
-```ts
-const admin = await auth.createUser({ email: 'you@example.com', password: 'a-real-password' });
-// admin.user.role === 'admin', even though no role was requested
-```
-
-Маршрут, який захищає це умовою «жодного користувача ще немає», — це кілька рядків вашого власного
-серверного коду, а не нова можливість Forge:
+Перший користувач порожньої інсталяції завжди отримує роль `admin`. На публічному розгортанні ним не має
+стати той, хто першим знайде URL, тому перший адміністратор створюється за **секретом інсталяції**, який
+знаєте лише ви. Задайте `SETUP_TOKEN` (щонайменше 16 випадкових символів, `openssl rand -hex 24`) поруч із
+`AUTH_SECRET` — як секрет Worker або Pages на Cloudflare чи змінну середовища на Node — і підключіть
+обробник самого Forge:
 
 ```ts
 // server/routes/api/bootstrap-admin.post.ts
 export default defineEventHandler(async (event) => {
-  const runtime = await getServerRuntime(event.context.cloudflare?.env);
-  const auth = runtime.adapters.auth as UsersCollectionAuthAdapter;
-
-  if ((await auth.listUsers()).length > 0) {
-    throw createError({ statusCode: 409, statusMessage: 'Already initialized' });
-  }
-
-  const body = await readBody(event);
-  const created = await auth.createUser({ email: body.email, password: body.password });
-  if (!created.ok) throw createError({ statusCode: 400, statusMessage: created.reason });
-  return { data: { user: created.user } };
+  const env = event.context.cloudflare?.env;
+  return handleBootstrapAdmin(
+    { request: toWebRequest(event), env },
+    {
+      runtime: await getServerRuntime(env),
+      secret: () => env?.SETUP_TOKEN ?? process.env['SETUP_TOKEN'],
+      startSession: true
+    }
+  );
 });
 ```
 
-Додайте перед ним невелику форму (або просто викличте його один раз через `curl`) — і матимете
-справжній сценарій першого запуску: нуль рядків, нуль користувачів, один запит і робоча адмін-панель.
+```sh
+curl -X POST https://your-site.example/api/bootstrap-admin \
+  -H 'content-type: application/json' \
+  -H "x-forge-setup-secret: $SETUP_TOKEN" \
+  -d '{"email":"you@example.com","password":"a-long-passphrase"}'
+```
+
+Обробник відповідає `401`, якщо секрет відсутній або неправильний, і `409`, щойно існує хоча б один
+користувач. З кількох одночасних запитів рівно один створює адміністратора. Якщо `SETUP_TOKEN` не задано,
+запит завершується помилкою і ніхто не стає адміністратором. Якщо API обслуговує `createForgeRouter`, власний
+маршрут не потрібен: `routes: { bootstrap: { secret: (env) => env.SETUP_TOKEN } }` підключає
+`POST /api/auth/bootstrap`.
+
+- **Локальна розробка.** Задайте `SETUP_TOKEN` і у своєму `.env`. `insecureAllowWithoutSecret: true` пропускає
+  перевірку секрету й призначений лише для dev-сервера (`import.meta.dev`); ніколи не вмикайте його у збірці.
+- **Публічна реєстрація.** Типово вимкнена. Перша реєстрація в порожній інсталяції теж дала б роль
+  адміністратора, тому передайте `requireInitialized: true` у `handleSignup` (маршрутизатор робить це сам, коли
+  налаштовано `bootstrap`): реєстрація відповідатиме `404`, доки не з'явиться ваш адміністратор.
+- **Без HTTP.** Скрипт на сервері може один раз викликати `auth.createUser({ email, password })` для робочої
+  бази даних. Не відкривайте цей виклик через власний маршрут, який лише перевіряє, чи є користувачі: у цій
+  гонці може перемогти будь-хто.
 
 ## 7. Вхід
 

@@ -121,9 +121,8 @@ export function toOperatorValues(condition: WhereCondition): OperatorValue[] {
   const predicates = WHERE_OPERATORS.flatMap((operator) =>
     condition[operator] !== undefined ? [{ operator, value: condition[operator] }] : []
   );
-  if (predicates.length === 0) {
-    return [{ operator: 'eq', value: condition }];
-  }
+  // Operators with nothing but `undefined` operands (`{ eq: user.tenant }`): matches nothing.
+  if (predicates.length === 0) return [{ operator: 'eq', value: undefined }];
   return predicates;
 }
 
@@ -138,51 +137,79 @@ export function matchesCondition(recordValue: unknown, condition: WhereCondition
   );
 }
 
+const isNullish = (value: unknown): value is null | undefined =>
+  value === null || value === undefined;
+
+/** A `Date` compares as the ISO string it is stored as. */
+const comparable = (value: unknown): unknown =>
+  value instanceof Date ? value.toISOString() : value;
+
+/** SQLite's own case folding (`lower()`, `LIKE`) covers ASCII only, so this does too. */
+const foldCase = (value: string): string => value.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+/**
+ * `null` equals a stored `null` and a missing value — SQL cannot tell them apart. Composite values are
+ * equal when their JSON is, which is how SQL adapters store them.
+ */
+function isEqual(recordValue: unknown, value: unknown): boolean {
+  if (isNullish(recordValue) || isNullish(value)) return isNullish(recordValue) && isNullish(value);
+  const a = comparable(recordValue);
+  const b = comparable(value);
+  if (a === b) return true;
+  return typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * The semantics every adapter shares (spec 120). `undefined` is not a value: an operator given one matches
+ * nothing, so an access rule such as `{ tenant: user.tenant }` never widens when the user has no tenant.
+ */
 function matchesOperator(recordValue: unknown, operator: WhereOperator, value: unknown): boolean {
+  if (value === undefined) return false;
   switch (operator) {
     case 'eq':
-      return recordValue === value;
+      return isEqual(recordValue, value);
     case 'ne':
-      return recordValue !== value;
+      // The exact complement of `eq`: a row with no value is "not equal" to every value.
+      return !isEqual(recordValue, value);
     case 'gt':
-      return compare(recordValue, value) > 0;
+      return compare(recordValue, value, (order) => order > 0);
     case 'gte':
-      return compare(recordValue, value) >= 0;
+      return compare(recordValue, value, (order) => order >= 0);
     case 'lt':
-      return compare(recordValue, value) < 0;
+      return compare(recordValue, value, (order) => order < 0);
     case 'lte':
-      return compare(recordValue, value) <= 0;
+      return compare(recordValue, value, (order) => order <= 0);
     case 'in':
-      return Array.isArray(value) && value.includes(recordValue);
-    case 'contains':
-      // Case-insensitive, matching SQLite's `LIKE` (which LibSqlDatabaseAdapter and
-      // D1DatabaseAdapter both compile to). It used to be case-sensitive here only, so a search box
-      // wired to `contains` found "Body & wellness" in production and nothing in local development.
-      return (
-        typeof recordValue === 'string' &&
-        typeof value === 'string' &&
-        recordValue.toLowerCase().includes(value.toLowerCase())
-      );
+      return Array.isArray(value) && value.some((v) => v !== undefined && isEqual(recordValue, v));
+    case 'contains': {
+      // A literal substring (`%` and `_` are ordinary characters), ignoring ASCII case. A localized value
+      // matches when any of its locales does.
+      if (typeof value !== 'string') return false;
+      const needle = foldCase(value);
+      const candidates =
+        typeof recordValue === 'object' && recordValue !== null && !Array.isArray(recordValue)
+          ? Object.values(recordValue)
+          : [recordValue];
+      return candidates.some((v) => typeof v === 'string' && foldCase(v).includes(needle));
+    }
     case 'containsValue':
       // Exact-element membership, not substring matching — for a relation({ many: true }) array
       // (stored as a real JS array in-process; adapters hydrate the JSON column back into one before
       // this ever runs, see fromDbValue).
-      return Array.isArray(recordValue) && recordValue.some((v) => v === value);
+      return value !== null && Array.isArray(recordValue) && recordValue.some((v) => v === value);
     default:
       return false;
   }
 }
 
-function compare(a: unknown, b: unknown): number {
-  if (a instanceof Date || b instanceof Date) {
-    const aTime = a instanceof Date ? a.getTime() : new Date(a as string).getTime();
-    const bTime = b instanceof Date ? b.getTime() : new Date(b as string).getTime();
-    return aTime - bTime;
-  }
-  if (typeof a === 'number' && typeof b === 'number') {
-    return a - b;
-  }
-  return String(a).localeCompare(String(b));
+/** Ordering, as SQL has it: a missing value is neither before nor after anything; text compares by code unit. */
+function compare(a: unknown, b: unknown, holds: (order: number) => boolean): boolean {
+  if (isNullish(a) || isNullish(b)) return false;
+  const left = comparable(a);
+  const right = comparable(b);
+  if (typeof left !== typeof right) return false;
+  if (left === right) return holds(0);
+  return holds((left as string | number) < (right as string | number) ? -1 : 1);
 }
 
 /**

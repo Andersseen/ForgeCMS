@@ -15,7 +15,7 @@ import { ForgeAdminI18n } from './admin-i18n.js';
 import { PageHeaderComponent } from './page-header.component.js';
 import { EmptyStateComponent } from './empty-state.component.js';
 import { toCellView } from './cell-value.js';
-import { documentLabel, shortId } from './document-label.js';
+import { documentLabel, labelLocales, shortId } from './document-label.js';
 import { defaultColumns, type ResolvedColumn } from './list-columns.js';
 
 /** A sort request from a column header. `null` order means "stop sorting by this". */
@@ -146,8 +146,8 @@ export interface StatusChangeRequest {
                   </volt-table-cell>
                 }
                 <volt-table-cell>
-                  @if (collection().useAsTitle; as titleField) {
-                    <span class="block truncate">{{ documentLabel(doc, titleField) }}</span>
+                  @if (collection().useAsTitle) {
+                    <span class="block truncate">{{ labelFor(doc) }}</span>
                     <span class="block font-mono text-xs text-muted-foreground">
                       {{ shortId(asString(doc['id'])) }}
                     </span>
@@ -276,7 +276,8 @@ export interface StatusChangeRequest {
   `
 })
 export class ForgeCollectionListComponent {
-  protected readonly m = inject(ForgeAdminI18n).m;
+  private readonly i18n = inject(ForgeAdminI18n);
+  protected readonly m = this.i18n.m;
   collection = input.required<CollectionMeta>();
   documents = input.required<Record<string, unknown>[]>();
   readOnly = input<boolean>(false);
@@ -304,10 +305,13 @@ export class ForgeCollectionListComponent {
   selectionChange = output<string[]>();
 
   protected readonly shortId = shortId;
-  protected readonly documentLabel = documentLabel;
+  /** Localized titles and cells: the admin's language, then the collection's locales, then any translation. */
+  private readonly locales = computed(() =>
+    labelLocales(this.i18n.locale(), this.collection().locales)
+  );
   /** What names a row's actions: its title, else a short id (so "Edit" is never ambiguous). */
   protected labelFor(doc: Record<string, unknown>): string {
-    return documentLabel(doc, this.collection().useAsTitle);
+    return documentLabel(doc, this.collection().useAsTitle, this.locales());
   }
 
   protected sortDescription(field: string): string {
@@ -367,7 +371,7 @@ export class ForgeCollectionListComponent {
   protected readonly sortable = computed(() => this.sort() !== null || this.meta() !== null);
 
   protected cellFor(field: FieldMeta, doc: Record<string, unknown>) {
-    return toCellView(field, doc[field.name]);
+    return toCellView(field, doc[field.name], this.locales());
   }
 
   protected isPublished(doc: Record<string, unknown>): boolean {

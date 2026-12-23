@@ -189,6 +189,12 @@ export interface AuthAdapter<TUser extends AuthUser = AuthUser> {
    */
   bootstrapAdmin?(input: PublicSignupInput): Promise<BootstrapAdminResult<TUser>>;
   /**
+   * Optional (spec 120): whether any user exists, so a host that provisions its first administrator with an
+   * installation secret can keep public signup closed until then. The first `signup` of an empty installation
+   * creates an administrator; see `requireInitialized` of `@forge-cms/runtime`'s `handleSignup`.
+   */
+  hasUsers?(): Promise<boolean>;
+  /**
    * Optional (spec 061): does this adapter own the identity and lifecycle of the documents in the
    * collection `slug`? When it returns `true`, `@forge-cms/runtime` refuses every generic content
    * `create`/`update`/`delete` of that collection — Local API (trusted or not) and HTTP alike — because

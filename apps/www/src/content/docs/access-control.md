@@ -51,6 +51,11 @@ What the runtime does with that constraint:
 
 - **on reads** it is AND-merged into the query — including the `totalDocs` count, so pagination
   never advertises documents you cannot see;
+- **on create** it is checked against the document that is about to be stored, after defaults and hooks
+  have run. If it does not match, nothing is written and the caller gets `403`. So
+  `create: ({ user }) => (user ? { tenantId: user.tenantId } : false)` accepts only documents of the
+  caller's own tenant, whoever sets the field. A query over `id`, `created_at` or `updated_at`, or over a
+  field the collection does not have, can never be checked on create and is refused too;
 - **on update and delete** it is checked against the stored document, and checked again inside the
   write itself. If another request moves the document out of your scope in between, the write is
   refused with `409` and nothing changes. This applies to globals' `update` rule too;
@@ -59,6 +64,15 @@ What the runtime does with that constraint:
   returns only `{ id }`, so being allowed to write is never permission to read back;
 - **a single read that the constraint excludes returns `404`, not `403`** — a 403 would confirm the
   document exists, which leaks ids.
+
+An update rule decides **which** documents may be changed, not what they may become: an author who may
+update their own post could still set `author` to someone else. Protect the field that decides ownership:
+
+```ts
+tenantId: defineField.text({
+  access: { write: ({ operation }) => operation === 'create' }
+});
+```
 
 ## Field-level rules
 
@@ -81,7 +95,42 @@ fields: {
 - `read` — the field is stripped from documents before they reach the caller.
 - `write` — attempting to set it without permission fails the whole write with `403`.
 
+The rules work at every depth: on fields inside `group`, `array` and `blocks`, on globals, in populated
+relations and in version history.
+
+- **A rule only narrows.** A nested field is visible (or writable) when it **and** everything around it
+  is. `read: () => true` inside a group that is closed to the caller opens nothing.
+- **Leaving a protected value out keeps it.** Saving a group, a row or a block without the value you were
+  not shown stores your change and keeps the hidden value. Sending any value for a field you cannot read
+  is a `403`, even the right one, so the answer never confirms a guess. Sending back an unchanged value you
+  can read but not write is accepted.
+- **Rows are matched by what you can see.** You can edit a row, reorder rows, add and remove them.
+  When a change makes it impossible to tell which row a hidden value belongs to (for example rewriting
+  one row and removing another in the same save), the write is a `403` instead of a guess.
+- A function rule on a nested field gets the whole document in `doc`/`data` and the path in
+  `fieldName` (`seo.secret`, `rows.cost`, `layout.hero.token`: the block type, no row index).
+- Filtering or sorting by a field you cannot read, or by a group/array/blocks field that hides something
+  from you, is refused.
+
 Undefined means "no restriction beyond the collection rule".
+
+## Version history
+
+Reading a document is not permission to read everything it ever said. With `overrideAccess: false`, and
+always over HTTP, a version is visible only if:
+
+1. you can read the current document (otherwise `404`);
+2. your read rule's query also matches **that version**, so a document handed to another tenant does not
+   take its earlier content along;
+3. on a `drafts: true` collection, the version was published, **or** you may update the document. Draft
+   versions are editorial material.
+
+Field rules apply to each version, and content of fields the schema no longer declares is left out. Hidden
+versions are missing from the list and answer `404` by id; their numbers leave a gap, so a reader can tell
+that other versions exist. Restoring needs update access to the document and a version you may read.
+
+When the collection has no `access.update` rule, "may update" means the write roles of the HTTP routes
+(`writeRoles`, default `admin` and `editor`).
 
 ## Roles
 

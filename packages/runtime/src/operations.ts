@@ -42,14 +42,15 @@ import {
 } from './hooks.js';
 import {
   assertQueryableFields,
-  assertWritableFields,
+  authorizeFieldWrites,
+  fieldOf,
   filterReadableFields,
-  FieldAccessError,
   queriedFieldNames
 } from './field-access.js';
 import { populateRecord, populateRecords } from './populate.js';
 import { screenCreateInput, screenHookOutput, screenUpdateInput } from './system-fields.js';
 import {
+  assertRestorable,
   buildSnapshot,
   buildVersionRecord,
   diffAgainst,
@@ -435,8 +436,8 @@ async function commitUpdate(
     collection.slug,
     id,
     `Document '${id}' in '${collection.slug}' was changed by another request while this update was in ` +
-      `progress (it no longer matches the caller's update access, another locale was edited, or a ` +
-      `reference this update re-sends was cleared); nothing was written. Reload it and try again.`
+      `progress (it no longer matches the caller's update access, a value this update preserves was edited, ` +
+      `or a reference this update re-sends was cleared); nothing was written. Reload it and try again.`
   );
 }
 
@@ -515,6 +516,33 @@ function assertDraftStatus(collection: CollectionDefinition, data: Record<string
     throw new InvalidInputError(
       `Invalid status '${String(data._status)}', expected 'draft' or 'published'`
     );
+  }
+}
+
+/**
+ * Enforces a create rule's query against the document about to be stored (spec 120). Fails closed: a
+ * constraint that does not match, that is malformed, or that names something which does not exist yet — an
+ * unknown field, or the `id`/timestamps the database assigns — refuses the create.
+ */
+function assertCreateMatches(
+  collection: CollectionDefinition,
+  data: Record<string, unknown>,
+  constraint: DatabaseWhere
+): void {
+  const refuse = (reason: string) =>
+    new AccessDeniedError(`Forbidden: the create access rule of '${collection.slug}' ${reason}`);
+  // Matches nothing by definition (`{ or: [] }`), which `validateWhere` would report as malformed.
+  if (!documentMatches(data, constraint)) throw refuse('does not allow this document');
+  for (const name of queriedFieldNames(constraint, undefined)) {
+    if (name === 'id' || name === 'created_at' || name === 'updated_at') {
+      throw refuse(`constrains '${name}', which is not known before the document exists`);
+    }
+  }
+  try {
+    validateWhere(collection, constraint, { maxDepth: Number.POSITIVE_INFINITY, constraint: true });
+  } catch (err) {
+    if (err instanceof ForgeError) throw refuse(`cannot be evaluated: ${err.message}`);
+    throw err;
   }
 }
 
@@ -792,7 +820,7 @@ export async function uploadFile(
     };
     const data: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(derived)) {
-      if (collection.fields[name]) data[name] = value;
+      if (fieldOf(collection, name)) data[name] = value;
     }
     return await createDocument(
       ctx,
@@ -816,24 +844,17 @@ async function createDocument(
   const overrideAccess = args.overrideAccess !== false;
 
   await runBeforeOperationHooks(collection, { operation: 'create', user, overrideAccess });
-  await checkAccess(collection, 'create', { ...args, data: args.data });
+  const decision = await checkAccess(collection, 'create', { ...args, data: args.data });
 
   // Spec 063: Forge-owned metadata never comes from the caller. A trusted caller's explicit `id` is
   // held aside (hooks never see or change it) and re-attached at persistence.
   const { content, id: explicitId } = screenCreateInput(args.data, overrideAccess);
 
-  if (args.overrideAccess === false) {
-    try {
-      await assertWritableFields(content, collection, user, 'create');
-    } catch (err) {
-      if (err instanceof FieldAccessError) throw new AccessDeniedError(err.message);
-      throw err;
-    }
-  }
+  const permitted = await authorizeFieldWrites(content, collection, args, 'create');
 
   // Defaults and auto-slugs are resolved before any hook runs, so a hook still gets the last word
   // and validation only ever sees the final value.
-  const seeded = applyAutoSlugs(collection, applyFieldDefaults(collection, content));
+  const seeded = applyAutoSlugs(collection, applyFieldDefaults(collection, permitted.data));
 
   // Process localized fields if the collection has locales configured
   const processedData =
@@ -884,6 +905,10 @@ async function createDocument(
   data = screenHookOutput(data, {}, 'beforeChange', args.collection);
   // One date representation at rest and on the wire (spec 076).
   data = canonicalizeDates(collection.fields, data);
+
+  // A query-returning create rule grants only documents matching it, judged on exactly what is about to be
+  // stored — after defaults, locale storage and hooks (spec 120).
+  if (decision.where) assertCreateMatches(collection, data, decision.where);
 
   // Every relation target this document names must exist, now and when it commits (spec 064 §4).
   const assertions = await relationTargetGuards(ctx, collection, data, undefined, explicitId);
@@ -939,6 +964,8 @@ interface PreparedUpdate {
   data: Record<string, unknown>;
   versioned: boolean;
   latestVersion: number;
+  /** `data` contains protected nested values copied from `existing` (spec 120). */
+  carried: boolean;
   versionLabel: string | undefined;
   /** The caller's update-access query, re-checked inside the write itself (spec 068). */
   accessWhere: DatabaseWhere | undefined;
@@ -1016,20 +1043,19 @@ async function prepareUpdate(
   // is refused for every caller, `overrideAccess` included.
   const input = screenUpdateInput(requested, existing);
 
-  if (args.overrideAccess === false) {
-    try {
-      await assertWritableFields(input, collection, user, 'update');
-    } catch (err) {
-      if (err instanceof FieldAccessError) throw new AccessDeniedError(err.message);
-      throw err;
-    }
-  }
+  const { data: permitted, carried } = await authorizeFieldWrites(
+    input,
+    collection,
+    args,
+    'update',
+    { existing, trustEcho: options.restore !== undefined }
+  );
 
   // Process localized fields if the collection has locales configured
   const processedData =
     isLocalizedCollection(collection) && args.locale
-      ? storeLocalizedDocument(input, collection, args.locale, existing)
-      : input;
+      ? storeLocalizedDocument(permitted, collection, args.locale, existing)
+      : permitted;
 
   let data = await runRejectableStage(
     async () =>
@@ -1095,6 +1121,7 @@ async function prepareUpdate(
     data,
     versioned,
     latestVersion,
+    carried,
     versionLabel: args.versionLabel,
     accessWhere: decision.where
   };
@@ -1146,15 +1173,16 @@ async function updateDocument(
     prepared.existing
   );
   // A locale write merged into the stored per-locale maps must not overwrite a concurrent edit of
-  // another locale: it commits only while the row is still the one it merged from (spec 067).
-  const localeGuard = localeMergeGuard(prepared);
+  // another locale, nor may carried-over protected values overwrite a newer one: such a write commits only
+  // while the row is still the one it merged from (specs 067, 120).
+  const mergeGuard = storedMergeGuard(prepared);
   const revisionGuard: DatabaseWhere | undefined =
     args.expectedUpdatedAt === undefined ? undefined : { updated_at: args.expectedUpdatedAt };
   // `updated_at` is the revision marker, so this write must stamp a later one than the revision it replaces.
-  if (localeGuard || revisionGuard) await afterStamp(prepared.existing.updated_at);
+  if (mergeGuard || revisionGuard) await afterStamp(prepared.existing.updated_at);
   // A query-returning update rule is a row-level grant: the row must still match it when the write
   // commits, not only when it was read (spec 068).
-  const guard = allOf([echoGuard, localeGuard, revisionGuard, prepared.accessWhere]);
+  const guard = allOf([echoGuard, mergeGuard, revisionGuard, prepared.accessWhere]);
   const record = await commitUpdate(ctx, prepared, assertions, guard);
   return finalizeUpdate(ctx, prepared, record);
 }
@@ -1209,13 +1237,14 @@ function allOf(conditions: (DatabaseWhere | undefined)[]): DatabaseWhere | undef
   return defined.length === 1 ? defined[0] : { and: defined };
 }
 
-/** `updated_at` compare-and-set for an update that merged a `locale` into stored per-locale maps. */
-function localeMergeGuard(prepared: PreparedUpdate): DatabaseWhere | undefined {
+/** `updated_at` compare-and-set for an update whose patch was merged with stored values. */
+function storedMergeGuard(prepared: PreparedUpdate): DatabaseWhere | undefined {
   const { collection, args, data, existing } = prepared;
-  if (args.locale === undefined || !isLocalizedCollection(collection)) return undefined;
   if (typeof existing.updated_at !== 'string') return undefined;
+  if (prepared.carried) return { updated_at: existing.updated_at };
+  if (args.locale === undefined || !isLocalizedCollection(collection)) return undefined;
   const merges = Object.keys(data).some((name) => {
-    const field = collection.fields[name];
+    const field = fieldOf(collection, name);
     return field !== undefined && isLocalizedField(field);
   });
   return merges ? { updated_at: existing.updated_at } : undefined;
@@ -1223,8 +1252,8 @@ function localeMergeGuard(prepared: PreparedUpdate): DatabaseWhere | undefined {
 
 /**
  * Restores a document to a specific historical version — spec 058 §2, made atomic by spec 062. The raw
- * snapshot is read (trusted — restore's authorization gate is `update()`'s own update-access check on
- * the *current* document, see spec 058 §2) and handed to this module's own update pipeline, which turns
+ * snapshot is read trusted, an access-checked caller must be able to read it (spec 120) and to update the
+ * *current* document (`update()`'s own check, spec 058 §2), and it is handed to this module's own update pipeline, which turns
  * it into a patch of only the fields that differ from the current document (spec 062 §6) and then runs
  * the normal update-access / row-policy / field-write / validation / hook pipeline. The patch and one
  * snapshot labeled `Restored from version N` commit in one atomic batch, so a forbidden, invalid or
@@ -1246,6 +1275,9 @@ export async function restoreVersion(
   }
 
   const restorable = await readVersionForRestore(ctx, collection, args.versionId);
+  if (args.overrideAccess === false) {
+    await assertRestorable(ctx, collection, restorable.version, args.user ?? null);
+  }
 
   return updateDocument(
     ctx,
@@ -1672,17 +1704,12 @@ export async function preview(ctx: OperationContext, args: PreviewArgs): Promise
     // Preview models a permitted update, so it takes the same content input (spec 063 §7).
     const input = screenUpdateInput(args.data, existing);
 
-    if (args.overrideAccess === false) {
-      try {
-        await assertWritableFields(input, collection, user, 'update');
-      } catch (err) {
-        if (err instanceof FieldAccessError) throw new AccessDeniedError(err.message);
-        throw err;
-      }
-    }
+    const permitted = await authorizeFieldWrites(input, collection, args, 'update', { existing });
 
-    previewData = { ...existing, ...input };
+    previewData = { ...existing, ...permitted.data };
   } else {
+    // A query-returning create rule is not applied here: it judges the final document (hooks included), a
+    // preview runs no hooks and may be incomplete, and it shows the caller nothing but their own input.
     await checkAccess(collection, 'create', {
       user,
       ...(args.overrideAccess !== undefined && { overrideAccess: args.overrideAccess }),
@@ -1691,16 +1718,9 @@ export async function preview(ctx: OperationContext, args: PreviewArgs): Promise
 
     const { content, id } = screenCreateInput(args.data, args.overrideAccess !== false);
 
-    if (args.overrideAccess === false) {
-      try {
-        await assertWritableFields(content, collection, user, 'create');
-      } catch (err) {
-        if (err instanceof FieldAccessError) throw new AccessDeniedError(err.message);
-        throw err;
-      }
-    }
+    const permitted = await authorizeFieldWrites(content, collection, args, 'create');
 
-    previewData = id !== undefined ? { ...content, id } : content;
+    previewData = id !== undefined ? { ...permitted.data, id } : permitted.data;
   }
 
   previewData = applyAutoSlugs(

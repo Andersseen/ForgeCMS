@@ -49,7 +49,10 @@ export interface ForgeRouterRoutes<TEnv = unknown> {
    * (and `DELETE` with `allowDelete`) — human administrators only (spec 116). Off unless configured.
    */
   apiKeys?: ApiKeyManagementConfig;
-  /** `POST {base}/auth/signup`. Public signup; default off, as everywhere else. */
+  /**
+   * `POST {base}/auth/signup`. Public signup; default off, as everywhere else. The first user of an empty
+   * installation is its administrator, so with `bootstrap` configured this answers `404` until one exists.
+   */
   signup?: boolean;
   /** `POST {base}/auth/login-code/request|verify` (spec 112). The auth adapter must also enable codes. */
   loginCode?: boolean;
@@ -168,7 +171,15 @@ export function createForgeRouter<TEnv = unknown>(
       if (b === 'me' && segments.length === 2)
         return m({ GET: (x) => handleMe(x.context, shared(x)) });
       if (b === 'signup' && segments.length === 2 && routes.signup === true) {
-        return m({ POST: (x) => handleSignup(x.context, { ...shared(x), enabled: true }) });
+        return m({
+          POST: (x) =>
+            handleSignup(x.context, {
+              ...shared(x),
+              enabled: true,
+              // Otherwise the first visitor to sign up becomes administrator without the installation secret.
+              requireInitialized: routes.bootstrap !== undefined
+            })
+        });
       }
       if (b === 'bootstrap' && segments.length === 2 && routes.bootstrap !== undefined) {
         const bootstrap = routes.bootstrap;
@@ -276,13 +287,13 @@ export function createForgeRouter<TEnv = unknown>(
     if (routes.versions === true && c !== undefined && d === 'versions') {
       if (segments.length === 4) {
         return m(
-          { GET: (x) => handleListVersions(x.context, { runtime: x.runtime }) },
+          { GET: (x) => handleListVersions(x.context, { runtime: x.runtime, writeRoles }) },
           { collection: b, id: c }
         );
       }
       if (segments.length === 5 && e !== undefined) {
         return m(
-          { GET: (x) => handleGetVersion(x.context, { runtime: x.runtime }) },
+          { GET: (x) => handleGetVersion(x.context, { runtime: x.runtime, writeRoles }) },
           { collection: b, id: c, versionId: e }
         );
       }

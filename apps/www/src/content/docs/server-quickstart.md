@@ -231,8 +231,9 @@ Anonymous create refused: AccessDeniedError
 
 What happened, and the rules behind it:
 
-- **First admin.** The very first user ever created in a fresh installation is always an `admin`, whatever role is requested; later users default to `viewer`. A real app guards a bootstrap route behind
-  "no user exists yet" (the Angular quickstart shows it).
+- **First admin.** The very first user ever created in a fresh installation is always an `admin`, whatever role is requested; later users default to `viewer`. This script is
+  trusted server code. Over HTTP the first admin needs an installation secret: mount `handleBootstrapAdmin`
+  (the [Angular quickstart](/docs/angular-quickstart) shows it), never a route that only checks that no user exists yet.
 - **Local API access.** Server code is trusted: `overrideAccess` defaults to `true`. Passing `overrideAccess: false` with a `user` runs the same access rules the HTTP layer uses, which is why the anonymous
   create fails and the admin's succeeds.
 - **Secrets.** `AUTH_SECRET` here is regenerated for the demo; a long-running server must keep one stable value or every session is invalidated on restart.

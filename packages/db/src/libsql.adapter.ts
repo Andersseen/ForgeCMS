@@ -1,4 +1,4 @@
-import type { CollectionDefinition } from '@forge-cms/core';
+import type { AnyField, CollectionDefinition } from '@forge-cms/core';
 import type {
   AtomicWriteOperation,
   AtomicWriteResult,
@@ -13,7 +13,8 @@ import {
   getOrCreateDrizzleTable,
   encodeFieldValue,
   decodeFieldValue,
-  clearTableCache
+  clearTableCache,
+  toDbValue
 } from './schema-generator.js';
 import { toUniqueConstraintError } from './constraint-error.js';
 import type { SchemaPlan } from './schema-plan.js';
@@ -39,12 +40,7 @@ import type { Client, InStatement, InValue } from '@libsql/client';
 import {
   eq,
   ne,
-  gt,
-  gte,
-  lt,
-  lte,
   inArray,
-  like,
   and,
   or,
   asc,
@@ -54,7 +50,7 @@ import {
   type SQL
 } from 'drizzle-orm';
 import { toOperatorValues, normalizeSort } from './where.js';
-import type { DatabaseWhere } from './where.js';
+import type { DatabaseWhere, WhereOperator } from './where.js';
 
 /**
  * Drizzle types `values()`/`set()` per table schema; the tables here are built dynamically from
@@ -66,8 +62,68 @@ type DrizzleValues = any;
 const SYSTEM_COLUMNS = new Set(['id', 'created_at', 'updated_at', '_status', '_storageKey']);
 
 function assertValidColumn(key: string, collectionDef: CollectionDefinition | undefined): void {
-  if (SYSTEM_COLUMNS.has(key) || collectionDef?.fields[key]) return;
+  if (SYSTEM_COLUMNS.has(key) || (collectionDef && Object.hasOwn(collectionDef.fields, key)))
+    return;
   throw new Error(`Unknown column '${key}'`);
+}
+
+/** A `where` operand as its column stores it, so a comparison sees the same representation on both sides. */
+function toOperand(value: unknown, field: AnyField | undefined): unknown {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'boolean') return value ? 1 : 0;
+  if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+  return field && field.kind !== 'boolean' ? toDbValue(value, field.kind) : value;
+}
+
+const lowerAscii = (value: string): string => value.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+/**
+ * One operator on one column, with exactly the semantics of `matchesWhere` (spec 120): never SQL's
+ * three-valued `NULL`, and never a pattern — `instr` has no wildcards and no pattern-length limit.
+ */
+function columnCondition(
+  column: SQLiteColumn,
+  field: AnyField | undefined,
+  operator: WhereOperator,
+  value: unknown
+): SQL {
+  const never = sql`0`;
+  if (value === undefined) return never;
+  if (value === null) {
+    if (operator === 'eq') return sql`${column} IS NULL`;
+    return operator === 'ne' ? sql`${column} IS NOT NULL` : never;
+  }
+  switch (operator) {
+    case 'ne':
+      return sql`(${column} != ${toOperand(value, field)} OR ${column} IS NULL)`;
+    case 'gt':
+      return sql`${column} > ${toOperand(value, field)}`;
+    case 'gte':
+      return sql`${column} >= ${toOperand(value, field)}`;
+    case 'lt':
+      return sql`${column} < ${toOperand(value, field)}`;
+    case 'lte':
+      return sql`${column} <= ${toOperand(value, field)}`;
+    case 'in': {
+      if (!Array.isArray(value)) return never;
+      const values = value
+        .filter((v) => v !== null && v !== undefined)
+        .map((v) => toOperand(v, field));
+      const listed = values.length > 0 ? inArray(column, values) : never;
+      return value.includes(null) ? sql`(${listed} OR ${column} IS NULL)` : listed;
+    }
+    case 'contains': {
+      if (typeof value !== 'string') return never;
+      const needle = lowerAscii(value);
+      const literal = sql`instr(lower(${column}), ${needle}) > 0`;
+      if (field?.options.localized !== true) return literal;
+      return sql`CASE WHEN json_valid(${column}) THEN EXISTS (SELECT 1 FROM json_each(${column}) WHERE json_each.type = 'text' AND instr(lower(json_each.value), ${needle}) > 0) ELSE ${literal} END`;
+    }
+    case 'containsValue':
+      return sql`EXISTS (SELECT 1 FROM json_each(${column}) WHERE value = ${value})`;
+    case 'eq':
+      return sql`${column} = ${toOperand(value, field)}`;
+  }
 }
 
 export interface LibSqlEnv {
@@ -248,38 +304,9 @@ export class LibSqlDatabaseAdapter implements DatabaseAdapter {
       }
 
       assertValidColumn(key, collectionDef);
-      const column = table[key];
+      const field = collectionDef?.fields[key];
       for (const { operator, value: opValue } of toOperatorValues(value)) {
-        switch (operator) {
-          case 'ne':
-            parts.push(ne(column, opValue));
-            break;
-          case 'gt':
-            parts.push(gt(column, opValue));
-            break;
-          case 'gte':
-            parts.push(gte(column, opValue));
-            break;
-          case 'lt':
-            parts.push(lt(column, opValue));
-            break;
-          case 'lte':
-            parts.push(lte(column, opValue));
-            break;
-          case 'in':
-            parts.push(inArray(column, opValue as unknown[]));
-            break;
-          case 'contains':
-            parts.push(like(column, `%${opValue as string}%`));
-            break;
-          case 'containsValue':
-            parts.push(sql`EXISTS (SELECT 1 FROM json_each(${column}) WHERE value = ${opValue})`);
-            break;
-          case 'eq':
-          default:
-            parts.push(eq(column, opValue));
-            break;
-        }
+        parts.push(columnCondition(table[key], field, operator, opValue));
       }
     }
 

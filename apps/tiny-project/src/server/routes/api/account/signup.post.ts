@@ -20,6 +20,8 @@ export default defineEventHandler(async (event) => {
   return handleSignup(context, {
     runtime,
     enabled,
+    // The first user of an empty installation is its administrator: that one goes through `SETUP_TOKEN`.
+    requireInitialized: true,
     cookie: { secure: !!event.context.cloudflare?.env }
   });
 });
