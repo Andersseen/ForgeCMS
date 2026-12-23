@@ -156,6 +156,9 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 **1.5 additions (all additive).** `createForgeRouter` (framework-neutral `(Request, env) → Response` router), `handleBootstrapAdmin` (first administrator behind an installation secret in `x-forge-setup-secret`; `409` once
 initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDeleteUser` (admin only), and `AdapterSetInput` (`adapters.storage` is optional without upload collections).
 
+**1.13 changes over HTTP (spec 123).** A list or version history without `limit` answers 50 documents (it used to answer all of them, against this page). `_storageKey` is in no access-enforced read. `createForgeRouter` takes
+`upload` limits and serves files at `{base}/media/<key>` (`files: false` turns it off).
+
 **1.12 additions (spec 121).** `preview` honours `locale` (also `?locale=` over HTTP); the field description carries `decimal`, and a global's description carries `locales`.
 
 **1.11.1 additions (spec 120).** `handleSignup`'s `requireInitialized` (`404` until a user exists; `createForgeRouter` sets it when `routes.bootstrap` is configured), backed by the optional `AuthAdapter.hasUsers()`, and
@@ -177,7 +180,7 @@ initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDel
 | `ForgeCmsConfig`: `collections`, `globals?`, `adapters`, `env?` | —                                     | `adapters` = `{ database, auth, storage }`                                                                                                                                                         |
 | Local API `overrideAccess`                                      | `true`                                | Trusted server code. Pass `false` and a `user` to enforce access                                                                                                                                   |
 | HTTP handlers                                                   | access always enforced                | A caller can never set `overrideAccess`                                                                                                                                                            |
-| list `limit`                                                    | `50` (max `500`)                      | Also `page`, `sort`, `where`, `depth` (only `0` or `1`), `locale`                                                                                                                                  |
+| list `limit`                                                    | `50` (max `500`)                      | HTTP lists and version histories; `0` answers only the total. The Local API has no default. Also `offset`, `sort`, `where`, `depth` (only `0` or `1`), `locale`                                    |
 | handler options                                                 | —                                     | `allowedRoles`, `requireAuth`, `upload.maxFileSize`, `upload.mimeTypes`, `upload.maxBodyBytes` (1.2; no default cap)                                                                               |
 | `handleFile` `cacheControl`                                     | `public, max-age=60`                  | Anonymous hits only; authenticated hits are always `private, no-store`                                                                                                                             |
 | Local API `update.expectedUpdatedAt`                            | none (1.2)                            | Commit only at that `updated_at`, else `409 CONCURRENT_MODIFICATION`                                                                                                                               |
@@ -201,8 +204,9 @@ initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDel
 
 ### `@forge-cms/runtime/h3`
 
-`createForgeHandler({ getRuntime, basePath = '/api', writeRoles = ['admin','editor'], cookieSecure = true, throttle, maxBodyBytes, resolveEnv, routes })` — one H3 1.15 catch-all handler over the
-framework-neutral router of the main entry. `routes.users`, `routes.bootstrap`, `routes.signup`, `routes.loginCode` and `routes.versions` are **off unless set**. `h3` is an optional peer
+`createForgeHandler({ getRuntime, basePath = '/api', writeRoles = ['admin','editor'], cookieSecure = true, throttle, maxBodyBytes, upload, files = true, resolveEnv, routes })` — one H3 1.15 catch-all handler over the
+framework-neutral router of the main entry. `routes.users`, `routes.bootstrap`, `routes.signup`, `routes.loginCode` and `routes.versions` are **off unless set**. `upload` takes the same limits as the create handler
+(none by default). `files` serves `GET {base}/media/<key>` with the owning document's read access. `h3` is an optional peer
 dependency. Server only. Additive in 1.5. `routes.bootstrap.secret` may be `(env) => string` (1.6) to read a Cloudflare binding per request.
 `resolveCloudflareEnv(event)` (1.6) returns the bindings for an H3 event — `event.context.cloudflare.env`, else the object Nitro's `cloudflare-module` leaves on `globalThis.__env__` (what an internal Analog
 page-server `load` sees); never `process.env`. See [ANALOG-CLOUDFLARE.md](ANALOG-CLOUDFLARE.md).

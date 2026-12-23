@@ -145,7 +145,7 @@ export class InMemoryDatabaseAdapter implements DatabaseAdapter {
     if (options.offset) {
       records = records.slice(options.offset);
     }
-    if (options.limit) {
+    if (options.limit !== undefined) {
       records = records.slice(0, options.limit);
     }
     return records;
