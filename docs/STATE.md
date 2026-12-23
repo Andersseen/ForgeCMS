@@ -1,6 +1,6 @@
 # STATE — Current implementation status
 
-> **Last updated: 2026-12-23 (specs 122 to 125 — a new user reaches a usable admin, 1.12 candidate; four pull requests, nothing merged or published).**
+> **Last updated: 2026-12-23 (specs 122 to 125 — a new user reaches a usable admin, 1.13 candidate: 1.12.0 was published while this was in progress; four pull requests, nothing merged or published).**
 > **122** (`claude/forge-1-12-admin-styles`): `@forge-cms/admin/styles.css`, compiled and limited to elements of the admin; no Tailwind needed. **123** (`claude/forge-1-12-api-defaults`): HTTP lists without `limit` answer 50 documents (behaviour change), `limit=0` is the same on every
 > adapter, the router takes `upload` and serves files, `_storageKey` never leaves the server. **124** (`claude/forge-1-12-quickstarts`): the Angular quickstart targets Analog 3 / Angular 22 / Vite 8 with one route, the server one compiles with TypeScript 7, `quickstart-latest.yml` follows both daily with `@latest`,
 > and there is one recommended entry. **125** (`claude/forge-1-12-coherence`): the default sidebar links only mounted routes, `versions.autosave` warns that it does nothing, public texts lose spec numbers and the deployment hostname. Drafts beside the published version are only designed (spec 126, for 2.0).
