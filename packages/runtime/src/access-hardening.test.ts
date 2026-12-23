@@ -111,7 +111,8 @@ describe.each(adapters)('access hardening on %s', (_name, createDatabase) => {
       ],
       locked: { open: 'L0CKED' }
     });
-    const SECRETS = /S3CRET|K3Y|10[123]|T0KEN|L0CKED/;
+    // The numbers as whole values only: `102` is also a legitimate part of a random id.
+    const SECRETS = /S3CRET|K3Y|"cost"|\b10[123]\b|T0KEN|L0CKED/;
 
     async function seeded() {
       const runtime = await start([pages, links]);
