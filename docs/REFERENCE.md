@@ -156,7 +156,7 @@ password change invalidates every earlier session (`_sessionVersion`); so does `
 **1.5 additions (all additive).** `createForgeRouter` (framework-neutral `(Request, env) → Response` router), `handleBootstrapAdmin` (first administrator behind an installation secret in `x-forge-setup-secret`; `409` once
 initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDeleteUser` (admin only), and `AdapterSetInput` (`adapters.storage` is optional without upload collections).
 
-**1.12 changes over HTTP (spec 123).** A list or version history without `limit` answers 50 documents (it used to answer all of them, against this page). `_storageKey` is in no access-enforced read. `createForgeRouter` takes
+**1.13 changes over HTTP (spec 123).** A list or version history without `limit` answers 50 documents (it used to answer all of them, against this page). `_storageKey` is in no access-enforced read. `createForgeRouter` takes
 `upload` limits and serves files at `{base}/media/<key>` (`files: false` turns it off).
 
 **1.12 additions (spec 121).** `preview` honours `locale` (also `?locale=` over HTTP); the field description carries `decimal`, and a global's description carries `locales`.
