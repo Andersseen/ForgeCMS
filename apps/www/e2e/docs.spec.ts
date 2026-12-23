@@ -15,9 +15,11 @@ test('/docs redirects to the introduction and renders the sidebar', async ({ pag
   await expect(page.getByRole('heading', { name: 'Introduction', level: 1 })).toBeVisible();
 
   const sidebar = page.locator('aside');
-  await expect(sidebar.getByRole('link', { name: 'Quickstart', exact: true })).toBeVisible();
+  // The one recommended entry comes right after the introduction (spec 124).
+  await expect(sidebar.getByRole('link').nth(1)).toHaveText('Angular/Analog quickstart');
+  await expect(sidebar.getByRole('link', { name: 'Quickstart: Local API only' })).toBeVisible();
   await expect(sidebar.getByRole('link', { name: 'Small project guide' })).toBeVisible();
-  await expect(sidebar.getByRole('link', { name: 'Local API' })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Local API', exact: true })).toBeVisible();
 });
 
 test('markdown is rendered as HTML with syntax-highlighted code', async ({ page }) => {
