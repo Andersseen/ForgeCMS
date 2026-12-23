@@ -98,14 +98,16 @@ const { docs } = await runtime.find({ collection: 'notes' });
 This is a sketch; the complete, verified version (first admin, access enforced, HTTP handlers) is the
 [server quickstart](apps/www/src/content/docs/server-quickstart.md). Business logic lives in the Local API; the HTTP handlers are a thin transport.
 
-## Two ways to start
+## Start here
+
+**New to ForgeCMS? Follow the [Angular/Analog quickstart](apps/www/src/content/docs/angular-quickstart.md): from an empty folder to a working admin.** Without Angular, use the server quickstart.
 
 | You are…                      | Start with                                                                   | Installs                                                       |
 | ----------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| A server/TypeScript developer | [Server quickstart](apps/www/src/content/docs/server-quickstart.md)          | core · db · auth · storage · api · runtime — no Angular at all |
 | An Angular/Analog developer   | [Angular/Analog quickstart](apps/www/src/content/docs/angular-quickstart.md) | the above + `@forge-cms/angular` + `@forge-cms/admin` + peers  |
+| A server/TypeScript developer | [Server quickstart](apps/www/src/content/docs/server-quickstart.md)          | core · db · auth · storage · api · runtime — no Angular at all |
 
-Both quickstarts are executable: `pnpm docs:verify:consumers` installs each one from the packed tarballs into a clean project and builds and runs it.
+Both are executable: `pnpm docs:verify:consumers` installs each one from the packed tarballs into a clean project and builds and runs it, and a daily job follows both pages literally with the `@latest` version of everything.
 
 ## What you get
 

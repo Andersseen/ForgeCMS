@@ -15,6 +15,7 @@ import {
   checkStalePhrases,
   headingSlug
 } from './docs/lib.mjs';
+import { guideSteps } from './docs/guide-steps.mjs';
 
 function tree(files) {
   const root = mkdtempSync(join(tmpdir(), 'forge-docs-test-'));
@@ -126,4 +127,19 @@ test('checkAgentKitDocs fails when a documented tool does not exist and when a s
   assert.match(text, /does not list the skill|agent-kit\.md does not list/);
   assert.match(text, /src\/ or dist\/|not a public specifier/);
   assert.match(text, /Experimental banner/);
+});
+
+test('a guide becomes the steps a reader performs, in order (spec 124)', () => {
+  const guide = [
+    '```sh\nnpm install x\n```',
+    '<!-- snippet: docs/examples/app/src/[...a].ts -->\n\n```ts\nexport {};\n```',
+    '```json\n// tsconfig.json (add)\n{ "a": 1 }\n```',
+    '```txt\nexpected output\n```',
+    '```ts\n// only an illustration\n```'
+  ].join('\n\ntext\n\n');
+  assert.deepEqual(guideSteps(guide), [
+    { kind: 'run', code: 'npm install x' },
+    { kind: 'write', path: 'src/[...a].ts', code: 'export {};' },
+    { kind: 'merge', path: 'tsconfig.json', code: '{ "a": 1 }' }
+  ]);
 });

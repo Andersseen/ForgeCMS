@@ -2,25 +2,20 @@
 //
 // `docs/examples/analog-quickstart` — the text the quickstart page embeds — is copied into a CLEAN external
 // project that installs Forge ONLY from the packed tarballs, with strict peers and no automatic peer
-// installation, exactly the peers the documentation lists, and the official `angularLinker`. It must pass
-// strict TypeScript and Angular's strict templates, build for production with Analog (`node-server`), and the
-// built server must answer the documented routes: first admin, session cookie + CSRF, a draft/publish
-// journey, an upload served through `handleFile`, and the admin login page in a real browser.
+// installation, exactly the peers the documentation lists, and the official `angularLinker`, on the Angular 22 /
+// Analog 3 / Vite 8 combination `npm create analog@latest` generates (pinned here; `follow-guides.mjs` runs the
+// same page with the versions of the day). It must pass strict TypeScript and Angular's strict templates, build
+// for production with Analog (`node-server`), and the built server must answer the documented routes: first
+// admin, session cookie + CSRF, a draft/publish journey, an upload served through the files route, and the
+// admin in a real browser.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { countUnlinkedDeclarations, findDuplicateStoreEntries } from '../angular-compat.mjs';
 import { assertCleanConsumer } from '../certification/artifacts.mjs';
-import {
-  NPMRC,
-  VERSIONS,
-  buildTools,
-  freePort,
-  jsFiles,
-  loadChromium,
-  ng
-} from '../ssr-consumer/shared.mjs';
+import { A3, ANALOG_PEERS, ANALOG_PNPM } from '../ssr-consumer/analog3.mjs';
+import { NPMRC, freePort, jsFiles, loadChromium } from '../ssr-consumer/shared.mjs';
 import { copyExample, repoRoot, run } from './shared.mjs';
 
 const QUICKSTART_PACKAGES = [
@@ -34,9 +29,15 @@ const QUICKSTART_PACKAGES = [
   '@forge-cms/admin'
 ];
 
+/** Analog 3's tuple plus the admin's peers. */
+const VERSIONS = { ...A3, analog: '3.2.1', voltui: '1.10.0', lumenIcons: '0.3.1', cdk: '22.3.5' };
+
 const AUTH_SECRET = 'docs-quickstart-secret-0123456789abcdef-0123';
 const SETUP_TOKEN = 'docs-quickstart-setup-token-0123456789';
-const ADMIN = { email: 'admin@example.test', password: 'a-long-passphrase' };
+const DEFAULTS = {
+  admin: { email: 'admin@example.test', password: 'a-long-passphrase' },
+  setupToken: SETUP_TOKEN
+};
 
 function fail(message) {
   throw new Error(message);
@@ -45,6 +46,7 @@ function fail(message) {
 /** The dependency block the quickstart documents — nothing beyond it is installed. */
 function manifest(tarballs) {
   const forge = Object.fromEntries(QUICKSTART_PACKAGES.map((name) => [name, tarballs[name]]));
+  const ng = (name) => [`@angular/${name}`, VERSIONS.angular];
   return {
     name: 'forge-analog-quickstart',
     version: '0.0.0',
@@ -53,19 +55,40 @@ function manifest(tarballs) {
     dependencies: {
       ...forge,
       ...Object.fromEntries(
-        ['common', 'compiler', 'core', 'forms', 'platform-browser', 'router'].map(ng)
+        [
+          'common',
+          'compiler',
+          'core',
+          'forms',
+          'platform-browser',
+          'platform-server',
+          'router'
+        ].map(ng)
       ),
+      '@analogjs/content': VERSIONS.analog,
+      '@analogjs/router': VERSIONS.analog,
       '@angular/cdk': VERSIONS.cdk,
       '@voltui/components': VERSIONS.voltui,
       'lumen-icons': VERSIONS.lumenIcons,
       h3: VERSIONS.h3,
       rxjs: VERSIONS.rxjs,
-      tslib: '^2.3.0',
-      'zone.js': VERSIONS.zone
+      tslib: '^2.3.0'
     },
-    devDependencies: { ...buildTools(), '@types/node': '22.15.3' },
+    devDependencies: {
+      '@analogjs/platform': VERSIONS.analog,
+      '@analogjs/vite-plugin-angular': VERSIONS.analog,
+      '@analogjs/vite-plugin-nitro': VERSIONS.analog,
+      '@angular/build': VERSIONS.angularBuild,
+      '@angular/compiler-cli': VERSIONS.angular,
+      '@babel/core': VERSIONS.babel,
+      '@types/node': '22.15.3',
+      typescript: VERSIONS.typescript,
+      vite: VERSIONS.vite,
+      // Peers of the generated app itself (Analog's content pipeline), not of Forge.
+      ...ANALOG_PEERS
+    },
     packageManager: 'pnpm@10.11.0',
-    pnpm: { overrides: forge }
+    pnpm: { overrides: forge, ...ANALOG_PNPM }
   };
 }
 
@@ -105,7 +128,8 @@ async function startServer(dir) {
 
 const cookieOf = (response) => (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
 
-async function exercise(origin) {
+/** The HTTP journey of the page. `admin` must not exist yet; `setupToken` is the server's `SETUP_TOKEN`. */
+export async function exercise(origin, { admin: ADMIN, setupToken: SETUP_TOKEN } = DEFAULTS) {
   const same = { origin }; // cookie-authenticated writes need a same-origin Origin header (CSRF)
   const json = { 'content-type': 'application/json' };
 
@@ -121,28 +145,24 @@ async function exercise(origin) {
   // First admin: never for a visitor without the installation secret.
   const setup = { ...json, 'x-forge-setup-secret': SETUP_TOKEN };
   for (const headers of [json, { ...json, 'x-forge-setup-secret': 'not-the-setup-token-123' }]) {
-    const refused = await fetch(`${origin}/api/bootstrap-admin`, {
+    const refused = await fetch(`${origin}/api/auth/bootstrap`, {
       method: 'POST',
       headers,
       body: JSON.stringify(ADMIN)
     });
     if (refused.status !== 401) fail(`bootstrap without the setup token: ${refused.status}`);
   }
-  const bootstrap = await fetch(`${origin}/api/bootstrap-admin`, {
+  const bootstrap = await fetch(`${origin}/api/auth/bootstrap`, {
     method: 'POST',
     headers: setup,
     body: JSON.stringify(ADMIN)
   });
-  if (bootstrap.status !== 201) fail(`bootstrap-admin: ${bootstrap.status}`);
-  const setCookie = bootstrap.headers.get('set-cookie') ?? '';
-  if (!/HttpOnly/i.test(setCookie) || !setCookie.startsWith('forge_session=')) {
-    fail(`the session cookie is not HttpOnly forge_session: ${setCookie}`);
-  }
+  if (bootstrap.status !== 201) fail(`bootstrap: ${bootstrap.status}`);
   const bootstrapped = await bootstrap.json();
   if (bootstrapped.data.user.role !== 'admin') fail('the first user is not an admin');
   if (
     (
-      await fetch(`${origin}/api/bootstrap-admin`, {
+      await fetch(`${origin}/api/auth/bootstrap`, {
         method: 'POST',
         headers: setup,
         body: JSON.stringify(ADMIN)
@@ -168,6 +188,10 @@ async function exercise(origin) {
     body: JSON.stringify(ADMIN)
   });
   if (loginResponse.status !== 200) fail(`login: ${loginResponse.status}`);
+  const setCookie = loginResponse.headers.get('set-cookie') ?? '';
+  if (!/HttpOnly/i.test(setCookie) || !setCookie.startsWith('forge_session=')) {
+    fail(`the session cookie is not HttpOnly forge_session: ${setCookie}`);
+  }
   const cookie = cookieOf(loginResponse);
   const me = await (await fetch(`${origin}/api/auth/me`, { headers: { cookie } })).json();
   const admin = me.data?.user ?? me.data;
@@ -205,7 +229,7 @@ async function exercise(origin) {
     fail('a public read leaked credential material');
 
   // Upload through the documented multipart route, served back through the media route. The route
-  // passes `UPLOAD_PRESETS.conservative` and requires a session first (spec 111). Inert fixtures.
+  // passes `UPLOAD_PRESETS.conservative`. Inert fixtures.
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
   const send = (blob, name, headers) => {
     const form = new FormData();
@@ -303,7 +327,8 @@ async function screenshot(page, name) {
   await page.screenshot({ path: join(dir, `${name}.png`) });
 }
 
-async function browser(origin) {
+/** Expects a published post titled "Hello Analog" and an existing `admin`. */
+export async function browser(origin, { admin: ADMIN } = DEFAULTS) {
   const chromium = await loadChromium();
   const browser = await chromium.launch();
   try {
@@ -318,6 +343,8 @@ async function browser(origin) {
     page.on('console', (message) => {
       // The anonymous `GET /api/auth/me` is an expected 401: the browser logs it as a failed resource load.
       if (/status of 401/.test(message.text())) return;
+      // Information `vite dev` prints for any app with `@defer` (follow-guides.mjs drives the dev server too).
+      if (/NG0751/.test(message.text())) return;
       if (message.type() === 'error' || /NG0\d+|JIT compiler/.test(message.text())) {
         problems.push(message.text());
       }

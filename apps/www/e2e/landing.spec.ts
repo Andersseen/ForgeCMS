@@ -43,7 +43,7 @@ test('primary actions route to the guide and the first-class demo page', async (
 
   await expect(page.getByRole('link', { name: 'Start building' })).toHaveAttribute(
     'href',
-    new RegExp('/docs/small-project-guide$')
+    new RegExp('/docs/angular-quickstart$')
   );
   await expect(page.getByRole('link', { name: 'Explore the live demo' })).toHaveAttribute(
     'href',

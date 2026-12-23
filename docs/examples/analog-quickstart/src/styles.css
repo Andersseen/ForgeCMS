@@ -2,3 +2,8 @@
 @import '@forge-cms/admin/styles.css';
 
 /* Your site's own styles go here. */
+html,
+body {
+  display: block;
+  height: 100%;
+}
