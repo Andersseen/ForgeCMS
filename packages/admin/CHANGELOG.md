@@ -1,5 +1,11 @@
 # @forge-cms/admin
 
+## 1.14.0
+
+### Patch Changes
+
+- @forge-cms/angular@1.14.0
+
 ## 1.13.1
 
 ### Patch Changes

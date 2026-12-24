@@ -1,5 +1,20 @@
 # @forge-cms/www
 
+## 0.0.48
+
+### Patch Changes
+
+- Updated dependencies [59f8d58]
+  - @forge-cms/db@1.14.0
+  - @forge-cms/auth@1.14.0
+  - @forge-cms/runtime@1.14.0
+  - @forge-cms/cloudflare@1.14.0
+  - @forge-cms/admin@1.14.0
+  - @forge-cms/storage@1.14.0
+  - @forge-cms/core@1.14.0
+  - @forge-cms/api@1.14.0
+  - @forge-cms/angular@1.14.0
+
 ## 0.0.47
 
 ### Patch Changes
