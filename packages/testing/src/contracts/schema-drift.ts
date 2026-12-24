@@ -27,6 +27,8 @@ export interface SchemaDriftPlanLike {
 /** The subset of a `DatabaseAdapter` under test. */
 export interface SchemaDriftAdapter {
   syncSchema(collections: CollectionDefinition[]): Promise<void>;
+  /** Optional (spec 127); an adapter that has it is held to its contract. */
+  registerCollections?(collections: readonly CollectionDefinition[]): void;
   planSchema(collections: CollectionDefinition[]): Promise<SchemaDriftPlanLike>;
   create(collection: string, data: Row): Promise<Row>;
   findById(collection: string, id: string): Promise<Row | null>;
@@ -120,6 +122,39 @@ export function runSchemaDriftContractTests(
       expect(await state(h, [v1.slug])).toEqual(before);
       return plan;
     }
+
+    it(
+      'registerCollections: a restarted adapter reads and writes existing tables without a sync',
+      async () => {
+        const h = await createHarness();
+        const p = prefix();
+        const posts = collection(`${p}_posts`, {
+          fields: { title: t(), done: defineField.boolean() }
+        });
+        const tags = collection(`${p}_tags`, { fields: { name: t() } });
+        const first = await h.open();
+        await first.syncSchema([posts, tags]);
+        const saved = await first.create(posts.slug, { title: 'kept', done: true });
+
+        const second = await h.open();
+        if (!second.registerCollections) return;
+        await expect(second.findById(posts.slug, String(saved.id))).rejects.toThrow(
+          'not registered'
+        );
+        const before = await state(h, [posts.slug, tags.slug]);
+        second.registerCollections([posts]);
+        second.registerCollections([tags]); // adds, never replaces what is registered
+        expect(await state(h, [posts.slug, tags.slug])).toEqual(before);
+        // Decoded through the definition, not raw SQLite values.
+        expect(await second.findById(posts.slug, String(saved.id))).toMatchObject({
+          title: 'kept',
+          done: true
+        });
+        const tag = await second.create(tags.slug, { name: 'new' });
+        expect(await second.findById(tags.slug, String(tag.id))).toMatchObject({ name: 'new' });
+      },
+      TEST_TIMEOUT_MS
+    );
 
     it(
       'fresh database: every table is safe-additive; after sync the plan is empty',

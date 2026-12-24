@@ -94,6 +94,7 @@ adapters. Keep it that way — new HTTP behavior belongs in `@forge-cms/runtime`
 `name`, `init(env)`, `findById(collection, id)`,
 `findMany({ collection, limit?, offset?, where?, sort?, order? })`, `create(collection, data)`,
 `update(collection, id, partial)`, `delete(collection, id)`, `syncSchema(collections)`, the optional
+`registerCollections?(collections)` (spec 127: definitions only, no database access; `ForgeCmsRuntime.init()` calls it), the optional
 read-only `planSchema?(collections)` (spec 070, below), the optional migration capability
 `runMigrations?(migrations, options)`/`readMigrationHistory?()` (spec 072, below), plus the write
 primitives `updateIf`/`deleteIf`
@@ -190,9 +191,10 @@ package), and `deleteDocument` deletes only that key's object — no URL-derived
 ### AuthAdapter (`@forge-cms/auth`)
 
 `name`, `init(env)`, `extractToken(request)`, `validateSession(token)` → `AuthSession | null`,
-`requireAuth(request)` → `AuthUser` or throws `ForgeAuthError`. Four optional methods, all additive and
+`requireAuth(request)` → `AuthUser` or throws `ForgeAuthError`. Five optional methods, all additive and
 backward compatible — an adapter omitting any of them behaves exactly as if it didn't exist:
-`syncSchema?()` (schema/table bootstrap, called by `ForgeCmsRuntime.syncSchema()`), `planSchema?()`
+`syncSchema?()` (schema/table bootstrap, called by `ForgeCmsRuntime.syncSchema()`), `registerCollections?()`
+(spec 127: registers those internal tables with the database adapter, no database access, called by `init()`), `planSchema?()`
 (spec 070: read-only drift plan of those internal tables, merged into `ForgeCmsRuntime.planSchema()`),
 `canHandleToken?(token)` (a cheap, synchronous "is this token even shaped like mine?" check;
 `CompositeAuthAdapter` consults it to skip a strategy that obviously isn't a token's owner before

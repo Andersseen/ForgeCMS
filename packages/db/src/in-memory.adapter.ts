@@ -370,7 +370,8 @@ export class InMemoryDatabaseAdapter implements DatabaseAdapter {
     return results;
   }
 
-  async syncSchema(collections: CollectionDefinition[]): Promise<void> {
+  /** Keeps the definitions, so unique indexes are enforced from here on (spec 127). */
+  registerCollections(collections: readonly CollectionDefinition[]): void {
     // No real table/index DDL to run, but the collection definitions are kept so create/update can
     // enforce the same unique-index semantics D1/libSQL would (see resolveCollectionIndexes above).
     //
@@ -382,6 +383,10 @@ export class InMemoryDatabaseAdapter implements DatabaseAdapter {
     for (const collection of collections) {
       this.collections.set(collection.slug, collection);
     }
+  }
+
+  async syncSchema(collections: CollectionDefinition[]): Promise<void> {
+    this.registerCollections(collections);
   }
 
   /**

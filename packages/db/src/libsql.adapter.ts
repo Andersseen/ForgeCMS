@@ -212,13 +212,18 @@ export class LibSqlDatabaseAdapter implements DatabaseAdapter {
     return getOrCreateDrizzleTable(def);
   }
 
-  async syncSchema(collections: CollectionDefinition[]): Promise<void> {
+  /** Registers the definitions only; the connection stays closed (spec 127). */
+  registerCollections(collections: readonly CollectionDefinition[]): void {
     // Upserts by slug rather than clearing first: an `AuthAdapter.syncSchema()` (e.g.
     // `ApiKeyAuthAdapter`) calls this again with just its own internal collection, often on the same
     // adapter instance as the main runtime — clearing here would unregister every consumer collection
     // the first call just registered, and every subsequent query for it would throw "not registered".
     clearTableCache();
     for (const collection of collections) this.collections.set(collection.slug, collection);
+  }
+
+  async syncSchema(collections: CollectionDefinition[]): Promise<void> {
+    this.registerCollections(collections);
     // Plan first, then one transactional batch of safe DDL — or a SchemaDriftError with nothing run (spec 070).
     await syncSqliteSchema(await this.schemaExecutor(), collections);
   }

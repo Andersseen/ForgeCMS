@@ -140,6 +140,12 @@ export interface AuthAdapter<TUser extends AuthUser = AuthUser> {
   /** Optional schema/table bootstrap, invoked by `ForgeCmsRuntime.syncSchema()`. */
   syncSchema?(): Promise<void>;
   /**
+   * Optional (spec 127): registers this adapter's internal collections with its database without touching
+   * the database, so sign-in and API keys work on tables an earlier {@link syncSchema} created.
+   * `ForgeCmsRuntime.init()` calls it after {@link init}. Must not throw when no database is configured.
+   */
+  registerCollections?(): void;
+  /**
    * Optional, read-only drift plan for the tables {@link syncSchema} would create or upgrade (spec
    * 070) — `_forge_bootstrap`, `_forge_api_keys`. `ForgeCmsRuntime.planSchema()` merges it into its own
    * plan, so drift here also stops `ForgeCmsRuntime.syncSchema()` before any table is touched.

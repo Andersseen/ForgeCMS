@@ -162,6 +162,12 @@ half-matching schema. Check a deployed database with `runtime.planSchema()` befo
 change. A blocking change is applied with `runtime.runMigrations()` from a deploy script (never at
 Worker startup), after a backup. See [Schema upgrades](/docs/schema-upgrades).
 
+`syncSchema()` inspects every table, which on D1 is dozens of statements each time a Worker builds its
+runtime. If your deployment already creates or upgrades the schema, leave the call out of the request path:
+`runtime.init()` alone is enough to serve requests, and a read runs only its own query. Nothing then checks
+the schema at startup. A missing table fails on first use with the database's own error (`no such table`),
+so run `syncSchema()` on every deployment that changes a definition.
+
 ## 5. Deploy
 
 ```sh
