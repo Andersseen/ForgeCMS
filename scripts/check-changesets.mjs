@@ -2,12 +2,14 @@
 // The "Changeset required" CI check (spec 092/093). Normally `changeset status --since=origin/main`. When that
 // fails inside Changesets prerelease mode because this very pull request also contains the prerelease version
 // commit (which consumes its own changesets), accept it iff every changeset the PR added is recorded in pre.json.
+// A generated stable "Version Packages" pull request also passes: it consumed its changesets (spec 108).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import {
   PUBLIC_FAMILY,
   changesetsCoveredByPrerelease,
-  isStablePromotion
+  isStablePromotion,
+  isStableVersionBump
 } from './release-decision.mjs';
 import { requiresChangeset } from './changeset-check.mjs';
 
@@ -60,6 +62,36 @@ const promotion =
 if (promotion) {
   console.log('Changeset check passed: exact rc.2 -> 1.0.0 fixed-family promotion.');
   process.exit(0);
+}
+
+if (basePre.status !== 0 && !existsSync('.changeset/pre.json')) {
+  const changes = spawnSync('git', ['diff', '--name-status', '--no-renames', `${base}...HEAD`], {
+    encoding: 'utf8'
+  })
+    .stdout.split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [state, path] = line.split('\t');
+      return { status: state, path };
+    });
+  const changelogVersions = new Map(
+    PUBLIC_FAMILY.map((name) => {
+      const file = `packages/${name.slice('@forge-cms/'.length)}/CHANGELOG.md`;
+      const { stdout } = spawnSync('git', ['show', `HEAD:${file}`], { encoding: 'utf8' });
+      return [name, /^## (\S+)\s*$/m.exec(stdout)?.[1] ?? null];
+    })
+  );
+  const bump = isStableVersionBump({
+    changes,
+    basePackages: readPackages(base),
+    headPackages: readPackages('HEAD'),
+    changelogVersions
+  });
+  if (bump.ok) {
+    console.log(`Changeset check passed: ${bump.reason}.`);
+    process.exit(0);
+  }
+  console.error(`Not a generated version pull request: ${bump.reason}.`);
 }
 
 const pre = existsSync('.changeset/pre.json')

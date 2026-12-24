@@ -503,3 +503,55 @@ export function isStablePromotion({
   const changelogNames = new Set(changelogs);
   return expected.every((name) => changelogNames.has(name));
 }
+
+/** The versions one stable release step can produce from `version`, or `[]` when it is not a stable version. */
+function nextStableVersions(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version ?? '');
+  if (!match) return [];
+  const [major, minor, patch] = match.slice(1).map(Number);
+  return [`${major}.${minor}.${patch + 1}`, `${major}.${minor + 1}.0`, `${major + 1}.0.0`];
+}
+
+/**
+ * Whether a pull request is a generated stable "Version Packages" one: `changeset version` consumed the
+ * pending changesets, so `changeset status` can only fail on it. Decided by content, never by author or
+ * branch name: anything under `packages/` beyond the version field and the changelogs needs a changeset.
+ *
+ * @param {{ changes: { status: string, path: string }[], basePackages: object[], headPackages: object[], changelogVersions: Map<string, string | null> }} input
+ *   `changes`: `git diff --name-status --no-renames` entries. `*Packages`: the public `package.json` files.
+ *   `changelogVersions`: package name to the version of its first changelog entry.
+ * @returns {{ ok: boolean, reason: string }}
+ */
+export function isStableVersionBump({ changes, basePackages, headPackages, changelogVersions }) {
+  const no = (reason) => ({ ok: false, reason });
+  const changesets = changes.filter(
+    ({ path }) => /^\.changeset\/[^/]+\.md$/.test(path) && !path.endsWith('/README.md')
+  );
+  if (!changesets.some(({ status }) => status === 'D')) return no('it consumes no changeset');
+  if (changesets.some(({ status }) => status !== 'D')) return no('it adds or edits a changeset');
+
+  const other = changes.find(
+    ({ status, path }) =>
+      path.startsWith('packages/') &&
+      !(status === 'M' && /^packages\/[^/]+\/(package\.json|CHANGELOG\.md)$/.test(path))
+  );
+  if (other) return no(`it also changes ${other.path}`);
+
+  const base = new Map(basePackages.map((pkg) => [pkg.name, pkg]));
+  const head = new Map(headPackages.map((pkg) => [pkg.name, pkg]));
+  const from = base.get(PUBLIC_FAMILY[0])?.version;
+  const to = head.get(PUBLIC_FAMILY[0])?.version;
+  if (!nextStableVersions(from).includes(to)) return no(`${from} -> ${to} is not one release step`);
+  for (const name of PUBLIC_FAMILY) {
+    const before = base.get(name);
+    const after = head.get(name);
+    if (before?.version !== from || after?.version !== to) {
+      return no(`${name} does not go from ${from} to ${to}`);
+    }
+    if (JSON.stringify({ ...before, version: to }) !== JSON.stringify(after)) {
+      return no(`${name}'s package.json changes more than its version`);
+    }
+    if (changelogVersions.get(name) !== to) return no(`${name} has no changelog entry for ${to}`);
+  }
+  return { ok: true, reason: `generated version pull request, ${from} -> ${to}` };
+}
