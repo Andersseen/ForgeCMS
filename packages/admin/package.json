@@ -1,6 +1,6 @@
 {
   "name": "@forge-cms/admin",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "description": "Angular admin components and utilities for ForgeCMS.",
   "author": "ForgeCMS contributors",
   "license": "MIT",
