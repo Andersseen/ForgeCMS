@@ -1,5 +1,13 @@
 # @forge-cms/cloudflare
 
+## 1.13.1
+
+### Patch Changes
+
+- @forge-cms/core@1.13.1
+- @forge-cms/db@1.13.1
+- @forge-cms/storage@1.13.1
+
 ## 1.13.0
 
 ### Patch Changes
