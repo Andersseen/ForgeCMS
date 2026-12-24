@@ -167,7 +167,7 @@ initialised), `handleListUsers`/`handleCreateUser`/`handleUpdateUser`/`handleDel
 **Main exports.**
 
 - Class: `ForgeCmsRuntime` — `init()`, `syncSchema()`, `planSchema()`, `runMigrations()`, `reconcileStorage()`, `find`, `findOne`, `findByID`, `count`, `create`, `update`, `delete`,
-  versions and globals, `preview`, `getCollections()`.
+  versions and globals, `preview`, `getCollections()`. `init()` registers every table definition without a query; `syncSchema()` creates and checks the tables, at startup or once per deployment.
 - Handlers: `handleList`, `handleRead`, `handleCreate`, `handleUpdate`, `handleDelete`, `handleFile`, `handleLogin`, `handleLoginCodeRequest` and `handleLoginCodeVerify` (1.4), `handleSignup`, `handleLogout`, `handleLogoutEverywhere` (1.1), `handleMe`, `handleListVersions`,
   `handleGetVersion`, `handleRestoreVersion`, `handlePreview`, `handleGlobalRead`, `handleGlobalUpdate`.
 - Upload (1.2): `UPLOAD_PRESETS`, the `UploadLimits` type.

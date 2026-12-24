@@ -86,6 +86,10 @@ export class CompositeAuthAdapter<TUser extends AuthUser = AuthUser> implements 
     throw new ForgeAuthError('Unauthorized', 'unauthorized');
   }
 
+  registerCollections(): void {
+    for (const adapter of this.adapters) adapter.registerCollections?.();
+  }
+
   async syncSchema(): Promise<void> {
     for (const adapter of this.adapters) {
       await adapter.syncSchema?.();

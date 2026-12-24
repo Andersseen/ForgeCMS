@@ -1,5 +1,10 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-24 (spec 127 — serve requests without inspecting the schema, branch `claude/forge-1-14-register-without-sync`, 1.14 candidate; nothing merged or published).** Optional `registerCollections()` on `DatabaseAdapter` and `AuthAdapter`; `ForgeCmsRuntime.init()` calls both,
+> so a Worker whose tables exist needs no `syncSchema()` per start. `syncSchema()` is unchanged and stays the only drift check. The bundled apps still sync at startup. **Not verified:** hosted D1 (local workerd only).
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-23 (specs 122 to 125 — a new user reaches a usable admin, 1.13 candidate: 1.12.0 was published while this was in progress; four pull requests, nothing merged or published).**
 > **122** (`claude/forge-1-12-admin-styles`): `@forge-cms/admin/styles.css`, compiled and limited to elements of the admin; no Tailwind needed. **123** (`claude/forge-1-12-api-defaults`): HTTP lists without `limit` answer 50 documents (behaviour change), `limit=0` is the same on every
 > adapter, the router takes `upload` and serves files, `_storageKey` never leaves the server. **124** (`claude/forge-1-12-quickstarts`): the Angular quickstart targets Analog 3 / Angular 22 / Vite 8 with one route, the server one compiles with TypeScript 7, `quickstart-latest.yml` follows both daily with `@latest`,

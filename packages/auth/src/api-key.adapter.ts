@@ -218,6 +218,11 @@ export class ApiKeyAuthAdapter implements AuthAdapter {
     return this.db;
   }
 
+  /** Registers `_forge_api_keys` without touching the database (spec 127). */
+  registerCollections(): void {
+    this.db?.registerCollections?.([buildApiKeysCollection()]);
+  }
+
   async syncSchema(): Promise<void> {
     await this.getDb().syncSchema([buildApiKeysCollection()]);
   }

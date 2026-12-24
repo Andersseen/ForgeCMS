@@ -306,6 +306,16 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
     return true;
   }
 
+  /** The internal tables this adapter owns; the users table is the consumer's collection. */
+  private internalCollections(): CollectionDefinition[] {
+    return [buildBootstrapCollection(), ...(this.loginCode ? [buildLoginCodesCollection()] : [])];
+  }
+
+  /** Registers the internal tables without touching the database (spec 127). */
+  registerCollections(): void {
+    this.db?.registerCollections?.(this.internalCollections());
+  }
+
   /** Provisions `_forge_bootstrap`'s unique-index-backed bootstrap slot (spec 058 §7a). */
   async syncSchema(): Promise<void> {
     await this.ensureBootstrapSchema(this.getDb());
@@ -318,9 +328,7 @@ export class UsersCollectionAuthAdapter implements AuthAdapter {
    */
   async planSchema(): Promise<SchemaPlan> {
     const db = this.getDb();
-    const collections = [buildBootstrapCollection()];
-    if (this.loginCode) collections.push(buildLoginCodesCollection());
-    return (await db.planSchema?.(collections)) ?? { changes: [], blocking: false };
+    return (await db.planSchema?.(this.internalCollections())) ?? { changes: [], blocking: false };
   }
 
   /**

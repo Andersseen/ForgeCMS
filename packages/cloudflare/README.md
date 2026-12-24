@@ -50,8 +50,9 @@ To activate D1 later:
    database_name = "forge-cms"
    database_id = "your-database-id"
    ```
-3. Call `runtime.syncSchema()` on startup. It creates the tables, applies safe additive changes and
-   refuses any change that needs a reviewed migration (`SchemaDriftError`, nothing executed; spec
+3. Call `runtime.syncSchema()` on startup, or once per deployment (with the tables in place,
+   `runtime.init()` alone serves requests without inspecting D1). It creates the tables, applies safe
+   additive changes and refuses any change that needs a reviewed migration (`SchemaDriftError`, nothing executed; spec
    070). See [docs/SCHEMA-UPGRADES.md](../../docs/SCHEMA-UPGRADES.md).
 4. Apply refused changes with reviewed migrations, from a deploy or maintenance script and
    **never at Worker startup**: `runtime.runMigrations(migrations, options)`. `D1DatabaseAdapter` runs

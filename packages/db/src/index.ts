@@ -281,6 +281,15 @@ export interface DatabaseAdapter<TRecord extends DatabaseRecord = DatabaseRecord
    */
   syncSchema(collections: CollectionDefinition[]): Promise<void>;
   /**
+   * Tells the adapter about `collections` without touching the database (spec 127): afterwards reads and
+   * writes work, provided the tables already exist. Upserts by slug, like {@link syncSchema}, which also
+   * registers. Synchronous, and it must not need a connection. It checks nothing: a missing table or
+   * column surfaces as the database's own error on first use. Optional so third-party adapters keep
+   * compiling; without it a runtime still needs `syncSchema()` on every start. `ForgeCmsRuntime.init()`
+   * calls it.
+   */
+  registerCollections?(collections: readonly CollectionDefinition[]): void;
+  /**
    * Inspects the persisted schema of `collections` and returns the complete, deterministically
    * ordered drift plan `syncSchema` would act on (spec 070). Read-only. Optional so third-party
    * adapters keep compiling; `ForgeCmsRuntime.planSchema()` refuses an adapter without it rather than

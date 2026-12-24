@@ -53,6 +53,7 @@ interface DatabaseAdapter<TRecord extends DatabaseRecord = DatabaseRecord> {
     operations: readonly AtomicWriteOperation<TRecord>[]
   ): Promise<AtomicWriteResult<TRecord>[]>;
   syncSchema(collections: CollectionDefinition[]): Promise<void>;
+  registerCollections?(collections: readonly CollectionDefinition[]): void; // no database access
 }
 ```
 
@@ -133,7 +134,7 @@ interface AuthAdapter<TUser extends AuthUser = AuthUser> {
   extractToken(request: Request): string | null;
   validateSession(token: string): Promise<AuthSession<TUser> | null>;
   requireAuth(request: Request): Promise<TUser>;
-  // optional, all additive: syncSchema?(), canHandleToken?(token), login?(…), signup?(…), and
+  // optional, all additive: syncSchema?(), registerCollections?(), canHandleToken?(token), login?(…), signup?(…), and
   managesCollection?(slug: string): boolean;
 }
 ```

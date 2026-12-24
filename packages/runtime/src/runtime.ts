@@ -179,13 +179,20 @@ export class ForgeCmsRuntime<
     }
   }
 
-  /** Initialise all adapters with the runtime environment */
+  /**
+   * Initialises every adapter with the runtime environment and registers every table definition with the
+   * database adapter. Runs no query: when the tables already exist, requests can follow immediately and
+   * {@link syncSchema} belongs to the deployment instead of every start (spec 127). Neither the schema nor
+   * drift is checked here.
+   */
   init(): this {
     const env = this.config.env;
     this.adapters.database.init(env);
     this.adapters.auth.init(env);
     // An omitted storage adapter is never initialised (spec 113).
     if (this.config.adapters.storage !== undefined) this.adapters.storage.init(env);
+    this.adapters.database.registerCollections?.(this.tableDefinitions());
+    this.adapters.auth.registerCollections?.();
     const inert = this.config.collections.filter((c) => versionOps.autosaveEnabled(c));
     if (inert.length > 0) {
       console.warn(
@@ -384,8 +391,7 @@ export class ForgeCmsRuntime<
         // plan added none of the table's new columns). This sync blocks by construction, whatever
         // another process does meanwhile: the stored version table always has `data`/`createdAt`,
         // which this definition omits (`column-removed`). So it runs no DDL and writes no baseline.
-        // Like any refused sync, it leaves the adapter unfit for use until a sync succeeds; that
-        // successful sync registers the full definition again.
+        // The full definition is registered again below, whatever the scan finds.
         const identity = definition.fields;
         await this.adapters.database
           .syncSchema([
@@ -410,6 +416,8 @@ export class ForgeCmsRuntime<
         }
       } catch {
         // Fall through to the generic report, which still names the conflict.
+      } finally {
+        this.adapters.database.registerCollections?.([definition]);
       }
     }
     return new SchemaDriftError(plan);

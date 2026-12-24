@@ -116,8 +116,8 @@ async function rowId(key: string): Promise<string> {
  *
  * Fixed windows, one row per key, every increment a compare-and-set (`updateIf`), so concurrent attempts
  * never under-count; contention beyond a few retries refuses the attempt. Each checked attempt costs one
- * read and one write per key (two keys for login). Call {@link syncSchema} once at startup (it creates
- * `_forge_auth_throttle`) and {@link prune} periodically to delete expired rows.
+ * read and one write per key (two keys for login). Call {@link syncSchema} once per deployment or at startup (it
+ * creates `_forge_auth_throttle`) and {@link prune} periodically to delete expired rows.
  *
  * ```ts
  * const limiter = new DatabaseAuthThrottle({ database, clientKey: (r) => r.headers.get('cf-connecting-ip') ?? 'unknown' });
@@ -135,6 +135,8 @@ export class DatabaseAuthThrottle {
       throw new Error('DatabaseAuthThrottle: clientKey must be a function (request) => string.');
     }
     this.database = options.database;
+    // No database access: the table may have been created by an earlier deployment (spec 127).
+    this.database.registerCollections?.([buildThrottleCollection()]);
     this.clientKey = options.clientKey;
     this.limits = {
       loginClient: resolveLimit(
