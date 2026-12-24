@@ -1,5 +1,10 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-24 (CI: version pull requests pass the changeset check, branch `claude/forge-ci-version-pr-changeset`).** `check-changesets.mjs` accepts a generated stable "Version Packages" pull request, decided by content: it consumes changesets, moves the whole family one release step and changes only versions and changelogs.
+> GitHub still holds the workflows of a bot pull request until a maintainer approves them. No `packages/*` change.
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-24 (spec 127 — serve requests without inspecting the schema, branch `claude/forge-1-14-register-without-sync`, 1.14 candidate; nothing merged or published).** Optional `registerCollections()` on `DatabaseAdapter` and `AuthAdapter`; `ForgeCmsRuntime.init()` calls both,
 > so a Worker whose tables exist needs no `syncSchema()` per start. `syncSchema()` is unchanged and stays the only drift check. The bundled apps still sync at startup. **Not verified:** hosted D1 (local workerd only).
 >
