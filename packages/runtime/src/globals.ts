@@ -33,6 +33,7 @@ import {
 import { authorizeFieldWrites, filterReadableFields } from './field-access.js';
 import { screenHookOutput, screenUpdateInput } from './system-fields.js';
 import {
+  assertDeclaredLocale,
   mergesTranslations,
   resolveLocalizedDocument,
   storeLocalizedDocument
@@ -196,6 +197,7 @@ export async function getGlobal(
   args: GetGlobalArgs
 ): Promise<DatabaseRecord | null> {
   const global = getGlobalOrThrow(ctx, args.global);
+  assertDeclaredLocale(global, args.locale);
   const user = args.user ?? null;
   const overrideAccess = args.overrideAccess !== false;
 

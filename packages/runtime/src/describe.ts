@@ -1,3 +1,4 @@
+import type { AuthAdapter } from '@forge-cms/auth';
 import type {
   AnyField,
   FieldCondition,
@@ -62,6 +63,11 @@ export interface CollectionDescription {
   versions?: boolean;
   /** `true` when the collection accepts multipart uploads. The admin offers a file input. */
   upload?: boolean;
+  /**
+   * `true` when the auth adapter owns this collection's lifecycle (spec 128): generic create, edit and delete are
+   * refused for everyone, so the admin points at its Users page instead of offering them.
+   */
+  authManaged?: boolean;
   /** Supported locales when the collection has localized fields. */
   locales?: string[];
   /** Field name whose value the admin should use as a document's display title (spec 052). */
@@ -212,10 +218,20 @@ export function describeCollection(collection: CollectionDefinition): Collection
   };
 }
 
+/**
+ * What `GET /api/v1/collections` answers. Pass the runtime too: only its auth adapter knows which collections
+ * it manages (`authManaged`), and without it the description cannot say so.
+ */
 export function describeCollections(
-  collections: readonly CollectionDefinition[]
+  collections: readonly CollectionDefinition[],
+  runtime?: { readonly adapters: { readonly auth: Pick<AuthAdapter, 'managesCollection'> } }
 ): CollectionDescription[] {
-  return collections.map(describeCollection);
+  return collections.map((collection) => ({
+    ...describeCollection(collection),
+    ...(runtime?.adapters.auth.managesCollection?.(collection.slug) === true && {
+      authManaged: true
+    })
+  }));
 }
 
 export function describeGlobal(global: GlobalDefinition): GlobalDescription {

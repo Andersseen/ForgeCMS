@@ -1,5 +1,10 @@
 # STATE — Current implementation status
 
+> **Last updated: 2026-12-30 (spec 128 — the editor's dead ends, branch `claude/forge-1-14-1-fixes`, 1.14.1 candidate; nothing published).** From the second audit: an undeclared `locale` is a `400`; an upload collection needs its file over HTTP and in **New**; the generic list of an auth-managed collection is read-only and links to Users;
+> alternative text is asked for; a row's title opens the document. The Angular quickstart mounts Media and Users, and its browser journey uploads an image and creates a second user. The daily quickstart job had never followed the Angular page: its runner is now pinned to `ubuntu-24.04`.
+>
+> _Previous updates (history kept as written):_
+
 > **Last updated: 2026-12-24 (CI: version pull requests pass the changeset check, branch `claude/forge-ci-version-pr-changeset`).** `check-changesets.mjs` accepts a generated stable "Version Packages" pull request, decided by content: it consumes changesets, moves the whole family one release step and changes only versions and changelogs.
 > GitHub still holds the workflows of a bot pull request until a maintainer approves them. No `packages/*` change.
 >

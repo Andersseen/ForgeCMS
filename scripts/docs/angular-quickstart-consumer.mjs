@@ -320,8 +320,14 @@ async function assertShellStyled(page) {
   if (!main || main.x < sidebar.width) fail('the content is not beside the sidebar');
   // Only what the page mounts: a link to a route that does not exist leads nowhere (spec 125).
   const links = await page.locator('volt-sidebar nav a').allInnerTexts();
-  if (links.map((text) => text.trim()).join() !== 'Collections')
-    fail(`the sidebar links routes the quickstart does not mount: ${links}`);
+  const mounted = 'Collections,Media,Users';
+  if (
+    links
+      .map((text) => text.trim())
+      .sort()
+      .join() !== mounted
+  )
+    fail(`the sidebar must link exactly what the quickstart mounts (${mounted}): ${links}`);
 }
 
 /** Screenshots for a person to look at; CI uploads them. */
@@ -329,6 +335,73 @@ async function screenshot(page, name) {
   const dir = join(repoRoot, '.quality', 'quickstart');
   mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: join(dir, `${name}.png`) });
+}
+
+// A real 1×1 PNG: the browser has to decode it, not only the server accept it.
+const PIXEL =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+/** What an editor does next, by clicking: upload an image, describe it, see it in a new record (spec 128). */
+async function uploadsAnImage(page, origin) {
+  const file = { mimeType: 'image/png', buffer: Buffer.from(PIXEL, 'base64') };
+  await page.goto(`${origin}/admin/collections`);
+  await page.getByRole('link', { name: 'Media', exact: true }).click();
+  await page.waitForURL(`${origin}/admin/media`);
+  await page.getByLabel('Upload file').setInputFiles({ ...file, name: 'door.png' });
+  const details = page.getByRole('dialog');
+  const alt = details.getByLabel('Alternative text');
+  await alt.waitFor();
+  if ((await alt.inputValue()) !== '') fail('the alternative text must start empty');
+  await screenshot(page, 'admin-media-alt');
+  await alt.fill('A red door');
+  await details.getByRole('button', { name: 'Save description' }).click();
+  await details.getByText('Description saved.').waitFor();
+  await details.getByRole('button', { name: 'Close' }).click();
+  const thumbnail = page.locator('[data-forge-media-item] img').first();
+  await thumbnail.evaluate((image) => image.decode());
+
+  // The generic form of the same collection: a file, never a box for its address or size.
+  await page.goto(`${origin}/admin/collections/media/new`);
+  const form = page.getByRole('dialog');
+  await form.locator('input[type="file"]').waitFor();
+  for (const name of ['url', 'contentType', 'filesize']) {
+    if ((await form.locator(`#${name}`).count()) > 0) fail(`New media lets a person type ${name}`);
+  }
+  await screenshot(page, 'admin-media-new');
+  await form.locator('input[type="file"]').setInputFiles({ ...file, name: 'window.png' });
+  await form.locator('input#alt').fill('A blue window');
+  await form.getByRole('button', { name: 'Create' }).click();
+  await page.waitForURL(`${origin}/admin/collections/media`);
+  // A row's title opens its document.
+  await page.getByRole('button', { name: 'window.png', exact: true }).click();
+  await page.waitForURL(/\/admin\/collections\/media\/[^/]+$/);
+  await page.getByRole('dialog').waitFor();
+}
+
+/** The second person of the team: created on the Users page, and able to sign in. */
+async function addsASecondUser(page, origin) {
+  const editor = { email: 'editor@example.test', password: 'another-long-passphrase' };
+  await page.goto(`${origin}/admin/collections/users`);
+  await page.getByText('This is a read-only list').waitFor();
+  if ((await page.getByRole('button', { name: 'New', exact: true }).count()) > 0)
+    fail('the generic users list offers a New that can only fail');
+  await page.getByRole('link', { name: 'Go to Users' }).click();
+  await page.waitForURL(`${origin}/admin/users`);
+  await page.getByRole('button', { name: 'New User' }).click();
+  await page.locator('#forge-user-name').fill('Second Person');
+  await page.locator('#forge-user-email').fill(editor.email);
+  await page.locator('#forge-user-password').fill(editor.password);
+  await page.locator('#forge-user-role').selectOption('editor');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('cell', { name: editor.email }).waitFor();
+  await screenshot(page, 'admin-users');
+  const login = await fetch(`${origin}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin },
+    body: JSON.stringify(editor)
+  });
+  if (login.status !== 200) fail(`the second user cannot sign in: ${login.status}`);
+  if ((await login.json()).data.user.role !== 'editor') fail('the second user is not an editor');
 }
 
 /** Expects a published post titled "Hello Analog" and an existing `admin`. */
@@ -378,6 +451,8 @@ export async function browser(origin, { admin: ADMIN } = DEFAULTS) {
     await page.goto(`${origin}/admin/collections/posts/new`);
     await page.getByRole('dialog').waitFor();
     await screenshot(page, 'admin-editor');
+    await uploadsAnImage(page, origin);
+    await addsASecondUser(page, origin);
     // Leaving the admin inside the same page load must not leave its styles behind.
     await page.goto(`${origin}/admin/collections`);
     await page.getByRole('link', { name: 'Exit' }).click();
@@ -388,7 +463,7 @@ export async function browser(origin, { admin: ADMIN } = DEFAULTS) {
     await browser.close();
   }
   console.log(
-    '  ✓ browser: public page · admin guard → /admin/login → sign in → /admin/collections (no console errors) · admin styled · host page untouched'
+    '  ✓ browser: public page · admin guard → /admin/login → sign in → /admin/collections (no console errors) · image uploaded and described · second user created · admin styled · host page untouched'
   );
 }
 

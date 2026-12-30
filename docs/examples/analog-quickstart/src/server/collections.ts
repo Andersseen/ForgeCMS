@@ -6,12 +6,13 @@ export const users = defineUsersCollection();
 export const media = defineCollection({
   slug: 'media',
   upload: true,
+  admin: { useAsTitle: 'filename' },
   fields: {
     filename: defineField.text({ required: true }),
     url: defineField.text(),
     contentType: defineField.text(),
     filesize: defineField.number(),
-    alt: defineField.text()
+    alt: defineField.text({ label: 'Alternative text' })
   },
   access: {
     read: () => true,

@@ -21,6 +21,8 @@ import { normaliseReferences } from './references.js';
 import { toSubmitPayload } from './form-payload.js';
 import { ForgeModalFocusDirective } from './modal-focus.directive.js';
 
+let nextFormId = 0;
+
 const FOCUSABLE =
   'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -71,6 +73,34 @@ const FOCUSABLE =
           </div>
 
           <div class="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+            @if (fileRequired()) {
+              <div class="space-y-1.5" [attr.data-forge-invalid]="fileError() ? '' : null">
+                <label class="text-sm font-medium" [for]="fileId"
+                  >{{ m().uploadFileLabel }} <span aria-hidden="true">*</span></label
+                >
+                <input
+                  type="file"
+                  data-forge-file
+                  [id]="fileId"
+                  class="block w-full rounded text-sm file:mr-2 file:rounded-md file:border file:border-border file:bg-muted file:px-2.5 file:py-1 file:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-required="true"
+                  [disabled]="submitting()"
+                  [attr.aria-invalid]="fileError() ? 'true' : null"
+                  [attr.aria-describedby]="fileDescription()"
+                  (change)="chooseFile($event)"
+                />
+                @if (asksForAlt()) {
+                  <p class="text-xs text-muted-foreground" [id]="fileId + '-hint'">
+                    {{ m().uploadFileHint }}
+                  </p>
+                }
+                @if (fileError()) {
+                  <p class="text-xs text-destructive" role="alert" [id]="fileId + '-error'">
+                    {{ m().uploadFileRequired }}
+                  </p>
+                }
+              </div>
+            }
             @for (field of fields(); track field.name) {
               <forge-field-control
                 [field]="field"
@@ -155,6 +185,22 @@ export class ForgeCollectionFormComponent {
   initialValue = input<Record<string, unknown>>({});
   fieldErrors = input<Record<string, string>>({});
   submitLabel = input('Save');
+  /**
+   * The document is a file (a new one in an `upload: true` collection, spec 128): asks for it first and does not
+   * emit {@link save} without it. The host reads it from {@link selectedFile}.
+   */
+  fileRequired = input(false);
+  /** The chosen file, while {@link fileRequired}. */
+  readonly selectedFile = signal<File | null>(null);
+  protected readonly fileError = signal(false);
+  protected readonly fileId = `forge-collection-form-file-${nextFormId++}`;
+  protected readonly asksForAlt = computed(() => this.fields().some((f) => f.name === 'alt'));
+  protected readonly fileDescription = computed(
+    () =>
+      [this.asksForAlt() && `${this.fileId}-hint`, this.fileError() && `${this.fileId}-error`]
+        .filter(Boolean)
+        .join(' ') || null
+  );
   /** Locales the owning collection supports; forwarded so localized fields can offer a picker. */
   locales = input<string[]>([]);
   /** A save is in flight: the submit control shows "Saving…" and neither it nor cancel can fire. */
@@ -244,8 +290,20 @@ export class ForgeCollectionFormComponent {
     this.firstInvalid()?.focus();
   }
 
+  protected chooseFile(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.selectedFile.set(file);
+    if (file === null) return;
+    this.fileError.set(false);
+    this.markDirty();
+  }
+
   setValue(name: string, value: unknown): void {
     this.edits.update((current) => ({ ...current, [name]: value }));
+    this.markDirty();
+  }
+
+  private markDirty(): void {
     if (!this.dirtyEmitted) {
       this.dirtyEmitted = true;
       this.dirtyChange.emit(true);
@@ -265,6 +323,11 @@ export class ForgeCollectionFormComponent {
   onSubmit(event: Event): void {
     event.preventDefault();
     if (this.submitting() || this.submitDisabled()) return;
+    if (this.fileRequired() && this.selectedFile() === null) {
+      this.fileError.set(true);
+      this.overlay().nativeElement.querySelector<HTMLElement>('[data-forge-file]')?.focus();
+      return;
+    }
     // Field controls emit already-typed values (numbers as numbers, relations as arrays, composite
     // fields as objects/arrays), so there is nothing left to coerce here. Forge-owned metadata the
     // document was loaded with is not submitted (spec 063).

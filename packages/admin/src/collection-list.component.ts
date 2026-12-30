@@ -148,12 +148,25 @@ export interface StatusChangeRequest {
                   </volt-table-cell>
                 }
                 <volt-table-cell>
-                  @if (collection().useAsTitle) {
+                  @if (opens()) {
+                    <button
+                      type="button"
+                      data-forge-open
+                      class="block max-w-full truncate rounded text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      [class.font-mono]="!collection().useAsTitle"
+                      [class.text-xs]="!collection().useAsTitle"
+                      (click)="edit.emit(doc)"
+                    >
+                      {{ collection().useAsTitle ? labelFor(doc) : shortId(asString(doc['id'])) }}
+                    </button>
+                  } @else if (collection().useAsTitle) {
                     <span class="block truncate">{{ labelFor(doc) }}</span>
+                  }
+                  @if (collection().useAsTitle) {
                     <span class="block font-mono text-xs text-muted-foreground">
                       {{ shortId(asString(doc['id'])) }}
                     </span>
-                  } @else {
+                  } @else if (!opens()) {
                     <span class="font-mono text-xs text-muted-foreground">
                       {{ shortId(asString(doc['id'])) }}
                     </span>
@@ -283,6 +296,12 @@ export class ForgeCollectionListComponent {
   collection = input.required<CollectionMeta>();
   documents = input.required<Record<string, unknown>[]>();
   readOnly = input<boolean>(false);
+  /**
+   * Whether a row's title opens the document (emits {@link edit}). Omitted, it follows {@link readOnly}: a host
+   * whose editor shows a document without letting it be saved can turn it on for readers too (spec 128).
+   */
+  titleOpens = input<boolean | undefined>(undefined);
+  protected readonly opens = computed(() => this.titleOpens() ?? !this.readOnly());
   /** Pagination metadata from `listDocuments`. Omit to hide the pager. */
   meta = input<ListMeta | null>(null);
   /** The column currently sorted, so headers can show direction. */

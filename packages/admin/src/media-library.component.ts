@@ -10,6 +10,7 @@ import { ActivatedRoute } from '@angular/router';
 import { VoltButton, VoltCard } from '@voltui/components';
 import { LmnImageIcon } from 'lumen-icons';
 import {
+  ApiValidationError,
   CmsApiService,
   ForgeAuthSession,
   canWriteContent,
@@ -19,6 +20,8 @@ import {
 } from '@forge-cms/angular';
 import { ForgeAdminI18n } from './admin-i18n.js';
 import { describeAdminError } from './admin-error.js';
+import { ForgeAltTextComponent } from './alt-text.component.js';
+import { altFieldOf, altTextOf, altValue } from './alt-text.js';
 import { findSearchableField } from './content-query.js';
 import { debounce } from './debounce.js';
 import { documentImageUrl, documentLabel, labelLocales } from './document-label.js';
@@ -81,7 +84,8 @@ export function formatFileSize(size: number): string {
     ErrorStateComponent,
     EmptyStateComponent,
     ForgeConfirmDialogComponent,
-    ForgeModalFocusDirective
+    ForgeModalFocusDirective,
+    ForgeAltTextComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -185,6 +189,14 @@ export function formatFileSize(size: number): string {
         </p>
         @if (uploadError(); as message) {
           <p class="text-sm text-destructive" role="alert">{{ message }}</p>
+        }
+        @if (undescribed(); as file) {
+          <forge-alt-text
+            [name]="file.name"
+            [busy]="uploading()"
+            (save)="uploadDescribed(file, $event)"
+            (dismiss)="undescribed.set(null)"
+          />
         }
 
         @if (loading() && docs().length === 0) {
@@ -294,7 +306,7 @@ export function formatFileSize(size: number): string {
         aria-modal="true"
         aria-labelledby="forge-media-detail-title"
         tabindex="-1"
-        forgeModalFocus="[data-forge-initial]"
+        [forgeModalFocus]="asking() ? '[data-forge-alt]' : '[data-forge-initial]'"
         (keydown.escape)="closeDetail()"
         (click)="closeDetail()"
       >
@@ -327,6 +339,21 @@ export function formatFileSize(size: number): string {
             <dt class="text-muted-foreground">{{ m().mediaFileAdded }}</dt>
             <dd>{{ addedOf(doc) ?? m().mediaUnknown }}</dd>
           </dl>
+          @if (altField(); as alt) {
+            @if (canWrite() && isImage(doc)) {
+              <forge-alt-text
+                [name]="nameOf(doc)"
+                [value]="altOf(doc)"
+                [busy]="savingAlt()"
+                [error]="altError()"
+                [dismissible]="false"
+                (save)="saveAlt(doc, $event)"
+              />
+              <p class="text-xs text-muted-foreground" role="status">{{ altStatus() }}</p>
+            } @else if (altOf(doc)) {
+              <p class="text-sm">{{ m().richAlt }}: {{ altOf(doc) }}</p>
+            }
+          }
           <div class="flex flex-wrap items-center justify-end gap-2">
             @if (fileUrl(doc); as url) {
               <a
@@ -389,6 +416,19 @@ export class ForgeMediaLibraryComponent {
   protected readonly deleteTarget = signal<MediaDoc | null>(null);
   protected readonly deleting = signal(false);
   protected readonly deleteError = signal<string | null>(null);
+
+  /** The current collection's `alt` text field, when it has one (spec 128). */
+  protected readonly altField = computed(() => {
+    const collection = this.current();
+    return collection === null ? null : altFieldOf(collection);
+  });
+  /** An image the collection refuses without its alternative text, waiting for it. */
+  protected readonly undescribed = signal<File | null>(null);
+  /** The detail dialog was opened by an upload, to describe the new image. */
+  protected readonly asking = signal(false);
+  protected readonly savingAlt = signal(false);
+  protected readonly altError = signal<string | null>(null);
+  protected readonly altStatus = signal('');
 
   /** The write controls follow the signed-in role; the server enforces it regardless. */
   protected readonly canWrite = computed(() => canWriteContent(this.session.user()));
@@ -526,32 +566,97 @@ export class ForgeMediaLibraryComponent {
       input.value = '';
       return;
     }
+    this.undescribed.set(null);
+    if (await this.store(collection, file)) input.value = '';
+  }
+
+  protected async uploadDescribed(file: File, text: string): Promise<void> {
+    const collection = this.current();
+    const alt = this.altField();
+    if (collection === null || alt === null || this.uploading()) return;
+    if (await this.store(collection, file, altValue(alt, text))) this.undescribed.set(null);
+  }
+
+  private async store(collection: CollectionMeta, file: File, alt?: unknown): Promise<boolean> {
     this.uploading.set(true);
     this.uploadError.set(null);
     // The transport exposes no byte-level progress: say only what is known.
     this.announcement.set(this.m().mediaUploadingFile(file.name));
     try {
       // Goes through the host's upload policy on the server (size, type, access); nothing is bypassed.
-      await this.api.uploadFile(collection.slug, file, {
-        ...(collection.fieldDefinitions.some((f) => f.name === 'alt') && { alt: file.name })
+      // The alternative text is asked for, never made up from the file name (spec 128).
+      const stored = await this.api.uploadFile(collection.slug, file, {
+        ...(alt !== undefined && { alt })
       } as never);
-      input.value = '';
       this.announcement.set(this.m().mediaUploaded(file.name));
       this.page.set(1);
       await this.load();
       // load() replaces the announcement with the count; keep the success message audible first.
       this.announcement.set(this.m().mediaUploaded(file.name));
+      const doc = this.docs().find((entry) => entry.id === String(stored['id']));
+      const field = this.altField();
+      if (doc && field && this.isImage(doc) && altTextOf(field, doc) === '') {
+        this.resetAlt(true);
+        this.selected.set(doc);
+      }
+      return true;
     } catch (err) {
+      const needsAlt =
+        err instanceof ApiValidationError &&
+        err.details.some(({ field }) => field === 'alt' || field.startsWith('alt.'));
+      if (needsAlt && alt === undefined && this.altField() !== null) {
+        this.announcement.set('');
+        this.undescribed.set(file);
+        return false;
+      }
       this.uploadError.set(
         this.m().mediaUploadFailed(file.name, describeAdminError(err, this.m()))
       );
       this.announcement.set('');
+      return false;
     } finally {
       this.uploading.set(false);
     }
   }
 
+  private resetAlt(asking: boolean): void {
+    this.asking.set(asking);
+    this.altError.set(null);
+    this.altStatus.set('');
+  }
+
+  protected isImage(doc: MediaDoc): boolean {
+    return this.typeOf(doc)?.startsWith('image/') === true || documentImageUrl(doc) !== null;
+  }
+
+  protected altOf(doc: MediaDoc): string {
+    const field = this.altField();
+    return field === null ? '' : altTextOf(field, doc);
+  }
+
+  protected async saveAlt(doc: MediaDoc, text: string): Promise<void> {
+    const collection = this.current();
+    const field = this.altField();
+    if (collection === null || field === null || this.savingAlt()) return;
+    this.savingAlt.set(true);
+    this.altError.set(null);
+    this.altStatus.set('');
+    const alt = altValue(field, text, doc);
+    try {
+      await this.api.updateDocument(collection.slug, doc.id, { alt } as never);
+      const next = { ...doc, alt };
+      this.docs.update((docs) => docs.map((entry) => (entry.id === doc.id ? next : entry)));
+      if (this.selected()?.id === doc.id) this.selected.set(next);
+      this.altStatus.set(this.m().altSaved);
+    } catch (err) {
+      this.altError.set(describeAdminError(err, this.m()));
+    } finally {
+      this.savingAlt.set(false);
+    }
+  }
+
   protected open(doc: MediaDoc, event: Event): void {
+    this.resetAlt(false);
     this.lastFocus = event.currentTarget as HTMLElement;
     this.selected.set(doc);
   }

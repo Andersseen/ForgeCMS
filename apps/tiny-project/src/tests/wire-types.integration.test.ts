@@ -59,7 +59,7 @@ const media = defineCollection({
 const events = defineCollection({
   slug: 'events',
   drafts: true,
-  locales: ['en', 'es'],
+  locales: ['en', 'es', 'fr'],
   fields: {
     title: defineField.text({ required: true, localized: true }),
     startsAt: defineField.date({ required: true, withTime: true }),

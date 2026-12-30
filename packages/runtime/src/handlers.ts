@@ -1,7 +1,7 @@
 import type { ApiContext } from '@forge-cms/api';
 import type { AnyForgeCmsRuntime, ForgeCmsRuntime } from './runtime.js';
 import type { DatabaseWhere, SortField, SortInput } from '@forge-cms/db';
-import type { CollectionDefinition, DraftStatus } from '@forge-cms/core';
+import type { AnyField, CollectionDefinition, DraftStatus } from '@forge-cms/core';
 import { getLogger } from '@forge-cms/core';
 import type { AuthUser, UserRole } from '@forge-cms/auth';
 import { ForgeAuthError, hasAnyRole } from '@forge-cms/auth';
@@ -515,6 +515,38 @@ export async function handleRead<TEnv = unknown>(
   }
 }
 
+/** Kinds whose value is a string: their text part is the value itself. */
+const TEXT_KINDS: ReadonlySet<string> = new Set([
+  'text',
+  'textarea',
+  'slug',
+  'email',
+  'date',
+  'decimal',
+  'select',
+  'upload'
+]);
+
+/**
+ * A multipart part is always text. For a field that is not, the part is JSON (`3`, `true`, `[…]`); so is a
+ * localized text field sent as its per-locale map. Text that is not JSON stays text and the field's own
+ * validation answers.
+ */
+function partValue(field: AnyField, text: string, locales: readonly string[]): unknown {
+  const translated = field.options.localized === true && text.startsWith('{');
+  if (TEXT_KINDS.has(field.kind) && !translated) return text;
+  // One related id is text too, also one that looks like a number; only a list of them is JSON.
+  if (field.kind === 'relation' && !text.startsWith('[')) return text;
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return text;
+  }
+  if (!TEXT_KINDS.has(field.kind)) return value;
+  return Object.keys(value as object).every((key) => locales.includes(key)) ? value : text;
+}
+
 /**
  * Parses a multipart create: the `file` part (checked against the handler's size/type limits) and every
  * other string part that names a declared field. Storing the object is the Local API's job
@@ -550,8 +582,9 @@ async function parseMultipartBody<TEnv>(
 
   const fields: Record<string, unknown> = {};
   formData.forEach((value, name) => {
-    if (name !== 'file' && typeof value === 'string' && fieldOf(collection, name)) {
-      fields[name] = value;
+    const field = name === 'file' ? undefined : fieldOf(collection, name);
+    if (field !== undefined && typeof value === 'string') {
+      fields[name] = partValue(field, value, collection.locales ?? []);
     }
   });
   return { file, fields };
@@ -646,6 +679,12 @@ export async function handleCreate<TEnv = unknown>(
     if (collection.upload === true && contentType.includes('multipart/form-data')) {
       const { file, fields } = await parseMultipartBody(context, collection, options.upload);
       doc = await operations.uploadFile(options.runtime, { ...createArgs, data: fields }, file);
+    } else if (collection.upload === true) {
+      // A record without its file is a broken image everywhere it is used (spec 128). Trusted code may still
+      // register one with `runtime.create`, e.g. for a file that lives in another CDN.
+      throw new InvalidInputError(
+        `Collection '${collectionSlug}' stores files: send multipart/form-data with a "file" part`
+      );
     } else {
       doc = await options.runtime.create({
         ...createArgs,

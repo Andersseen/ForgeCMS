@@ -15,7 +15,7 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { afterNextRenderIfAlive } from './after-render.js';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterOutlet, type ParamMap } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, RouterOutlet, type ParamMap } from '@angular/router';
 import { map } from 'rxjs';
 import {
   CmsApiService,
@@ -36,6 +36,7 @@ import { LoadingStateComponent } from './loading-state.component.js';
 import { ErrorStateComponent } from './error-state.component.js';
 import { documentLabel, labelLocales, shortId } from './document-label.js';
 import { buildListQuery, findSearchableField, pageAfterDelete } from './content-query.js';
+import { mountedAdminDestinations } from './mounted-routes.js';
 import { debounce } from './debounce.js';
 import { describeAdminError, isForbiddenError } from './admin-error.js';
 import { ForgeAdminI18n } from './admin-i18n.js';
@@ -112,6 +113,7 @@ const STATUS_OPTIONS: StatusFilter[] = ['all', 'published', 'draft'];
   standalone: true,
   imports: [
     RouterOutlet,
+    RouterLink,
     VoltInput,
     ForgeListFiltersComponent,
     ForgeListViewsComponent,
@@ -133,6 +135,21 @@ const STATUS_OPTIONS: StatusFilter[] = ['all', 'published', 'draft'];
       />
     } @else if (meta(); as collectionMeta) {
       <div class="space-y-4">
+        @if (collectionMeta.authManaged) {
+          <p
+            data-forge-auth-managed
+            class="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm"
+          >
+            {{ m().authManagedNotice }}
+            @if (usersPage(); as target) {
+              <a
+                [routerLink]="target"
+                class="rounded font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >{{ m().authManagedLink }}</a
+              >
+            }
+          </p>
+        }
         <div class="flex flex-wrap items-center gap-3">
           @if (searchField()) {
             <volt-input
@@ -303,6 +320,7 @@ const STATUS_OPTIONS: StatusFilter[] = ['all', 'published', 'draft'];
             [collection]="collectionMeta"
             [documents]="documentsResource.value()?.docs ?? []"
             [readOnly]="readOnly()"
+            [titleOpens]="collectionMeta.authManaged !== true"
             [meta]="documentsResource.value()?.meta ?? null"
             [sort]="sort()"
             [pendingIds]="statusPending()"
@@ -520,7 +538,20 @@ export class ForgeCollectionWorkspaceComponent {
   /** Hides create/edit/delete/publish affordances for a viewer who cannot write anyway. Reuses the
    *  app-wide session instead of its own `getCurrentUser()` call — one `/me` bootstrap per app load,
    *  not one per workspace instance (spec 054). */
-  protected readonly readOnly = computed(() => !canWriteContent(this.session.user()));
+  protected readonly readOnly = computed(
+    () => !canWriteContent(this.session.user()) || this.currentMeta()?.authManaged === true
+  );
+
+  /** The Users page of the layout this workspace is mounted in, when its route exists (spec 128). */
+  protected readonly usersPage = computed(() => {
+    if (this.currentMeta()?.authManaged !== true) return null;
+    for (let route: ActivatedRoute | null = this.route; route; route = route.parent) {
+      if (mountedAdminDestinations(route.routeConfig).users === true) {
+        return this.router.createUrlTree(['users'], { relativeTo: route });
+      }
+    }
+    return null;
+  });
 
   private titleOf(doc: Record<string, unknown>): string {
     const meta = this.meta();

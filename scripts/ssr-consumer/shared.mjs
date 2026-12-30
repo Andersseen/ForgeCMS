@@ -179,15 +179,22 @@ export function jsFiles(dir) {
     .map((file) => join(dir, file));
 }
 
-export function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
+/**
+ * A free port below the range the system hands out by itself (32768 and up on Linux). A port from `listen(0)` comes
+ * from that range, so between closing the probe and starting the server any outgoing connection, or one of the
+ * ports Wrangler opens for itself, could take it: "Address already in use" on main, 2026-12-30.
+ */
+export async function freePort() {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const port = 20000 + Math.floor(Math.random() * 10000);
+    const free = await new Promise((resolve) => {
+      const probe = createServer();
+      probe.once('error', () => resolve(false));
+      probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
     });
-  });
+    if (free) return port;
+  }
+  throw new Error('No free port found between 20000 and 29999');
 }
 
 /** Playwright from a first-party app that already pins it (the packed consumers deliberately have none). */

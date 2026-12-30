@@ -91,6 +91,8 @@ test('Spanish admin: sign in, list, search, edit, reorder, validate, save, users
     .nth(2)
     .getByRole('button', { name: /^Subir/ })
     .click();
+  // `rows.nth(1)` is a position: wait until the moved row is there, or the text lands in the row it replaces.
+  await expect(rows.nth(1).getByLabel('Nombre')).toHaveValue('Mesoterapia');
   await rows.nth(1).getByLabel('Nombre').fill('');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(rows.nth(1).getByText('Este campo es obligatorio.')).toBeVisible();

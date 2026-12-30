@@ -297,7 +297,7 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
 
   /**
    * Uploads a file to an `upload: true` collection (the multipart path from spec 016). `fields` are
-   * sent as text parts; the server keeps only declared fields.
+   * sent as text parts (anything that is not a string, as JSON); the server keeps only declared fields.
    *
    * The content type is deliberately not set: the browser has to add the multipart boundary.
    */
@@ -309,8 +309,9 @@ export class CmsApiService<S extends ForgeSchema = UntypedForgeSchema> {
   ): Promise<ForgeWriteResult<S, TSlug>> {
     const form = new FormData();
     form.set('file', file);
-    for (const [name, value] of Object.entries(fields as Record<string, string | undefined>)) {
-      if (value !== undefined) form.set(name, value);
+    for (const [name, value] of Object.entries(fields as Record<string, unknown>)) {
+      if (value === undefined) continue;
+      form.set(name, typeof value === 'string' ? value : JSON.stringify(value));
     }
 
     return this.data<ForgeWriteResult<S, TSlug>>({

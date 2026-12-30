@@ -21,8 +21,10 @@ const media = defineCollection({
 });
 ```
 
-`upload: true` makes one thing true: `POST /api/v1/media` also accepts `multipart/form-data`. The
-JSON path is unchanged, and every other collection is unaffected.
+With `upload: true`, `POST /api/v1/media` takes `multipart/form-data` with the file. A JSON create is refused with `400`: it would leave a
+record without a file. Every other collection is unaffected.
+
+Trusted server code can still register a file that lives somewhere else, with `runtime.create({ collection: 'media', data: { filename, url } })`.
 
 ## 2. Post a file
 
@@ -42,7 +44,12 @@ The part **must be named `file`** — anything else is a `400`. What happens nex
 3. a normal document is created, carrying whichever of `filename`, `url`, `contentType` and
    `filesize` your collection actually declares — fields you did not declare are dropped rather than
    inserted against a column that does not exist;
-4. any other string form field that matches a declared field (`alt` above) is written too.
+4. any other form field that matches a declared field (`alt` above) is written too. Send a value that is not text as
+   JSON: `-F 'priority=3'`, `-F 'featured=true'`, or a localized text as `-F 'alt={"es":"Una puerta"}'`.
+
+In the admin, **New** in such a collection asks for the file and hides what the server reads from it (`filename`, `url`,
+`contentType`, `filesize`). If the collection has a text field called `alt`, the admin asks for it after uploading an image
+and never fills it with the file name.
 
 So the media document is not special: it is validated, hooked, access-checked and listed like
 anything else.

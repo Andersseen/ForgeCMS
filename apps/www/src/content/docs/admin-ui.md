@@ -79,6 +79,10 @@ export const ADMIN_ROUTES: Routes = [
 ];
 ```
 
+The generic `users` collection is a read-only list with a link to that Users page: accounts are created, edited and
+deleted there, because the content API refuses those writes for everyone. If you write the `GET /api/v1/collections`
+route by hand, pass the runtime too, `describeCollections(runtime.getCollections(), runtime)`, so the admin can tell.
+
 `forgeAdminContentRoutes()` and `forgeAdminAuthRoutes()` return **relative** subtrees, so they work
 wherever you nest them. `/admin` is only the default _assumption_ the pieces make about where you did.
 

@@ -36,6 +36,9 @@ import { ForgeContentRefresh } from './content-refresh.js';
 import { ForgeAdminI18n } from './admin-i18n.js';
 import type { ForgeAdminConfig, ForgeAdminEditorWidth } from './config.js';
 
+/** What an upload stores about its file. The file name is not here: renaming it later is legitimate. */
+const FILE_FIELDS: readonly string[] = ['url', 'contentType', 'filesize'];
+
 /** The server's `updated_at` of a loaded document, exactly as sent; `undefined` when it carries none. */
 function revisionOf(document: Record<string, unknown> | undefined): string | undefined {
   const value = document?.['updated_at'];
@@ -97,7 +100,8 @@ function revisionOf(document: Record<string, unknown> | undefined): string | und
              or a remote refresh of the *same* document keeps them. -->
         @for (identity of identities(); track identity) {
           <forge-collection-form
-            [fields]="collectionMeta.fieldDefinitions"
+            [fields]="formFields()"
+            [fileRequired]="needsFile()"
             [initialValue]="initialValue()"
             [fieldErrors]="fieldErrors()"
             [submitLabel]="isCreate() ? m().create : m().save"
@@ -271,6 +275,17 @@ export class ForgeDocumentEditorComponent {
         : undefined)
   });
 
+  /** A new document of an upload collection is made from its file (spec 128). */
+  protected readonly needsFile = computed(() => this.isCreate() && this.meta()?.upload === true);
+  /** The fields to type into: what the server reads from the file itself is not one of them. */
+  protected readonly formFields = computed(() => {
+    const meta = this.meta();
+    if (meta === null) return [];
+    if (meta.upload !== true) return meta.fieldDefinitions;
+    const derived = this.isCreate() ? [...FILE_FIELDS, 'filename'] : FILE_FIELDS;
+    return meta.fieldDefinitions.filter((field) => !derived.includes(field.name));
+  });
+
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly saveError = signal<string | null>(null);
   protected readonly dirty = signal(false);
@@ -337,6 +352,7 @@ export class ForgeDocumentEditorComponent {
     if (user !== null && !canWriteContent(user)) {
       return this.m().readOnlyBlocked;
     }
+    if (this.meta()?.authManaged === true) return this.m().authManagedNotice;
     return null;
   });
   protected readonly describeAdminError = (error: unknown): string =>
@@ -426,7 +442,10 @@ export class ForgeDocumentEditorComponent {
     try {
       const id = this.effectiveId();
       let saved: Record<string, unknown>;
-      if (id === undefined) {
+      const file = this.needsFile() ? this.form()?.selectedFile() : null;
+      if (file) {
+        saved = await this.api.uploadFile(slug, file, data as never);
+      } else if (id === undefined) {
         saved = await this.api.createDocument(slug, data);
       } else {
         const expectedUpdatedAt = this.revision();

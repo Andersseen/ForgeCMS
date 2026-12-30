@@ -277,6 +277,18 @@ export interface AdminMessages extends AdminAuthMessages {
   errAborted: string;
   errInvalidResponse: string;
   errForbidden: string;
+  /** Spec 128: a write the auth adapter owns, tried through the generic editor. */
+  errAuthManaged: string;
+  authManagedNotice: string;
+  authManagedLink: string;
+  uploadFileLabel: string;
+  uploadFileRequired: string;
+  uploadFileHint: string;
+  altAsk: (name: string) => string;
+  altSave: string;
+  altLater: string;
+  altSaved: string;
+  altRequired: string;
   errNotFound: string;
   errTooLarge: string;
   errRateLimited: string;
@@ -795,6 +807,19 @@ const en: AdminMessages = {
   errAborted: 'The request was cancelled.',
   errInvalidResponse: 'The server sent an unexpected response. Please try again.',
   errForbidden: "You don't have permission to do this.",
+  errAuthManaged: 'User accounts are created, edited and deleted on the Users page, not here.',
+  authManagedNotice:
+    'This is a read-only list. User accounts are created, edited and deleted on the Users page.',
+  authManagedLink: 'Go to Users',
+  uploadFileLabel: 'File',
+  uploadFileRequired: 'Choose a file to upload.',
+  uploadFileHint:
+    'If it is an image, describe it in the alternative text below: people who cannot see it hear that.',
+  altAsk: (name) => `Describe ${name} for people who cannot see it.`,
+  altSave: 'Save description',
+  altLater: 'Later',
+  altSaved: 'Description saved.',
+  altRequired: 'Write a description.',
   errNotFound: 'This document no longer exists.',
   errTooLarge: 'That is too large to upload.',
   errRateLimited: 'Too many requests. Wait a moment and try again.',
@@ -1362,6 +1387,19 @@ const es: AdminMessages = {
   errAborted: 'La solicitud se canceló.',
   errInvalidResponse: 'El servidor envió una respuesta inesperada. Inténtalo de nuevo.',
   errForbidden: 'No tienes permiso para hacer esto.',
+  errAuthManaged: 'Las cuentas se crean, editan y eliminan en la página Usuarios, no aquí.',
+  authManagedNotice:
+    'Esta lista es de solo lectura. Las cuentas se crean, editan y eliminan en la página Usuarios.',
+  authManagedLink: 'Ir a Usuarios',
+  uploadFileLabel: 'Archivo',
+  uploadFileRequired: 'Elige un archivo para subir.',
+  uploadFileHint:
+    'Si es una imagen, descríbela en el texto alternativo de abajo: es lo que oye quien no puede verla.',
+  altAsk: (name) => `Describe ${name} para quien no puede verla.`,
+  altSave: 'Guardar descripción',
+  altLater: 'Más tarde',
+  altSaved: 'Descripción guardada.',
+  altRequired: 'Escribe una descripción.',
   errNotFound: 'Este documento ya no existe.',
   errTooLarge: 'El archivo es demasiado grande para subirlo.',
   errRateLimited: 'Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.',

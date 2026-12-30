@@ -115,6 +115,23 @@ export function isLocalizedCollection(collection: CollectionDefinition): boolean
 }
 
 /**
+ * Refuses a `locale` the collection or global does not declare (spec 128). Storing under an unknown code would
+ * succeed and never be read back, so a typo would lose a translation without a word. Without declared locales
+ * there is nothing to choose from: `locale` is ignored, as it always was. `undefined` means "no locale asked for";
+ * an empty string is a value, and not a declared one.
+ */
+export function assertDeclaredLocale(
+  owner: { slug: string; locales?: readonly string[] },
+  locale: string | undefined
+): void {
+  const locales = owner.locales ?? [];
+  if (locale === undefined || locales.length === 0 || locales.includes(locale)) return;
+  throw new InvalidInputError(
+    `Unknown locale '${locale}' for '${owner.slug}'; expected one of ${locales.map((l) => `'${l}'`).join(', ')}`
+  );
+}
+
+/**
  * Checks if a field is localized.
  */
 export function isLocalizedField(field: { options: { localized?: boolean } }): boolean {
