@@ -1,11 +1,13 @@
 # STATE — Current implementation status
 
-> **Last updated: 2026-12-30 (spec 129 — the website after the second audit, branch `claude/forge-web-second-wave`).** `apps/www` reads its version from `packages/core/package.json` and its build fails without notes for the current minor; docs search, the Angular guide in Spanish, working section links, 12 px minimum and AA contrast checked with axe, a one-line analytics
-> notice on phones, and a check of the commands on `forgecms.dev` after each deploy. The clinic demo renders its public pages on the server (`pnpm e2e:demo:ssr`). `i18n:pull` no longer stops a deploy because Glossa lacks a new key. No `packages/*` change.
+> **Last updated: 2026-12-30 (spec 130 — a shorter home page with the real product, same branch).** The drawn panels are gone: every picture and the video come from a running admin (`pnpm --filter @forge-cms/www capture:stills` and `capture:video`). The home page has six sections (a seventh, who is behind the project, waits for the maintainer's text and photo) and its code has two switches that change the admin's screenshot. Packages, Agent Kit, Analytics and the roadmap have their own pages in the three languages.
 >
 > _Previous updates (history kept as written):_
-
-> **Last updated: 2026-12-30 (spec 128 — the editor's dead ends, branch `claude/forge-1-14-1-fixes`, 1.14.1 candidate; nothing published).** From the second audit: an undeclared `locale` is a `400`; an upload collection needs its file over HTTP and in **New**; the generic list of an auth-managed collection is read-only and links to Users;
+>
+> **2026-12-30 (spec 129 — the website after the second audit, branch `claude/forge-web-second-wave`).** `apps/www` reads its version from `packages/core/package.json` and its build fails without notes for the current minor; docs search, the Angular guide in Spanish, working section links, 12 px minimum and AA contrast checked with axe, a one-line analytics
+> notice on phones, and a check of the commands on `forgecms.dev` after each deploy. The clinic demo renders its public pages on the server (`pnpm e2e:demo:ssr`). `i18n:pull` no longer stops a deploy because Glossa lacks a new key. No `packages/*` change.
+>
+> **2026-12-30 (spec 128 — the editor's dead ends, branch `claude/forge-1-14-1-fixes`, 1.14.1 candidate; nothing published).** From the second audit: an undeclared `locale` is a `400`; an upload collection needs its file over HTTP and in **New**; the generic list of an auth-managed collection is read-only and links to Users;
 > alternative text is asked for; a row's title opens the document. The Angular quickstart mounts Media and Users, and its browser journey uploads an image and creates a second user. The daily quickstart job had never followed the Angular page: its runner is now pinned to `ubuntu-24.04`.
 >
 > _Previous updates (history kept as written):_

@@ -1,6 +1,6 @@
 # 129 — The website tells the truth and can be read
 
-- **Status:** in-progress
+- **Status:** implemented
 - **Author:** agent, from the second external audit (1.14.0), requested by the maintainer
 - **Date:** 2026-12-30
 - **Branch:** `claude/forge-web-second-wave`
@@ -16,7 +16,7 @@ What the site states follows the repository without anyone remembering, and ever
 
 ## Non-goals
 
-The new home page (a separate pull request), changing analytics provider, a hosted search service, translating the reference articles.
+The new home page (spec 130), changing analytics provider, a hosted search service, translating the reference articles.
 
 ## Design
 
