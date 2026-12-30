@@ -10,6 +10,7 @@ import {
   localizeDocsNav,
   type DocsFrontmatter
 } from './docs-nav';
+import { DocsSearchComponent } from './docs-search.component';
 import { DocsSidebarComponent } from './docs-sidebar.component';
 
 /**
@@ -23,10 +24,13 @@ import { DocsSidebarComponent } from './docs-sidebar.component';
 @Component({
   selector: 'forge-cms-docs',
   standalone: true,
-  imports: [RouterOutlet, DocsSidebarComponent],
+  imports: [RouterOutlet, DocsSearchComponent, DocsSidebarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bg-background">
+      <div class="mx-auto w-full max-w-7xl px-6 pt-6 md:px-8">
+        <forge-cms-docs-search />
+      </div>
       <div
         class="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-8 md:flex-row md:gap-12 md:px-8 md:py-12"
       >

@@ -135,7 +135,10 @@ export default defineMessageContract({
     'consent.allow',
     'consent.body',
     'consent.decline',
+    'consent.no',
+    'consent.short',
     'consent.title',
+    'consent.yes',
     'demo.accountsBody',
     'demo.accountsMark',
     'demo.accountsTitle',
@@ -236,6 +239,10 @@ export default defineMessageContract({
     'docs.previous',
     'docs.readInEnglish',
     'docs.release',
+    'docs.search.count',
+    'docs.search.failed',
+    'docs.search.label',
+    'docs.search.none',
     'docs.sidebar',
     'docs.terminal',
     'docs.title',
@@ -529,6 +536,7 @@ export default defineMessageContract({
     'demo.copyCredentials': ['role'],
     'docs.copyCode': ['language'],
     'docs.release': ['version'],
+    'docs.search.count': ['count'],
     'footer.legal': ['version'],
     'hero.badge': ['version'],
     'hero.note': ['version'],
@@ -545,6 +553,7 @@ export default defineMessageContract({
     'story.illustration': ['stage']
   },
   functions: {
+    'docs.search.count': { count: ['integer'] },
     'roadmap.count': { count: ['integer'] }
   }
 });

@@ -272,7 +272,7 @@ html.dark:has(.forge-public) {
   --primary: #7646dd;
   --primary-foreground: #ffffff;
   --forge-primary-hover: #6634c9;
-  --forge-cyan: #08798a;
+  --forge-cyan: #056574;
   --accent: #ece9f3;
   --accent-foreground: #202128;
   --ring: #7646dd;
@@ -371,7 +371,7 @@ html.dark:has(.forge-public) {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 0 0.3rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-decoration: none;
@@ -488,18 +488,31 @@ html.dark:has(.forge-public) {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
+.forge-analytics-consent .forge-consent-short {
+  display: none;
+}
+/* On a phone the choice is one line: it stays open while the visitor reads, so it must not hide the page. */
 @media (max-width: 720px) {
   .forge-analytics-consent-inner {
-    align-items: stretch;
-    flex-direction: column;
     gap: 0.75rem;
+    padding-block: 0.5rem max(0.5rem, env(safe-area-inset-bottom));
   }
-  .forge-analytics-consent-inner img {
+  .forge-analytics-consent-inner img,
+  .forge-analytics-consent h2,
+  .forge-analytics-consent #analytics-consent-description,
+  .forge-analytics-consent .forge-consent-long {
     display: none;
   }
-  .forge-analytics-consent-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .forge-analytics-consent p.forge-consent-short {
+    display: block;
+    margin-top: 0;
+  }
+  .forge-analytics-consent span.forge-consent-short {
+    display: inline;
+  }
+  .forge-analytics-consent button {
+    min-height: 2.25rem;
+    padding-block: 0.35rem;
   }
 }
 /* Official product website. All tokens and overrides stay inside this surface. */
@@ -582,7 +595,7 @@ html.dark:has(.forge-public) {
   border: 1px solid var(--border);
   border-radius: 0.375rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   padding: 7px 10px;
@@ -774,7 +787,7 @@ html.dark:has(.forge-public) {
 }
 .forge-sidebar-caption {
   padding: 0 10px 12px;
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 .forge-sidebar-item {
@@ -798,7 +811,7 @@ html.dark:has(.forge-public) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 0.75rem;
   padding-top: 30px;
 }
 .forge-preview-dot {
@@ -825,7 +838,7 @@ html.dark:has(.forge-public) {
   padding: 0 24px;
   border-bottom: 1px solid var(--border);
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 .forge-schema-view {
   display: grid;
@@ -865,7 +878,7 @@ html.dark:has(.forge-public) {
 }
 .forge-inline-proof {
   display: block;
-  font-size: 10px;
+  font-size: 0.75rem;
   line-height: 1.6;
   margin-top: 22px;
   color: var(--forge-cyan);
@@ -904,7 +917,7 @@ html.dark:has(.forge-public) {
   margin-top: 22px;
 }
 .forge-preview-fields dt {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
   margin-bottom: 5px;
 }
@@ -939,7 +952,7 @@ html.dark:has(.forge-public) {
 }
 .forge-editor-note > span {
   display: block;
-  font-size: 10px;
+  font-size: 0.75rem;
   color: var(--primary);
   margin-top: 20px;
 }
@@ -950,7 +963,7 @@ html.dark:has(.forge-public) {
   gap: 14px;
   border-top: 1px solid var(--border);
   padding: 14px 24px;
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 .forge-showcase-flow lmn-arrow-right {
@@ -984,7 +997,7 @@ html.dark:has(.forge-public) {
 }
 .forge-install code {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 0.75rem;
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
@@ -1000,13 +1013,13 @@ html.dark:has(.forge-public) {
   position: absolute;
   top: calc(100% + 4px);
   right: 4px;
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 .forge-hero-note {
   text-align: center;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 0.75rem;
   margin-top: 24px;
 }
 .forge-marketing .forge-section-title {
@@ -1080,7 +1093,7 @@ html.dark:has(.forge-public) {
   align-items: center;
   gap: 8px;
   padding: 14px 20px;
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--primary);
 }
 @media (max-width: 1000px) {
@@ -1096,7 +1109,7 @@ html.dark:has(.forge-public) {
     grid-template-columns: minmax(0, 1fr);
   }
   .forge-schema-view pre {
-    font-size: 11px;
+    font-size: 0.75rem;
     padding: 24px 18px;
   }
 }
@@ -1115,7 +1128,7 @@ html.dark:has(.forge-public) {
     display: initial;
   }
   .forge-hero-platforms {
-    font-size: 10px;
+    font-size: 0.75rem;
     gap: 8px 4px;
   }
   .forge-showcase-toolbar {
@@ -1125,7 +1138,7 @@ html.dark:has(.forge-public) {
     padding: 14px;
   }
   .forge-showcase-project {
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   .forge-showcase .forge-showcase-tabs {
     justify-content: space-between;
@@ -1174,13 +1187,13 @@ html.dark:has(.forge-public) {
     display: none;
   }
   .forge-schema-note p {
-    font-size: 11px;
+    font-size: 0.75rem;
     line-height: 1.7;
     margin-top: 8px;
   }
   .forge-panel-heading {
     padding: 0 14px;
-    font-size: 9px;
+    font-size: 0.75rem;
   }
   .forge-content-layout > div {
     flex: 1;
@@ -1211,13 +1224,13 @@ html.dark:has(.forge-public) {
     display: none;
   }
   .forge-editor-note p {
-    font-size: 11px;
+    font-size: 0.75rem;
     margin-top: 7px;
   }
   .forge-showcase-flow {
     padding: 14px;
     gap: 8px;
-    font-size: 9px;
+    font-size: 0.75rem;
     justify-content: center;
   }
   .forge-flow-caption {
@@ -1231,10 +1244,10 @@ html.dark:has(.forge-public) {
     gap: 8px;
   }
   .forge-install code {
-    font-size: 10px;
+    font-size: 0.75rem;
   }
   .forge-hero-note {
-    font-size: 10px;
+    font-size: 0.75rem;
   }
   .forge-demo-invitation {
     grid-template-columns: 1fr;
@@ -1466,7 +1479,7 @@ html.dark:has(.forge-public) {
 :root {
   --fc-code-bg: oklch(0.975 0.004 265);
   --fc-code-fg: oklch(0.25 0.01 265);
-  --fc-code-comment: oklch(0.58 0.02 265);
+  --fc-code-comment: oklch(0.5 0.02 265);
   --fc-code-keyword: oklch(0.52 0.2 300);
   --fc-code-string: oklch(0.5 0.13 150);
   --fc-code-number: oklch(0.55 0.17 40);
@@ -1477,7 +1490,7 @@ html.dark:has(.forge-public) {
 .dark {
   --fc-code-bg: oklch(0.13 0.012 265);
   --fc-code-fg: oklch(0.92 0.004 265);
-  --fc-code-comment: oklch(0.62 0.02 265);
+  --fc-code-comment: oklch(0.7 0.02 265);
   --fc-code-keyword: oklch(0.78 0.13 300);
   --fc-code-string: oklch(0.8 0.13 150);
   --fc-code-number: oklch(0.8 0.13 55);
@@ -1535,7 +1548,7 @@ html.dark:has(.forge-public) {
   border-radius: 0.375rem;
   padding: 0.05rem 0.55rem;
   color: var(--forge-cyan);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.5;
@@ -1547,7 +1560,7 @@ html.dark:has(.forge-public) {
   border-radius: 0.4rem;
   background: var(--forge-selected);
   padding: 0.1rem 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -1602,7 +1615,7 @@ html.dark:has(.forge-public) {
   --forge-term-fg: #f6f5f8;
   --forge-term-muted: #c2bdc9;
   --forge-term-border: #45414d;
-  --forge-ok: #0f8a5f;
+  --forge-ok: #086646;
 }
 .dark .forge-public {
   --forge-term-bg: #17191e;
@@ -1704,7 +1717,7 @@ html.dark:has(.forge-public) {
   background: var(--forge-raised);
   padding: 0.55rem 1rem;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 .forge-story-chips,
 .forge-story-pipeline {
@@ -1740,7 +1753,7 @@ html.dark:has(.forge-public) {
   background: color-mix(in srgb, var(--forge-cyan) 16%, transparent);
   padding: 0.1rem 0.45rem;
   color: var(--forge-cyan);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .forge-story-link,
@@ -1766,7 +1779,7 @@ html.dark:has(.forge-public) {
 }
 .forge-story-rendered p {
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 .forge-story-rendered div {
   display: grid;
@@ -1846,7 +1859,7 @@ html.dark:has(.forge-public) {
   background: color-mix(in srgb, var(--forge-ok) 14%, transparent);
   padding: 0.1rem 0.55rem;
   color: var(--forge-ok);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -1875,7 +1888,7 @@ html.dark:has(.forge-public) {
 }
 .forge-story-profile dt {
   color: var(--muted-foreground);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 .forge-story-profile dd {
   margin-top: 0.15rem;
@@ -2226,7 +2239,7 @@ html.dark:has(.forge-public) {
   display: grid;
   gap: 0.3rem;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .forge-swap-input {
@@ -2383,7 +2396,7 @@ html.dark:has(.forge-public) {
   background: var(--forge-selected);
   padding: 0 0.35rem;
   color: var(--foreground);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-style: normal;
   letter-spacing: 0.05em;
 }
@@ -2409,7 +2422,7 @@ html.dark:has(.forge-public) {
   border-top: 1px solid var(--border);
   padding: 0.6rem 1rem;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 .forge-l10n-table {
   width: 100%;
@@ -2433,7 +2446,7 @@ html.dark:has(.forge-public) {
 }
 .forge-l10n-table thead th {
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 .forge-l10n-table tbody th {
   width: 6.5rem;
@@ -2513,7 +2526,7 @@ html.dark:has(.forge-public) {
   margin-left: 0.6rem;
   color: var(--forge-term-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 .forge-terminal-body {
   display: grid;
@@ -2555,7 +2568,7 @@ html.dark:has(.forge-public) {
 }
 .forge-terminal-label {
   color: var(--forge-term-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -2572,7 +2585,7 @@ html.dark:has(.forge-public) {
   border-top: 1px solid var(--forge-term-border);
   padding: 0.75rem 1.25rem;
   color: var(--forge-term-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -2595,7 +2608,7 @@ html.dark:has(.forge-public) {
 }
 .forge-dash-label {
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 .forge-dash-grid {
   display: grid;
@@ -2785,7 +2798,7 @@ html.dark:has(.forge-public) {
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: color-mix(in srgb, var(--foreground) 42%, transparent);
+  color: var(--muted-foreground);
 }
 .forge-milestone-status {
   display: inline-flex;
@@ -2795,7 +2808,7 @@ html.dark:has(.forge-public) {
   background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
   padding: 0.15rem 0.6rem;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 .forge-milestone h3 {
@@ -2935,7 +2948,7 @@ html.dark:has(.forge-public) {
 }
 .forge-pkg-stats dt {
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .forge-pkg-stats dd {
@@ -3010,7 +3023,7 @@ html.dark:has(.forge-public) {
 .forge-pkg-scope {
   display: block;
   color: var(--muted-foreground);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 .forge-pkg-tile p {
@@ -3095,7 +3108,7 @@ html.dark:has(.forge-public) {
 }
 .forge-docs-outline p {
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3141,7 +3154,7 @@ html.dark:has(.forge-public) {
   background: var(--forge-surface);
   padding: 0.15rem 0.6rem;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .forge-docs-link.is-active {
@@ -3162,14 +3175,14 @@ html.dark:has(.forge-public) {
   border-bottom: 1px solid var(--border);
   padding: 0.35rem 0.5rem 0.35rem 1rem;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .forge-code-copy {
   border-radius: 0.4rem;
   padding: 0.2rem 0.55rem;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   transition:
     background-color 160ms ease,
@@ -3245,4 +3258,71 @@ forge-cms-hero-ember {
     right: 0.75rem;
     bottom: 0.75rem;
   }
+}
+
+/* Documentation search (spec 129). */
+.forge-docs-search {
+  position: relative;
+  display: block;
+  max-width: 34rem;
+}
+.forge-docs-search input {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--input, var(--border));
+  border-radius: 0.6rem;
+  background: var(--forge-surface);
+  padding: 0.5rem 0.9rem;
+  color: var(--foreground);
+  font-size: 1rem;
+}
+.forge-docs-search input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+.forge-docs-search :is(input, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.forge-docs-search-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  left: 0;
+  max-height: min(28rem, 65vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--forge-surface);
+  box-shadow: 0 18px 44px rgb(10 15 26 / 0.18);
+  padding: 0.4rem;
+}
+.forge-docs-search-panel > p {
+  padding: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+.forge-docs-search-panel a {
+  display: block;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.7rem;
+}
+.forge-docs-search-panel a:is(:hover, :focus-visible) {
+  background: var(--muted);
+}
+.forge-docs-search-panel strong {
+  display: block;
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.forge-docs-search-panel a > span {
+  display: block;
+  margin-top: 0.15rem;
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  line-height: 1.45;
 }

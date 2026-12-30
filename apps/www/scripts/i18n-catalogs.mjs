@@ -7,9 +7,11 @@
  *   node scripts/i18n-catalogs.mjs pull --verify  same, but fail instead of writing when it differs
  *   node scripts/i18n-catalogs.mjs push           snapshot → Glossa Machine API (GLOSSA_TOKEN, owner only)
  *
- * `pull` and `check` exit non-zero on a missing locale, an invalid catalog, a missing or extra key, a
- * MessageFormat 2 error, or a source catalog whose keys/variables no longer match the committed
- * contract: a build must fail rather than publish English (or a broken key) under /es or /uk.
+ * `pull` and `check` exit non-zero on a missing locale, an invalid catalog, a MessageFormat 2 error, or
+ * variables that no longer match the committed contract: a build must fail rather than publish English (or
+ * a broken key) under /es or /uk. The code decides which keys exist: `pull` takes the text of a key
+ * from Glossa when it has it, and otherwise keeps the reviewed text committed here, naming those keys
+ * (spec 129). So a pull request that adds text can be deployed before Glossa knows it.
  * The token is read from the environment only and is never printed.
  */
 /* global fetch -- Node 22's built-in fetch; these scripts lint without Node globals. */
@@ -24,6 +26,7 @@ import {
   validateCatalogs
 } from '@etyma/tooling';
 import prettier from 'prettier';
+import { mergeCatalog } from './catalog-merge.mjs';
 import { SITE_LOCALES, SOURCE_LOCALE } from '../src/app/i18n/site-locales.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -117,15 +120,27 @@ async function fetchRemoteCatalogs() {
 }
 
 async function pull({ verify }) {
-  const remote = await fetchRemoteCatalogs();
+  const published = await fetchRemoteCatalogs();
+  const local = await readLocalCatalogs();
+  const remote = {};
+  for (const locale of SITE_LOCALES) {
+    const { catalog, kept, ignored } = mergeCatalog(local[locale], published[locale]);
+    remote[locale] = catalog;
+    if (kept.length > 0)
+      stderr.write(
+        `[${locale}] not in Glossa yet, using the text in this repository: ${kept.join(', ')}\n`
+      );
+    if (ignored.length > 0)
+      stderr.write(`[${locale}] in Glossa but no longer used by the site: ${ignored.join(', ')}\n`);
+  }
   const problems = validateSiteCatalogs(remote);
-  // The code was type-checked against the committed contract: a different key set or different
-  // variables in Glossa needs a code change (a PR), not a silent rebuild.
+  // The code was type-checked against the committed contract: different variables in Glossa need a code
+  // change (a PR), not a silent rebuild.
   const contract = await renderContract(remote[SOURCE_LOCALE]);
   const committed = await readFile(contractPath, 'utf8').catch(() => '');
   if (contract !== committed) {
     problems.push(
-      'Glossa source keys/variables differ from contract.generated.ts — update the site in a PR first'
+      'Glossa source variables differ from contract.generated.ts — update the site in a PR first'
     );
   }
   if (problems.length > 0) return problems;

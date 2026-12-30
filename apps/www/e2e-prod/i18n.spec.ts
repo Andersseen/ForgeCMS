@@ -275,7 +275,7 @@ test('localized docs link translated articles in-locale and the rest to English'
   expect(paths.length).toBeGreaterThan(0);
   for (const path of paths) {
     expect(path, 'no localized link without a translation').toMatch(
-      /^\/es\/docs\/(introduction|quickstart|small-project-guide)\/?$/
+      /^\/es\/docs\/(angular-quickstart|introduction|quickstart|small-project-guide)\/?$/
     );
   }
   await expect(page.getByRole('heading', { level: 2, name: 'Qué funciona hoy' })).toBeVisible();

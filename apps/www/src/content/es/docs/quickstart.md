@@ -5,7 +5,7 @@ group: Getting started
 order: 2
 ---
 
-¿Es tu primera vez con ForgeCMS? [Empieza por el Angular/Analog quickstart](/docs/angular-quickstart) (en inglés):
+¿Es tu primera vez con ForgeCMS? [Empieza por la guía de Angular y Analog](/es/docs/angular-quickstart):
 termina con un panel de administración que funciona. Esta página es solo la muestra más pequeña de la Local API,
 con adaptadores en memoria y sin panel. En tu propio repositorio:
 

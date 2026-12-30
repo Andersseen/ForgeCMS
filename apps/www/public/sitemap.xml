@@ -83,6 +83,15 @@
   </url>
   <url>
     <loc>https://forgecms.dev/docs/angular-quickstart</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/docs/angular-quickstart"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/docs/angular-quickstart"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/docs/angular-quickstart"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/es/docs/angular-quickstart</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/docs/angular-quickstart"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/docs/angular-quickstart"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/docs/angular-quickstart"/>
   </url>
   <url>
     <loc>https://forgecms.dev/docs/browser-auth</loc>

@@ -14,7 +14,7 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MarkdownComponent, injectContentFiles } from '@analogjs/content';
 import { MoveAnimateDirective } from 'angular-movement';
 import { SiteLocaleService } from '../../i18n/site-locale.service';
@@ -151,6 +151,7 @@ export class DocsArticlePage {
   );
   private readonly links = flattenDocsNav(this.groups);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly slug = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap
   });
@@ -237,6 +238,7 @@ export class DocsArticlePage {
       // The markdown arrives after the view renders (and again on every page change): enhance it
       // whenever the article's DOM changes. Enhancement is idempotent, so repeated passes are cheap.
       let frame: number | null = null;
+      let shown = '';
       const refresh = (): void => {
         frame = null;
         const prose = host.querySelector('.forge-prose');
@@ -246,6 +248,15 @@ export class DocsArticlePage {
         const current = this.outline();
         if (next.map((i) => i.id).join() !== current.map((i) => i.id).join())
           this.outline.set(next);
+        // The router scrolls to `#section` when the navigation ends, which is before a new article's
+        // text is here. Going back is left alone: it returns to where the reader was.
+        const slug = this.found()?.slug ?? '';
+        if (slug !== shown) {
+          shown = slug;
+          const fragment = this.route.snapshot.fragment;
+          if (fragment && this.router.lastSuccessfulNavigation()?.trigger !== 'popstate')
+            host.ownerDocument.getElementById(fragment)?.scrollIntoView();
+        }
         measure();
       };
       const schedule = (): void => {

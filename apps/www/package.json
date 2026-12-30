@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "pnpm i18n:check && pnpm generate:sitemap && vite build && node ./scripts/configure-pages-routes.mjs",
+    "build": "pnpm i18n:check && node ./scripts/check-release-notes.mjs && pnpm generate:sitemap && vite build && node ./scripts/configure-pages-routes.mjs",
     "generate:sitemap": "node ./scripts/generate-sitemap.mjs",
     "i18n:check": "node ./scripts/i18n-catalogs.mjs check",
     "i18n:pull": "node ./scripts/i18n-catalogs.mjs pull",

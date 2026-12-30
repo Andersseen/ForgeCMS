@@ -12,13 +12,13 @@ export interface DocsArticle {
 }
 
 /**
- * The article named by the route's `:slug`, read from `src/content/<subdirectory>/<slug>.md`.
+ * The article named by the route's `:slug`, read from `src/content/<contentPath>/<slug>.md`.
  *
  * Used instead of Analog's `injectContent`, which (2.x) opens a pending task in the browser and never
  * closes it: the app then never becomes stable, and Angular's router does no scrolling at all until it
  * is, so "On this page" links and "back" did nothing on a docs page opened directly.
  */
-export function injectDocsArticle(subdirectory: string): Observable<DocsArticle> {
+export function injectDocsArticle(contentPath: string): Observable<DocsArticle> {
   const files = injectContentFilesMap();
   const tasks = inject(PendingTasks);
 
@@ -26,15 +26,26 @@ export function injectDocsArticle(subdirectory: string): Observable<DocsArticle>
     map((params) => params.get('slug') ?? ''),
     distinctUntilChanged(),
     switchMap((slug) => {
-      const suffix = `/content/${subdirectory}/${slug}.md`;
+      const suffix = `/content/${contentPath}/${slug}.md`;
       const load = Object.entries(files).find(([path]) => path.endsWith(suffix))?.[1];
       if (!load) return of({ slug, attributes: {}, content: '' });
       const done = tasks.add();
       return load()
-        .then((file) => ({ slug, ...readFile(file) }))
+        .then((file) => {
+          const { attributes, content } = readFile(file);
+          return { slug, attributes, content: pageAnchors(content, `/${contentPath}/${slug}`) };
+        })
         .finally(done);
     })
   );
+}
+
+/**
+ * Points an article's `[text](#section)` links at the article itself. The site has `<base href="/">`, so a bare
+ * `#version-history` meant `/#version-history`: the link left the docs for the home page (spec 129).
+ */
+export function pageAnchors(html: string, path: string): string {
+  return html.replaceAll(/(<a\b[^>]*\shref=")#/g, `$1${path}#`);
 }
 
 function readFile(

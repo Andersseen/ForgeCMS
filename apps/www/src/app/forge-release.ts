@@ -1,20 +1,20 @@
+import core from '../../../../packages/core/package.json' with { type: 'json' };
 import type { SiteMessageKey } from './i18n/i18n';
 
 /**
  * The one place the website states which ForgeCMS release is current.
  *
  * The public `@forge-cms/*` packages are a fixed Changesets group — they always share one version —
- * so every package card derives from this constant. Update it when a release is published to npm,
- * not when a changeset merges: the Version Packages PR publishes on merge.
+ * so this is read from one of their `package.json` files and never written by hand. It changes when the
+ * Version Packages pull request merges, a few minutes before npm has the packages.
  *
  * Product milestones are a separate axis from package versions. The current milestone definitions
  * and status live in `docs/roadmap/v2/milestones.json`; the V1 checkpoint history remains in docs.
  *
- * 1.11.0 is the release this site describes: it must be the npm `latest` before this change is deployed
- * (when it was written, 2026-12-21, `latest` was 1.10.0 and 1.11 was open as #153). 1.4.0 was versioned on `main` but never published separately; it is not
- * backfilled. Stable first published at 1.0.0 (main CI run 39063229523, 2026-10-17).
+ * `scripts/check-release-notes.mjs` fails the build when "What's new" does not cover this version.
+ * Stable first published at 1.0.0 (main CI run 39063229523, 2026-10-17); 1.4.0 was never published separately.
  */
-export const CURRENT_FORGE_VERSION = '1.11.0';
+export const CURRENT_FORGE_VERSION: string = core.version;
 
 /**
  * The accepted release candidate remains part of release history after stable publication.

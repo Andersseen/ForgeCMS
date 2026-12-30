@@ -19,6 +19,13 @@ node scripts/verify-deployment.mjs demo
 DEPLOY_HEALTH_ATTEMPTS=1 node scripts/verify-deployment.mjs www
 ```
 
+### The public domain
+
+`forgecms.dev` can change a page after the build: Cloudflare's **Email Address Obfuscation** took `@forge-cms/agent@1.11.0` for an
+e-mail address and broke the install command. After each deploy, CI also runs `node scripts/verify-public-site.mjs`, which reads the
+home page and the Angular guide from `forgecms.dev`, in both languages, with and without JavaScript. If it reports `__cf_email__`,
+turn that option off for the `forgecms.dev` zone in the Cloudflare dashboard.
+
 ## Pull request previews
 
 Every pull request from this repository that touches `apps/www`, `packages/` or the deploy configuration gets
@@ -29,8 +36,8 @@ pull request as its `preview` deployment. Pull requests from forks and Dependabo
   in-memory data. The workflow fails if `/api/status` reports any other database. Never add the production `DB` there.
 - **Data does not last.** Edits in a preview's `/admin` can disappear at any moment, and each Worker instance has its own
   copy, so a session may need a new sign-in. Use previews to review the site and the interface.
-- **Texts** come from the branch's catalogs, not from Glossa. Publish new keys in Glossa before merging, or the
-  production deploy stops (spec 101).
+- **Texts** come from the branch's catalogs, not from Glossa. New keys can be published in Glossa afterwards: until then
+  production uses the text committed in the repository, and the deploy log names those keys (spec 129).
 - `AUTH_SECRET` for previews is separate from production's; the workflow creates it when it is missing.
 - Pages marks previews `noindex`. The demo (`forge-cms-demo`) has no previews.
 

@@ -9,6 +9,40 @@ New features are additive, and most are off until you turn them on. A few releas
 [full notes](#full-notes) list those. All `@forge-cms/*`
 packages share one version, so upgrade them together.
 
+## 1.14.1: fixes for editors
+
+- **New** in a media collection asks for the file, and the alternative text of an image is asked for instead of being filled with its file name.
+- The generic list of users is read-only and links to the Users page, where accounts are managed.
+- The title of a row opens its document.
+- **Check when upgrading:** a `locale` your collection does not declare is now a `400` (`es-MX` no longer reads as `es`), and creating in an upload collection over HTTP needs a file.
+
+Read [Localization](/docs/collections#localization) and [Uploads](/docs/uploads).
+
+## 1.14: faster starts
+
+- `runtime.init()` is enough to serve requests when the tables already exist, so a Cloudflare Worker no longer inspects the whole schema on every start.
+- `syncSchema()` can move to your deployment step. It is still the only thing that creates tables and refuses schema drift.
+
+Read [Schema upgrades](/docs/schema-upgrades).
+
+## 1.13: from an empty folder to a finished admin
+
+- The admin ships its own stylesheet, `@forge-cms/admin/styles.css`: it looks right without Tailwind and does not touch your pages.
+- `createForgeHandler` takes upload limits and serves the uploaded files.
+- The sidebar links only the pages you mounted.
+- **Check when upgrading:** a list over HTTP without `limit` returns the first 50 documents, not all of them. Pass `limit` and follow `meta.hasNextPage`.
+
+Read the [Angular/Analog quickstart](/docs/angular-quickstart) and [REST API](/docs/rest-api).
+
+## 1.12: structured and multilingual content
+
+- Rich text, and text inside a group, can have one value per language.
+- `defineField.decimal` stores exact amounts, such as prices, without rounding.
+- Blocks are typed one by one: checking `blockType` tells TypeScript which fields a row has.
+- The admin compares versions language by language.
+
+Read [Fields](/docs/fields) and [Localization](/docs/collections#localization).
+
 ## 1.11.1: security and reliability
 
 A security release: update every `@forge-cms/*` package together. It needs no data migration, but some

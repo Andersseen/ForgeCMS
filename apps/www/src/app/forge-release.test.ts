@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import {
   CURRENT_FORGE_VERSION,
@@ -11,8 +12,13 @@ import {
 // Stable publication recorded by main CI run 39063229523; keep the accepted RC as release history
 // and Agent Kit as experimental.
 describe('release channels', () => {
-  it('reports the published stable line', () => {
-    expect(CURRENT_FORGE_VERSION).toBe('1.11.0');
+  it('is the version of every public package, read and not written', () => {
+    const versions = import.meta.glob<string>('../../../../packages/*/package.json', {
+      import: 'version',
+      eager: true
+    });
+    expect(Object.keys(versions)).toHaveLength(FORGE_PACKAGES.length);
+    expect(new Set(Object.values(versions))).toEqual(new Set([CURRENT_FORGE_VERSION]));
     expect(CURRENT_FORGE_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
@@ -29,9 +35,9 @@ describe('release channels', () => {
   });
 
   it('labels Agent Kit with the stable package version while preserving its experimental status', () => {
-    expect(packageVersionLabel({ name: 'agent' })).toBe('1.11.0');
+    expect(packageVersionLabel({ name: 'agent' })).toBe(CURRENT_FORGE_VERSION);
     expect(packageVersionLabel({ name: 'core' })).toBe(CURRENT_FORGE_VERSION);
-    expect(agentInstallCommand()).toBe('pnpm add -D @forge-cms/agent@1.11.0');
+    expect(agentInstallCommand()).toBe(`pnpm add -D @forge-cms/agent@${CURRENT_FORGE_VERSION}`);
   });
 
   it('lists twelve packages of which only the Agent Kit is experimental', () => {

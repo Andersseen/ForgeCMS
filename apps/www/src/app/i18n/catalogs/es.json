@@ -679,7 +679,10 @@
     "title": "Analítica de audiencia opcional",
     "body": "Umami nos ayuda a entender qué páginas públicas resultan útiles. Permanece desactivada a menos que la permitas. {#link}Lee el aviso de privacidad{/link}.",
     "decline": "Continuar sin analítica",
-    "allow": "Permitir analítica"
+    "allow": "Permitir analítica",
+    "short": "¿Estadísticas? {#link}Privacidad{/link}",
+    "no": "No",
+    "yes": "Permitir"
   },
   "docs": {
     "browse": "Explorar la documentación",
@@ -710,7 +713,13 @@
     "code": "Código",
     "terminal": "Terminal",
     "copyCode": "Copiar el código {$language}",
-    "copyFallback": "Selecciona para copiar"
+    "copyFallback": "Selecciona para copiar",
+    "search": {
+      "label": "Buscar en la documentación",
+      "none": "Sin resultados. Prueba con una palabra más corta.",
+      "failed": "No se pudo cargar el buscador. Comprueba tu conexión e inténtalo de nuevo.",
+      "count": ".input {$count :integer}\n.match $count\none {{{$count} resultado}}\n* {{{$count} resultados}}"
+    }
   },
   "notFound": {
     "title": "Página no encontrada",

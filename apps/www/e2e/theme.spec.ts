@@ -80,7 +80,7 @@ for (const mode of ['light', 'dark'] as const) {
     expect(palette['--forge-surface']).not.toBe(palette['--background']);
     expect(palette['--forge-raised']).not.toBe(palette['--background']);
     expect(palette['--primary']).toBe(mode === 'dark' ? '#b39afa' : '#7646dd');
-    expect(palette['--forge-cyan']).toBe(mode === 'dark' ? '#56d9e9' : '#08798a');
+    expect(palette['--forge-cyan']).toBe(mode === 'dark' ? '#56d9e9' : '#056574');
 
     const primaryFill = mode === 'dark' ? 'rgb(179, 154, 250)' : 'rgb(118, 70, 221)';
     // The prerendered link can appear before Volt applies its button classes.

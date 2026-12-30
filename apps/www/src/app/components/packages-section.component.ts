@@ -120,7 +120,12 @@ import { RichMessageComponent } from './rich-message.component';
         <p class="max-w-3xl text-sm leading-6 text-muted-foreground">
           {{ t('packages.adapters') }}
         </p>
-        <a voltButton variant="outline" class="shrink-0" [routerLink]="site.docsPath('quickstart')">
+        <a
+          voltButton
+          variant="outline"
+          class="shrink-0"
+          [routerLink]="site.docsPath('angular-quickstart')"
+        >
           {{ t('packages.quickstart') }}
           <lmn-arrow-right [size]="16" />
         </a>
