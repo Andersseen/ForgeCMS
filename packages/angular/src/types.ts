@@ -90,6 +90,11 @@ export interface CollectionMeta {
   versions?: boolean;
   /** The collection accepts multipart uploads. */
   upload?: boolean;
+  /**
+   * The auth adapter owns this collection: the content API refuses to create, edit or delete in it (spec 128).
+   * Its documents are managed through the users API. Sent when the server passes its runtime to `describeCollections`.
+   */
+  authManaged?: boolean;
   /** Supported locales when the collection has localized fields. */
   locales?: string[];
   /** Field name whose value the admin should use as a document's display title (spec 052). */

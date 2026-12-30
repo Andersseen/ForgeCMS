@@ -126,12 +126,13 @@ export const users = defineUsersCollection();
 export const media = defineCollection({
   slug: 'media',
   upload: true,
+  admin: { useAsTitle: 'filename' },
   fields: {
     filename: defineField.text({ required: true }),
     url: defineField.text(),
     contentType: defineField.text(),
     filesize: defineField.number(),
-    alt: defineField.text()
+    alt: defineField.text({ label: 'Alternative text' })
   },
   access: {
     read: () => true,
@@ -238,19 +239,21 @@ export default defineEventHandler(async (event) => {
     cookieSecure: process.env['NODE_ENV'] === 'production',
     routes: {
       // Creates the first administrator, only for whoever knows SETUP_TOKEN; 409 once any user exists.
-      bootstrap: { secret: () => process.env['SETUP_TOKEN'] }
+      bootstrap: { secret: () => process.env['SETUP_TOKEN'] },
+      // The Users page of the admin: list, create, edit and delete accounts. Administrators only.
+      users: true
     }
   })(event);
 });
 ```
 
 You now have the content API (`/api/v1/:collection`), sign-in (`/api/auth/login`, `/logout`, `/me`), uploaded files (`/api/media/…`) and `/api/auth/bootstrap`. The first user ever created is always an
-administrator, so creating it must not be open to whoever finds the site first: `bootstrap` requires your `SETUP_TOKEN`. Every other route group (users, sign-up, versions) is off until you list it;
+administrator, so creating it must not be open to whoever finds the site first: `bootstrap` requires your `SETUP_TOKEN`. `users: true` adds the account routes the Users page calls (`/api/auth/users`), which answer administrators only. Every other route group (sign-up, versions, API keys) is off until you list it;
 see [REST API](/docs/rest-api).
 
 ## 6. The Angular side: providers, routes, admin
 
-Mounting the admin takes a route file with the sign-in page, a guarded shell and the collections workspace:
+Mounting the admin takes a route file with the sign-in page, a guarded shell, the collections workspace, the media library and the users page:
 
 <!-- snippet: docs/examples/analog-quickstart/src/app/admin.routes.ts -->
 
@@ -258,8 +261,10 @@ Mounting the admin takes a route file with the sign-in page, a guarded shell and
 import type { Routes } from '@angular/router';
 import {
   ForgeAdminLayoutComponent,
+  ForgeUsersWorkspaceComponent,
   forgeAdminAuthRoutes,
-  forgeAdminContentRoutes
+  forgeAdminContentRoutes,
+  forgeAdminMediaRoutes
 } from '@forge-cms/admin';
 import { forgeAuthGuard } from '@forge-cms/angular';
 
@@ -274,7 +279,15 @@ export const ADMIN_ROUTES: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'collections' },
       // /admin/collections, /admin/collections/:collection, …/new, …/:id
-      ...forgeAdminContentRoutes()
+      ...forgeAdminContentRoutes(),
+      // /admin/media: every uploaded file, and where to upload more
+      ...forgeAdminMediaRoutes(),
+      // /admin/users: accounts and roles, for administrators
+      {
+        path: 'users',
+        component: ForgeUsersWorkspaceComponent,
+        canActivate: [forgeAuthGuard({ roles: ['admin'] })]
+      }
     ]
   }
 ];
@@ -368,8 +381,8 @@ export default class Home {
 }
 ```
 
-`forgeAuthGuard()` sends an anonymous visitor to `/admin/login?returnUrl=…` and only honours a `returnUrl` under the mount root. It is UX; the server decides. To mount somewhere else, or add the Users
-workspace and sign-up, see [Admin UI](/docs/admin-ui#mounting-somewhere-other-than-admin) and the [small project guide](/docs/small-project-guide).
+`forgeAuthGuard()` sends an anonymous visitor to `/admin/login?returnUrl=…` and only honours a `returnUrl` under the mount root. It is UX; the server decides. To mount somewhere else, or add
+public sign-up, see [Admin UI](/docs/admin-ui#mounting-somewhere-other-than-admin) and the [small project guide](/docs/small-project-guide).
 
 ## 7. Run it and log in
 
@@ -396,6 +409,11 @@ curl -X POST http://localhost:5173/api/auth/bootstrap \
 Open <http://localhost:5173/admin>: you are redirected to `/admin/login`; sign in and you land on `/admin/collections`, where the `posts` workspace lets you create, edit, publish and delete, generated
 from the definition above. Visitors to `/` see only published posts.
 
+Two more pages are in the sidebar:
+
+- **Media** lists the uploaded files and uploads new ones. After an image it asks for its alternative text. A post's `cover` field can upload one too, or pick one from here.
+- **Users** creates the accounts of the rest of your team and gives each one a role: `editor` writes content, `viewer` only reads it. The generic `users` collection is a read-only list that points here.
+
 For a production build:
 
 ```sh
@@ -413,6 +431,6 @@ The complete source is in the [example directory](https://github.com/Andersseen/
 ## Where next
 
 - A durable database and file storage, and deployment to Cloudflare or Node: [Deployment](/docs/deployment).
-- Users workspace, sign-up, drafts and the long walkthrough: [Small project guide](/docs/small-project-guide).
+- Public sign-up, drafts and the long walkthrough: [Small project guide](/docs/small-project-guide).
 - Server rendering and public hydration: [Server rendering](/docs/ssr). The typed client: [Angular client](/docs/angular-client).
 - Something failing: `JIT compiler unavailable`, `401` vs `403`, CSRF? [Troubleshooting](/docs/troubleshooting).

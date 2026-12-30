@@ -1051,7 +1051,7 @@ describe('CRUD Handlers', () => {
       expect(body.error.message).toContain('file');
     });
 
-    it('still accepts a plain JSON create on an upload-enabled collection', async () => {
+    it('refuses a JSON create on an upload-enabled collection: there is no file (spec 128)', async () => {
       const mediaRuntime = createMediaRuntime();
 
       const context = createTestContext('POST', 'https://forge.test/api/media', {
@@ -1061,10 +1061,9 @@ describe('CRUD Handlers', () => {
       context.params = { collection: 'media' };
 
       const response = await handleCreate(context, { runtime: mediaRuntime });
-      const body = await response.json();
 
-      expect(response.status).toBe(201);
-      expect(body.data.filename).toBe('manual.txt');
+      expect(response.status).toBe(400);
+      expect(await mediaRuntime.count({ collection: 'media' })).toBe(0);
     });
 
     it('rejects a multipart body posted to a non-upload collection', async () => {
@@ -1678,18 +1677,16 @@ describe('system-field mutation boundary over HTTP (spec 063)', () => {
     expect(await runtime.adapters.database.findById('media', b.id as string)).toEqual(bRowBefore);
   });
 
-  it('a JSON-created document whose url points at another object cannot delete it', async () => {
+  it('a document created without a file, whose url points at another object, cannot delete it', async () => {
     const { runtime, storage } = setup();
     const victim = await upload(runtime, 'victim.pdf');
     const victimKey = (await runtime.adapters.database.findById('media', victim.id as string))
       ?._storageKey as string;
 
-    const created = await handleCreate(
-      jsonRequest('POST', undefined, { filename: 'decoy', url: victim.url }),
-      { runtime }
-    );
-    expect(created.status).toBe(201);
-    const decoy = ((await created.json()) as { data: { id: string } }).data;
+    const decoy = (await runtime.create({
+      collection: 'media',
+      data: { filename: 'decoy', url: victim.url as string }
+    })) as { id: string };
 
     expect((await handleDelete(jsonRequest('DELETE', decoy.id), { runtime })).status).toBe(204);
     expect(await storage.get(victimKey)).not.toBeNull();

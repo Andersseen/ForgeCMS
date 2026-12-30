@@ -265,7 +265,9 @@ export function createForgeRouter<TEnv = unknown>(
     if (b === 'collections' && segments.length === 2) {
       return m({
         GET: (x) =>
-          Promise.resolve(json({ data: describeCollections(x.runtime.getCollections()) }, 200))
+          Promise.resolve(
+            json({ data: describeCollections(x.runtime.getCollections(), x.runtime) }, 200)
+          )
       });
     }
     if (b === 'globals' && segments.length === 2) {

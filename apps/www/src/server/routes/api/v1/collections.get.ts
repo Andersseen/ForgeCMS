@@ -4,5 +4,5 @@ import { getServerRuntime } from '../../../api/runtime';
 
 export default defineEventHandler(async (event) => {
   const serverRuntime = await getServerRuntime(event.context.cloudflare?.env);
-  return { data: describeCollections(serverRuntime.getCollections()) };
+  return { data: describeCollections(serverRuntime.getCollections(), serverRuntime) };
 });

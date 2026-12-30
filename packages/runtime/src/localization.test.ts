@@ -235,7 +235,7 @@ describe('Localization integration', () => {
     expect(docs.docs[0]!.title).toBe('Hola');
   });
 
-  it('falls back to default locale when requested locale not available', async () => {
+  it('falls back to the default locale when a declared one has no translation yet', async () => {
     const doc = await runtime.create({
       collection: 'posts',
       data: { title: 'Hello' },
@@ -245,7 +245,7 @@ describe('Localization integration', () => {
     const found = await runtime.findByID({
       collection: 'posts',
       id: doc.id as string,
-      locale: 'fr' // Not available, should fall back to 'en'
+      locale: 'es' // Declared, nothing stored: falls back to 'en'
     });
 
     expect(found.title).toBe('Hello');

@@ -12,8 +12,10 @@ import {
 } from '@angular/core';
 import { afterNextRenderIfAlive } from './after-render.js';
 import type { OnInit, ElementRef } from '@angular/core';
-import { CmsApiService } from '@forge-cms/angular';
+import { ApiValidationError, CmsApiService } from '@forge-cms/angular';
 import { VoltButton, buttonVariants } from '@voltui/components';
+import { ForgeAltTextComponent } from './alt-text.component.js';
+import { altFieldOf, altTextOf, altValue, type AltField } from './alt-text.js';
 import { documentImageUrl, documentLabel, labelLocales } from './document-label.js';
 import { describeAdminError } from './admin-error.js';
 import { ForgeAdminI18n } from './admin-i18n.js';
@@ -32,7 +34,7 @@ let nextPickerId = 0;
   selector: 'forge-upload-picker',
   host: { class: 'forge-admin' },
   standalone: true,
-  imports: [VoltButton],
+  imports: [VoltButton, ForgeAltTextComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #root class="space-y-3">
@@ -87,6 +89,16 @@ let nextPickerId = 0;
 
       @if (error(); as message) {
         <p class="text-xs text-destructive" role="alert">{{ message }}</p>
+      }
+
+      @if (describing(); as image) {
+        <forge-alt-text
+          [name]="image.name"
+          [busy]="uploading() || savingAlt()"
+          [error]="altError()"
+          (save)="describe($event)"
+          (dismiss)="describing.set(null)"
+        />
       }
 
       @if (showLibrary()) {
@@ -147,8 +159,22 @@ export class ForgeUploadPickerComponent implements OnInit {
   protected readonly status = computed(() => {
     if (this.uploading()) return this.m().uploading;
     if (this.libraryLoading()) return this.m().loadingLibrary;
+    if (this.saved()) return this.m().altSaved;
     return '';
   });
+  /**
+   * The image whose alternative text is being asked for (spec 128): just uploaded without one (`doc`), or still
+   * to be uploaded because the collection requires it (`file`).
+   */
+  protected readonly describing = signal<{
+    name: string;
+    alt: AltField;
+    doc?: Record<string, unknown>;
+    file?: File;
+  } | null>(null);
+  protected readonly savingAlt = signal(false);
+  protected readonly altError = signal<string | null>(null);
+  private readonly saved = signal(false);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly root = viewChild<ElementRef<HTMLElement>>('root');
@@ -223,10 +249,20 @@ export class ForgeUploadPickerComponent implements OnInit {
       return;
     }
 
+    this.describing.set(null);
+    this.altError.set(null);
+    this.saved.set(false);
+    if (await this.store(file, {})) input.value = '';
+    // The input is disabled while uploading, which drops focus: hand it back.
+    this.focusAfterRender('input[type="file"]', true);
+  }
+
+  /** Uploads `file` and selects it. The alternative text is asked for, never made up from the file name. */
+  private async store(file: File, fields: Record<string, unknown>): Promise<boolean> {
     this.uploading.set(true);
     this.error.set(null);
     try {
-      const doc = await this.api.uploadFile(this.collection(), file, { alt: file.name });
+      const doc = await this.api.uploadFile(this.collection(), file, fields as never);
       const record = doc as Record<string, unknown>;
       this.fetched.set(record);
       this.library.update((items) => [
@@ -238,17 +274,69 @@ export class ForgeUploadPickerComponent implements OnInit {
         ...items
       ]);
       this.valueChange.emit(String(record.id));
-      input.value = '';
+      if (file.type.startsWith('image/') && fields['alt'] === undefined) {
+        void this.askForAlt({ name: file.name, doc: record });
+      }
+      return true;
     } catch (err) {
+      const needsAlt =
+        err instanceof ApiValidationError &&
+        err.details.some(({ field }) => field === 'alt' || field.startsWith('alt.'));
+      if (needsAlt && (await this.askForAlt({ name: file.name, file }))) return false;
       this.error.set(describeAdminError(err, this.m()));
+      return false;
     } finally {
       this.uploading.set(false);
-      // The input is disabled while uploading, which drops focus: hand it back.
+    }
+  }
+
+  /** `false` when the collection has no `alt` field to fill (or it could not be told). */
+  private async askForAlt(image: {
+    name: string;
+    doc?: Record<string, unknown>;
+    file?: File;
+  }): Promise<boolean> {
+    const slug = this.collection();
+    const all = await this.api.getCollections().catch(() => []);
+    const meta = all.find((entry) => entry.slug === slug);
+    const alt = meta === undefined ? null : altFieldOf(meta);
+    if (alt === null) return false;
+    if (image.doc !== undefined && altTextOf(alt, image.doc) !== '') return true;
+    this.describing.set({ ...image, alt });
+    return true;
+  }
+
+  protected async describe(text: string): Promise<void> {
+    const image = this.describing();
+    if (image === null || this.savingAlt() || this.uploading()) return;
+    this.altError.set(null);
+    const alt = altValue(image.alt, text, image.doc);
+    if (image.file !== undefined) {
+      if (await this.store(image.file, { alt })) {
+        this.describing.set(null);
+        const input =
+          this.root()?.nativeElement.querySelector<HTMLInputElement>('input[type="file"]');
+        if (input) input.value = '';
+        this.focusAfterRender('input[type="file"]', true);
+      }
+      return;
+    }
+    this.savingAlt.set(true);
+    try {
+      const id = String(image.doc?.['id']);
+      await this.api.updateDocument(this.collection(), id, { alt } as never);
+      this.describing.set(null);
+      this.saved.set(true);
       this.focusAfterRender('input[type="file"]', true);
+    } catch (err) {
+      this.altError.set(describeAdminError(err, this.m()));
+    } finally {
+      this.savingAlt.set(false);
     }
   }
 
   protected select(id: string): void {
+    this.describing.set(null);
     const item = this.library().find((entry) => entry.id === id);
     this.fetched.set(item ? { id: item.id, filename: item.label, url: item.url } : null);
     this.showLibrary.set(false);
@@ -257,6 +345,7 @@ export class ForgeUploadPickerComponent implements OnInit {
   }
 
   protected clear(): void {
+    this.describing.set(null);
     this.fetched.set(null);
     this.valueChange.emit('');
     this.focusAfterRender('input[type="file"]');

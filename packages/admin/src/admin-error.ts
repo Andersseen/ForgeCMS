@@ -22,6 +22,7 @@ export function describeAdminError(
     | 'errAborted'
     | 'errInvalidResponse'
     | 'errForbidden'
+    | 'errAuthManaged'
     | 'errNotFound'
     | 'errTooLarge'
     | 'errRateLimited'
@@ -35,6 +36,8 @@ export function describeAdminError(
     if (error.kind === 'network') return messages.errNetwork;
     if (error.kind === 'aborted') return messages.errAborted;
     if (error.kind === 'invalid-response') return messages.errInvalidResponse;
+    // Not a missing permission: nobody may do it here, administrators included (spec 128).
+    if (error.code === 'AUTH_MANAGED_COLLECTION') return messages.errAuthManaged;
     if (error.status === 403) return messages.errForbidden;
     if (error.status === 404) return messages.errNotFound;
     if (error.status === 409) return error.message;

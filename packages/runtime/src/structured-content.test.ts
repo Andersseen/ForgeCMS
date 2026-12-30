@@ -117,7 +117,7 @@ describe('a field that became localized over existing content', () => {
     const runtime = await over(new InMemoryDatabaseAdapter(), true);
     await expect(
       runtime.create({ collection: 'pages', locale: '__proto__', data: { seo: { title: 'x' } } })
-    ).rejects.toThrow(/Invalid locale/);
+    ).rejects.toThrow(/Unknown locale/);
   });
 });
 

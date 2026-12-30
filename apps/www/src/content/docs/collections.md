@@ -284,6 +284,8 @@ const site = defineGlobal({
   `textarea` or (since 1.12) `richtext`, or a `text`/`textarea` inside a `group`. Each stores one value per locale.
 - **Writing.** Write with `locale` (Local API) or `?locale=` (HTTP). Only that locale changes; the
   others are kept. `null` removes that locale's value.
+- **Unknown locales.** A `locale` that is not one of the declared `locales` is refused with `400` and the list of valid ones,
+  when reading and when writing, in the Local API and over HTTP. It must match exactly: with `['es', 'en']`, `es-MX` is refused too. A collection without `locales` ignores it.
 - **Groups.** With `locale`, a group that holds localized fields is **merged**: send only what changed, and other languages
   and fields are kept. Without `locale` the group you send replaces the stored one, as for every group.
 - **Concurrent edits.** On a global, two simultaneous per-locale edits (each written with `locale`)
@@ -301,6 +303,23 @@ const site = defineGlobal({
   - a localized `relation`/`upload`.
 - **Turning it on later.** A value saved before the field was localized is kept: the admin shows it as the first language.
   Save it once as a map, without `locale`, before translating it through the API.
+
+### Finding translations stored under another code
+
+Until 1.14.0 a write with an undeclared locale (a typo such as `?locale=fr`) answered `200` and stored a translation nothing showed. Forge does not delete those values: they stay in the document, and a read without `locale` returns them. This lists them, so
+you can add the locale to the collection or save the text under the right one:
+
+```ts
+const declared = new Set(['es', 'en']);
+const { docs } = await runtime.find({ collection: 'pages', status: 'all' });
+
+for (const doc of docs) {
+  const stray = Object.keys(doc.title ?? {}).filter((locale) => !declared.has(locale));
+  if (stray.length > 0) console.log(doc.id, stray, doc.title);
+}
+```
+
+Omit `status` in a collection without `drafts`, and check each localized field. To correct one, write the whole map without `locale`: it replaces the stored one.
 
 ## Registering collections
 

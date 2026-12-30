@@ -182,6 +182,11 @@ export async function answer(transport: ControlledTransport, fragment: string, b
   await settle();
 }
 
+export async function answerPost(transport: ControlledTransport, fragment: string, body: unknown) {
+  transport.last(fragment, 'POST').resolve(body, 201);
+  await settle();
+}
+
 export function q<T extends Element = HTMLElement>(
   fixture: ComponentFixture<unknown>,
   selector: string

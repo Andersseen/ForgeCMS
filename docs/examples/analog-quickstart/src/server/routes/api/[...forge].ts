@@ -19,7 +19,9 @@ export default defineEventHandler(async (event) => {
     cookieSecure: process.env['NODE_ENV'] === 'production',
     routes: {
       // Creates the first administrator, only for whoever knows SETUP_TOKEN; 409 once any user exists.
-      bootstrap: { secret: () => process.env['SETUP_TOKEN'] }
+      bootstrap: { secret: () => process.env['SETUP_TOKEN'] },
+      // The Users page of the admin: list, create, edit and delete accounts. Administrators only.
+      users: true
     }
   })(event);
 });

@@ -63,6 +63,7 @@ import {
 } from './versions.js';
 import type { RestorableVersion, RestoreVersionArgs } from './versions.js';
 import {
+  assertDeclaredLocale,
   isLocalizedCollection,
   mergesTranslations,
   storeLocalizedDocument,
@@ -628,6 +629,7 @@ async function prepareReadQuery(
 
 export async function find(ctx: OperationContext, args: FindArgs): Promise<PaginatedDocs> {
   const collection = getCollectionOrThrow(ctx, args.collection);
+  assertDeclaredLocale(collection, args.locale);
   const user = args.user ?? null;
   const overrideAccess = args.overrideAccess !== false;
 
@@ -668,6 +670,7 @@ export async function findOne(
   args: FindOneArgs
 ): Promise<DatabaseRecord | null> {
   const collection = getCollectionOrThrow(ctx, args.collection);
+  assertDeclaredLocale(collection, args.locale);
   const user = args.user ?? null;
   const overrideAccess = args.overrideAccess !== false;
 
@@ -717,6 +720,7 @@ export async function findByID(
   args: FindByIDArgs & { status?: DraftStatus | 'all' }
 ): Promise<DatabaseRecord> {
   const collection = getCollectionOrThrow(ctx, args.collection);
+  assertDeclaredLocale(collection, args.locale);
   const user = args.user ?? null;
   const overrideAccess = args.overrideAccess !== false;
 
@@ -803,6 +807,7 @@ export async function uploadFile(
     throw new Error(`Collection '${args.collection}' is not upload-enabled`);
   }
   assertNotAuthManaged(ctx, args.collection);
+  assertDeclaredLocale(collection, args.locale);
 
   // A file name is client input: separators and control characters never reach the object key.
   // eslint-disable-next-line no-control-regex -- stripping them is the point
@@ -840,6 +845,7 @@ async function createDocument(
 ): Promise<DatabaseRecord> {
   const collection = getCollectionOrThrow(ctx, args.collection);
   assertNotAuthManaged(ctx, args.collection);
+  assertDeclaredLocale(collection, args.locale);
   const user = args.user ?? null;
   const overrideAccess = args.overrideAccess !== false;
 
@@ -993,6 +999,7 @@ async function prepareUpdate(
 ): Promise<PreparedUpdate | null> {
   const collection = getCollectionOrThrow(ctx, args.collection);
   assertNotAuthManaged(ctx, args.collection);
+  assertDeclaredLocale(collection, args.locale);
   const user = args.user ?? null;
   const overrideAccess = args.overrideAccess !== false;
 
@@ -1658,6 +1665,7 @@ export interface PreviewArgs extends BaseOperationArgs {
  */
 export async function preview(ctx: OperationContext, args: PreviewArgs): Promise<DatabaseRecord> {
   const collection = getCollectionOrThrow(ctx, args.collection);
+  assertDeclaredLocale(collection, args.locale);
   const user = args.user ?? null;
 
   let existing: DatabaseRecord | null = null;
