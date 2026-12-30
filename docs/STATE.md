@@ -1,7 +1,7 @@
 # STATE — Current implementation status
 
 > **Last updated: 2026-12-30 (spec 129 — the website after the second audit, branch `claude/forge-web-second-wave`).** `apps/www` reads its version from `packages/core/package.json` and its build fails without notes for the current minor; docs search, the Angular guide in Spanish, working section links, 12 px minimum and AA contrast checked with axe, a one-line analytics
-> notice on phones, and a check of the commands on `forgecms.dev` after each deploy. `i18n:pull` no longer stops a deploy because Glossa lacks a new key. No `packages/*` change.
+> notice on phones, and a check of the commands on `forgecms.dev` after each deploy. The clinic demo renders its public pages on the server (`pnpm e2e:demo:ssr`). `i18n:pull` no longer stops a deploy because Glossa lacks a new key. No `packages/*` change.
 >
 > _Previous updates (history kept as written):_
 

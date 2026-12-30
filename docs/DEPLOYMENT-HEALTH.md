@@ -2,10 +2,10 @@
 
 Operator runbook for the two Cloudflare Pages projects this repository deploys (spec 075):
 
-| Project          | App                    | URL                              | Health gate                                           |
-| ---------------- | ---------------------- | -------------------------------- | ----------------------------------------------------- |
-| `forge-cms`      | `apps/www`             | https://forge-cms.pages.dev      | `/api/status`, `/api/v1/collections`                  |
-| `forge-cms-demo` | `apps/demo-aesthetics` | https://forge-cms-demo.pages.dev | `/api/status`, `/api/site/home`, `/api/site/settings` |
+| Project          | App                    | URL                              | Health gate                                                                                 |
+| ---------------- | ---------------------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `forge-cms`      | `apps/www`             | https://forge-cms.pages.dev      | `/api/status`, `/api/v1/collections`                                                        |
+| `forge-cms-demo` | `apps/demo-aesthetics` | https://forge-cms-demo.pages.dev | `/api/status`, `/api/site/home`, `/api/site/settings`, and `/` with its content in the HTML |
 
 A deployment is healthy only when its API starts, not when the static files uploaded. After every
 deploy, CI runs `node scripts/verify-deployment.mjs www|demo`. It polls each endpoint (12 attempts,

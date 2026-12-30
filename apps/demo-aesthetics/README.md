@@ -98,9 +98,10 @@ the server). That is the architecture this demo recommends, not a workaround.
 - **Tests live in `src/tests/`, not next to the code.** Nitro bundles everything under `src/server/**`
   into the worker, so a `*.test.ts` there drags `vitest` into the server bundle and the API crashes
   on the first request.
-- Lumea stays an SPA (`ssr: false`) by choice. ForgeCMS itself supports and certifies Angular/Analog
-  SSR; moving a deployed site to SSR changes runtime behaviour, so it is a consumer-observation
-  decision, not part of a presentation change (finding 2).
+- The public pages are rendered on the server in the production build; `/admin` and `/login` are not.
+  `SiteApiService` reads `/api/site/*` in process during a render (`server/middleware/site-read.ts`)
+  and hands the values to the browser with the page. `pnpm dev` stays client-only, so check rendering
+  with `pnpm build:demo && pnpm e2e:demo:ssr` (finding 2).
 - Seeded images are static SVGs in `public/images`; uploads go through the storage adapter and are
   served back by `routes/api/media/[...key].get.ts`, a thin wrapper over the runtime's `handleFile`.
 - `e2e/` gives each spec file its own write-throttle bucket (`e2e/visitor.ts`); otherwise a full
@@ -246,7 +247,7 @@ These are real gaps, each marked `FINDING n` in the code (details in
 - `date` typed as `Date` but written and read as strings (24);
 - money as `number`, zone-less appointment times (3);
 - copied auth route files (11);
-- Lumea itself is an SPA by choice (2); ForgeCMS supports SSR.
+- reading the site's own API during a render needs a small middleware (2).
 
 ## Not included
 

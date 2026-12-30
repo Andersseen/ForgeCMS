@@ -9,6 +9,7 @@ import {
   isDemoDeleteRefusal,
   isHealthyDemoStatus,
   isPublicDemoPolicy,
+  isRenderedDemoPage,
   isHealthyWwwStatus,
   isIsolatedPreviewStatus,
   isPopulatedDemoHome,
@@ -41,6 +42,9 @@ const wwwStatus = {
 };
 const settings = { clinicName: 'Lumea', email: 'hello@lumea.test' };
 const home = { featuredServices: [{ slug: 'laser' }], settings };
+
+const page =
+  '<lumea-root><h1>Lumea</h1><p>Opening hours</p><p>Monday</p></lumea-root><script>1</script>';
 
 const quiet = { attempts: 2, delayMs: 0, log: () => {} };
 
@@ -88,6 +92,7 @@ test('retries and accepts the first healthy response on every demo endpoint', as
     }
     if (path === '/api/demo-policy') return json(demoPolicy);
     if (init?.method === 'DELETE') return json(deleteRefusal, 403);
+    if (path === '/') return new Response(page);
     return json({ data: path.endsWith('home') ? home : settings });
   };
   await verifyDeployment({ ...PROFILES.demo, ...quiet, fetchImpl });
@@ -97,6 +102,7 @@ test('retries and accepts the first healthy response on every demo endpoint', as
     'GET /api/demo-policy',
     'GET /api/site/home',
     'GET /api/site/settings',
+    'GET /',
     'DELETE /api/v1/services/policy-probe'
   ]);
 });
@@ -137,6 +143,14 @@ test('a 200 with an empty shell is a failure', async () => {
   await assert.rejects(
     verifyDeployment({ ...PROFILES.demo, ...quiet, fetchImpl }),
     /\/api\/site\/home: HTTP 200 with a payload that failed validation/
+  );
+});
+
+test('a demo page whose content only exists in its scripts is a failure', () => {
+  assert.equal(isRenderedDemoPage(page), true);
+  assert.equal(
+    isRenderedDemoPage('<lumea-root></lumea-root><script>"<h1> Opening hours Monday"</script>'),
+    false
   );
 });
 

@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "e2e": "playwright test",
+    "e2e:ssr": "playwright test -c playwright.ssr.config.ts",
     "e2e:public": "playwright test -c playwright.public.config.ts",
     "clean": "rm -rf dist .analog coverage"
   },
@@ -22,6 +23,7 @@
     "@angular/core": "21.2.27",
     "@angular/forms": "21.2.27",
     "@angular/platform-browser": "21.2.27",
+    "@angular/platform-server": "21.2.27",
     "@angular/router": "21.2.27",
     "@forge-cms/admin": "workspace:*",
     "@forge-cms/angular": "workspace:*",

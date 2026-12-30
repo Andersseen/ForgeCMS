@@ -4,7 +4,7 @@
 - **Author:** agent, from the second external audit (1.14.0), requested by the maintainer
 - **Date:** 2026-12-30
 - **Branch:** `claude/forge-web-second-wave`
-- **Affected packages/apps:** `apps/www`, CI. No `packages/*` change.
+- **Affected packages/apps:** `apps/www`, `apps/demo-aesthetics`, CI. No `packages/*` change.
 
 ## Context / Why
 
@@ -26,11 +26,12 @@ The new home page (a separate pull request), changing analytics provider, a host
 - **Texts without waiting for Glossa.** `i18n:pull` used to refuse any key difference, so a pull request with a new sentence stopped the production deploy until somebody with a token published it. The code now decides the keys: Glossa's text wins where it has one, the reviewed translation in the repository fills the rest and the log names it. Missing languages, invalid messages and different variables still fail.
 - **Analytics notice.** Below 720 px it is one line with a short question, the privacy link and two equal buttons.
 - **Reading.** 12 px is the smallest text. `e2e/readability.spec.ts` checks that and axe (WCAG 2.1 A and AA) on the public pages, in both themes and two widths.
+- **The clinic demo arrives rendered.** Its HTML had an empty body. The production build renders the public pages per request, since their content is in D1. A render reads `/api/site/*` in process with `event.fetch`, so there is no address to configure and no visitor's cookie or header is passed on; the values travel in `TransferState` and the browser reads nothing again. An unknown treatment or article answers 404 and an outage 503. `/admin` and `/login` stay client-only.
 - **The public domain.** `scripts/verify-public-site.mjs` reads `forgecms.dev` after each deploy, with and without JavaScript: the commands must be exact and the HTML must have no trace of an address rewritten by Cloudflare.
 
 ## Test plan
 
-`release-notes`, `forge-release`, `docs-search`, `catalog-merge` and `localized-docs` unit tests; `docs-search`, `readability` and `analytics-consent` browser tests; `scripts/verify-public-site.test.mjs`.
+`release-notes`, `forge-release`, `docs-search`, `catalog-merge` and `localized-docs` unit tests; `docs-search`, `readability` and `analytics-consent` browser tests; `scripts/verify-public-site.test.mjs`; `apps/demo-aesthetics/e2e-ssr` on the production build in workerd.
 
 ## Acceptance criteria
 
