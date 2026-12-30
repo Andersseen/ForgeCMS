@@ -15,10 +15,12 @@
     "i18n:contract": "node ./scripts/i18n-catalogs.mjs contract",
     "e2e": "playwright test",
     "e2e:prod": "playwright test -c playwright.prod.config.ts",
+    "capture:stills": "node ./scripts/capture/capture-stills.ts",
+    "capture:video": "node ./scripts/capture/capture-video.ts",
     "test": "vitest run --dir .",
     "test:watch": "vitest --dir .",
     "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc --noEmit -p scripts/capture",
     "clean": "rm -rf dist .analog coverage"
   },
   "dependencies": {
@@ -55,6 +57,7 @@
     "tslib": "2.8.1"
   },
   "devDependencies": {
+    "@types/node": "22.15.3",
     "@analogjs/platform": "2.5.2",
     "@analogjs/vite-plugin-angular": "2.4.8",
     "@angular/build": "21.2.31",

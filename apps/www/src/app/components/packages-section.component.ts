@@ -33,9 +33,9 @@ import { RichMessageComponent } from './rich-message.component';
       <div class="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <p class="forge-section-mark">{{ t('packages.mark') }}</p>
-          <h2 class="forge-section-title mt-5 max-w-[16ch]">
+          <h1 class="forge-section-title mt-5 max-w-[16ch]">
             {{ t('packages.title') }}
-          </h2>
+          </h1>
           <p class="mt-5 max-w-[52ch] leading-7 text-muted-foreground">
             <forge-cms-rich-message
               [parts]="i18n.parts('packages.lede', { version })"
@@ -69,7 +69,7 @@ import { RichMessageComponent } from './rich-message.component';
               [moveInView]="reveal"
             >
               <header>
-                <h3 [id]="'pkg-layer-' + layer.id">{{ t(layer.label) }}</h3>
+                <h2 [id]="'pkg-layer-' + layer.id">{{ t(layer.label) }}</h2>
                 <p>{{ t(layer.description) }}</p>
               </header>
               <ul class="forge-pkg-tiles">
@@ -94,7 +94,7 @@ import { RichMessageComponent } from './rich-message.component';
           [moveInView]="reveal"
         >
           <header>
-            <h3 id="pkg-layer-tooling">{{ t(tooling.label) }}</h3>
+            <h2 id="pkg-layer-tooling">{{ t(tooling.label) }}</h2>
             <p>{{ t(tooling.description) }}</p>
           </header>
           <ul class="forge-pkg-tiles">

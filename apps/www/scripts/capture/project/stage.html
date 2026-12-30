@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stage</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 490px 790px;
+        background: #0b1116;
+        font-family: 'DejaVu Sans', system-ui, sans-serif;
+      }
+      .code {
+        color: #dbe6ec;
+        padding: 0;
+        border-right: 1px solid #22303a;
+      }
+      .bar {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 18px;
+        font-size: 13px;
+        color: #8fa3af;
+        border-bottom: 1px solid #22303a;
+      }
+      pre {
+        margin: 0;
+        padding: 22px 18px;
+        font:
+          12px/1.85 'DejaVu Sans Mono',
+          monospace;
+      }
+      pre div {
+        padding: 0 8px;
+        margin: 0 -8px;
+        border-radius: 4px;
+        min-height: 1.85em;
+        white-space: pre;
+      }
+      pre div.new {
+        background: #113c36;
+        box-shadow: inset 3px 0 #35d0b0;
+      }
+      .caret {
+        display: inline-block;
+        width: 8px;
+        height: 1.1em;
+        vertical-align: -2px;
+        background: #35d0b0;
+      }
+      .app {
+        background: #fff;
+        display: grid;
+        grid-template-rows: 44px 1fr;
+      }
+      .app .bar {
+        background: #eef3f5;
+        color: #3b4a53;
+        border-color: #d5dfe4;
+      }
+      .url {
+        flex: 1;
+        background: #fff;
+        border: 1px solid #d5dfe4;
+        border-radius: 99px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #c3d0d7;
+      }
+      .view {
+        overflow: hidden;
+      }
+      iframe {
+        border: 0;
+        width: 929px;
+        height: 795px;
+        transform: scale(0.85);
+        transform-origin: 0 0;
+      }
+      #cursor {
+        pointer-events: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 24px;
+        height: 24px;
+        z-index: 9;
+        transition: transform 0.55s cubic-bezier(0.3, 0, 0.2, 1);
+        transform: translate(900px, 640px);
+        filter: drop-shadow(0 1px 2px #0006);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="code">
+      <div class="bar">services.ts</div>
+      <pre id="code"></pre>
+    </section>
+    <section class="app">
+      <div class="bar">
+        <i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="url" id="url"></span>
+      </div>
+      <div class="view"><iframe id="app" title="App"></iframe></div>
+    </section>
+    <svg id="cursor" viewBox="0 0 24 24">
+      <path
+        d="M4 2l15 11.5-7 .9 4 7.6-3.2 1.6-3.9-7.7L4 21z"
+        fill="#111"
+        stroke="#fff"
+        stroke-width="1.5"
+      />
+    </svg>
+  </body>
+</html>

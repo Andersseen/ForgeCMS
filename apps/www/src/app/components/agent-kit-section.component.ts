@@ -37,9 +37,9 @@ import { agentAvailabilityNote, agentRoles, agentTerminal } from '../showcase-da
               {{ t('agentKit.mark') }}
               <span class="forge-experimental-badge ml-1">{{ t('common.experimental') }}</span>
             </p>
-            <h2 id="agent-kit-title" class="forge-section-title mt-5">
+            <h1 id="agent-kit-title" class="forge-section-title mt-5">
               {{ t('agentKit.title') }}
-            </h2>
+            </h1>
             <p class="mt-5 max-w-[48ch] leading-7 text-muted-foreground">
               {{ t('agentKit.lede') }}
             </p>

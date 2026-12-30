@@ -1,7 +1,6 @@
 {
   "common": {
     "experimental": "Experimental",
-    "illustrativePreview": "Vista previa ilustrativa",
     "opensInNewTab": "Se abre en una pestaña nueva",
     "skipToContent": "Saltar al contenido",
     "copy": "Copiar",
@@ -38,7 +37,8 @@
     "analytics": "Analítica",
     "upgrades": "Actualizaciones",
     "privacy": "Privacidad",
-    "legal": "MIT · ForgeCMS {$version}"
+    "legal": "MIT · ForgeCMS {$version}",
+    "packages": "Paquetes"
   },
   "hero": {
     "badge": "Código abierto · ForgeCMS {$version} · estable",
@@ -49,7 +49,6 @@
     },
     "lede": "El CMS headless code-first que se siente como en casa en tu aplicación Angular. Modela en TypeScript, ofrece a los editores un panel de administración real en Angular y mantén la interfaz del sitio bajo tu control.",
     "startBuilding": "Empezar a construir",
-    "exploreDemo": "Explorar la demo en vivo",
     "platforms": {
       "0": "Angular + Analog",
       "1": "Cloudflare D1 + R2",
@@ -60,176 +59,7 @@
     "copyFallback": "Selecciona y copia el comando",
     "note": "Licencia MIT. ForgeCMS {$version} está publicado; Agent Kit y Analytics son experimentales."
   },
-  "showcase": {
-    "label": "Explora el producto ForgeCMS",
-    "project": "/ tu próximo proyecto",
-    "views": "Vistas del producto",
-    "tabs": {
-      "schema": "Esquema",
-      "content": "Contenido",
-      "api": "API"
-    },
-    "context": "Contexto de la demostración",
-    "workspace": "Tu espacio de trabajo",
-    "posts": "Entradas",
-    "media": "Medios",
-    "globals": "Globals",
-    "collectionExample": "Ejemplo de colección",
-    "schemaTitle": {
-      "0": "Defínelo una vez.",
-      "1": "Constrúyelo en todas partes."
-    },
-    "schemaBody": "Una colección se convierte en validación, persistencia, una API y una experiencia de edición en Angular.",
-    "schemaProof": "Sin un esquema aparte que mantener sincronizado.",
-    "readOnly": "Vista previa de solo lectura",
-    "published": "Publicado",
-    "fields": {
-      "title": "Título",
-      "slug": "Slug",
-      "author": "Autor"
-    },
-    "editorTitle": {
-      "0": "Hecho para las personas",
-      "1": "detrás del contenido."
-    },
-    "editorBody": "Tu modelo ofrece a los editores un lugar de trabajo familiar. El panel de administración real vive dentro de tu aplicación Angular.",
-    "exampleResponse": "Respuesta de ejemplo",
-    "exampleResponseLabel": "Respuesta de ejemplo de la API",
-    "apiTitle": {
-      "0": "Tu contenido.",
-      "1": "Listo para tu aplicación."
-    },
-    "apiBody": "Léelo mediante REST o llama a la Local API directamente desde el código de servidor. El mismo contenido, donde lo necesites.",
-    "apiProof": "Incluye un cliente Angular tipado.",
-    "flow": {
-      "schema": "Esquema TypeScript",
-      "admin": "Panel Angular",
-      "app": "Tu aplicación",
-      "caption": "Un sistema conectado"
-    }
-  },
-  "story": {
-    "mark": "Cómo encaja ForgeCMS",
-    "title": "Todo lo que hay entre tu esquema y el editor de tu cliente.",
-    "lede": "Cinco pasos desde un archivo TypeScript hasta un sitio que gestiona tu cliente. Cada uno forma parte de la versión publicada.",
-    "stages": "Etapas del recorrido",
-    "illustration": "Ilustración: {$stage}",
-    "schema": {
-      "label": "Esquema",
-      "kicker": "TypeScript primero",
-      "title": "Modela el contenido una vez, en código.",
-      "body": "Una colección es TypeScript normal en tu repositorio: campos, borradores, idiomas y reglas de acceso, revisados como cualquier otro cambio."
-    },
-    "runtime": {
-      "label": "Runtime",
-      "kicker": "Local API + REST",
-      "title": "Un único pipeline para cada lectura y escritura.",
-      "body": "El código de servidor llama a la Local API sin pasar por HTTP; los navegadores usan REST. Ambos ejecutan el mismo control de acceso, hooks, borradores y validación."
-    },
-    "angular": {
-      "label": "Angular",
-      "kicker": "Cliente tipado + SSR",
-      "title": "Tus componentes leen signals tipados.",
-      "body": "El cliente Angular convierte una colección en un recurso de signals tipado a partir de tu esquema, renderizado en el servidor con Analog e hidratado."
-    },
-    "admin": {
-      "label": "Administración",
-      "kicker": "Da el control a los editores",
-      "title": "Tu cliente obtiene un editor de verdad.",
-      "body": "El panel de administración reutilizable en Angular se monta bajo tus propias rutas: contenido, borradores, medios, usuarios y ambos idiomas, sin nada que construir a mano."
-    },
-    "deploy": {
-      "label": "Despliegue",
-      "kicker": "Perfiles certificados",
-      "title": "Despliégalo donde encaje.",
-      "body": "Cloudflare Pages con D1 y R2, o cualquier host de Node con libSQL y almacenamiento compatible con S3. Ambos perfiles están certificados a partir de artefactos empaquetados."
-    },
-    "outputs": {
-      "0": "Validación",
-      "1": "Almacenamiento",
-      "2": "REST + Local API",
-      "3": "Formulario de administración",
-      "4": "Tipos"
-    },
-    "localApiPanel": "Local API · código de servidor",
-    "noHttpHop": "sin salto HTTP",
-    "pipelineLabel": "Pipeline compartido",
-    "pipeline": {
-      "0": "Acceso",
-      "1": "Hooks",
-      "2": "Borradores",
-      "3": "Validación"
-    },
-    "localApiGuide": "Guía de la Local API",
-    "rendered": "Renderizado en el servidor · hidratado en el navegador",
-    "adminSections": "Secciones de administración",
-    "adminNav": {
-      "0": "Servicios",
-      "1": "Medios",
-      "2": "Usuarios"
-    },
-    "host": "Host",
-    "database": "Base de datos",
-    "files": "Archivos",
-    "certified": "Certificado a partir de artefactos empaquetados",
-    "portable": "Portable",
-    "anyNodeHost": "Cualquier host de Node",
-    "s3Compatible": "Compatible con S3"
-  },
-  "sample": {
-    "facial": "Tratamientos faciales",
-    "laser": "Depilación láser",
-    "consultation": "Consulta dermatológica",
-    "published": "Publicado",
-    "draft": "Borrador"
-  },
   "bento": {
-    "mark": "Por qué ForgeCMS",
-    "title": "Un CMS que pertenece a tu aplicación Angular.",
-    "lede": "Code-first para quien desarrolla, cómodo para el cliente y desplegable en el edge o en cualquier lugar donde se ejecute Node.",
-    "angular": {
-      "title": "Nativo de Angular",
-      "body": "Creado para Angular y Analog, tipado desde tu esquema hasta tu plantilla, renderizado en el servidor e hidratado.",
-      "typeFlow": "Los tipos fluyen del esquema a la plantilla",
-      "points": {
-        "0": "Angular + Analog",
-        "1": "Tipado de extremo a extremo",
-        "2": "SSR + hidratación"
-      },
-      "link": "Inicio rápido con Angular"
-    },
-    "client": {
-      "title": "Listo para el cliente",
-      "body": "Un panel de administración reutilizable que tu cliente realmente puede usar, montado dentro de tu aplicación.",
-      "points": {
-        "drafts": "Borradores y publicación",
-        "media": "Biblioteca de medios",
-        "locales": "Contenido en ES / EN",
-        "users": "Usuarios y roles",
-        "analytics": "Analytics"
-      },
-      "link": "Prueba el panel en la demo"
-    },
-    "deploy": {
-      "title": "Despliega a tu manera",
-      "body": "Nativo del edge en Cloudflare, o portable allí donde se ejecute Node.",
-      "points": {
-        "0": "Cloudflare D1 + R2",
-        "1": "libSQL + S3 portable"
-      },
-      "link": "Perfiles de despliegue"
-    },
-    "agent": {
-      "title": "Listo para agentes",
-      "body": "Herramientas opcionales para desarrolladores, para que los agentes de programación sigan los patrones de Forge admitidos.",
-      "points": {
-        "0": "MCP de solo lectura",
-        "1": "Ocho skills oficiales",
-        "2": "Documentación acorde a tu versión",
-        "3": "Inicialización con un comando"
-      },
-      "link": "Ver el Agent Kit"
-    },
     "surface": "Lo que ForgeCMS te ofrece hoy"
   },
   "capabilities": {
@@ -283,80 +113,6 @@
         "5": "Certificación de artefactos empaquetados"
       }
     }
-  },
-  "flow": {
-    "mark": "Desarrollador ↔ cliente",
-    "title": "Tú construyes el sitio. Ellos gestionan el contenido.",
-    "cta": "Míralo en el sitio real de una clínica",
-    "views": "Vistas de desarrollador y de cliente",
-    "model": {
-      "tab": "Modelar",
-      "caption": "Declaras los campos una vez. Forge renderiza el formulario que edita tu cliente.",
-      "developer": "Code-first · tú escribes",
-      "client": "Pensado para el cliente · ellos editan"
-    },
-    "build": {
-      "tab": "Construir",
-      "caption": "Tus componentes controlan el diseño. El panel de administración controla el contenido que hay detrás.",
-      "developer": "Sitio Angular · tú construyes",
-      "client": "Forge Admin · ellos lo gestionan"
-    },
-    "publish": {
-      "tab": "Publicar",
-      "caption": "El cliente publica un borrador. Tu sitio lo renderiza mediante el cliente tipado.",
-      "developer": "Tu sitio · lee el contenido publicado",
-      "client": "Forge Admin · ellos publican"
-    },
-    "form": {
-      "label": "Formulario de administración ilustrativo",
-      "service": "Servicio",
-      "title": "Título",
-      "summary": "Resumen",
-      "image": "Imagen",
-      "draftSaved": "Borrador guardado",
-      "publish": "Publicar"
-    },
-    "adminLabel": "Forge Admin ilustrativo",
-    "adminNav": {
-      "content": "Contenido",
-      "media": "Medios",
-      "analytics": "Analytics",
-      "users": "Usuarios"
-    },
-    "publishLabel": "Acción de publicación ilustrativa",
-    "developer": "Desarrollador",
-    "developerRole": {
-      "0": "Construye la interfaz en Angular",
-      "1": "Define el esquema de Forge",
-      "2": "Es dueño de cada componente",
-      "3": "Despliega la aplicación"
-    },
-    "client": "Cliente · Forge Admin",
-    "clientRole": {
-      "opens": "Abre Forge Admin",
-      "edits": "Edita títulos y descripciones",
-      "writes": "Escribe contenido en ES y EN",
-      "uploads": "Sube medios y publica",
-      "analytics": "Consulta Analytics"
-    },
-    "note": "Los editores cambian el contenido, no el diseño. ForgeCMS no es un constructor de páginas: tus componentes siguen siendo tuyos."
-  },
-  "localization": {
-    "mark": "Para sitios reales de clientes",
-    "title": "Español e inglés, uno al lado del otro.",
-    "lede": "Declara los idiomas en el esquema. Los campos text y textarea de primer nivel guardan un valor distinto por idioma; los slugs, las imágenes y las relaciones se comparten.",
-    "limits": "El texto enriquecido, los bloques, los arrays, las subidas y las relaciones todavía no se localizan.",
-    "guide": "Guía de localización",
-    "notices": "Avisos /",
-    "editingLocale": "Idioma de edición",
-    "description": "Descripción",
-    "slug": "Slug",
-    "image": "Imagen",
-    "shared": "Compartido",
-    "foot": "Ilustrativo · el panel edita un idioma cada vez",
-    "caption": "Un documento, un valor almacenado por idioma",
-    "field": "Campo",
-    "fieldTitle": "Título"
   },
   "agentKit": {
     "mark": "Agent Kit",
@@ -413,41 +169,7 @@
       "4": "Sin query string ni hash",
       "5": "Solo el host de referencia"
     },
-    "docs": "Documentación de Analytics",
-    "preview": "Vista previa ilustrativa · no son datos reales",
-    "range": "Intervalo de fechas",
-    "pageviews": "Páginas vistas",
-    "vsPrevious": "frente al periodo anterior de {$range}",
-    "timeline": "Evolución",
-    "topPages": "Páginas principales",
-    "referrers": "Referencias",
-    "countries": "Países",
-    "share": "Cuota de {$item}"
-  },
-  "demoInvite": {
-    "art": "Vista previa ilustrativa del proyecto Lumea",
-    "example": "Proyecto de ejemplo",
-    "artTitle": {
-      "0": "Un sitio real.",
-      "1": "Contenido real."
-    },
-    "artBody": "Un sitio web de una clínica, un flujo editorial y un panel de administración en Angular. Conectados por ForgeCMS.",
-    "poweredBy": "Con la tecnología de ForgeCMS · Vista previa ilustrativa",
-    "mark": "La prueba",
-    "title": {
-      "0": "Tú construyes la interfaz.",
-      "1": "Tu cliente obtiene el control."
-    },
-    "body": "Lumea es el sitio de una clínica construido con ForgeCMS. Todo lo anterior funciona allí, sobre un runtime real:",
-    "proof": {
-      "content": "Contenido",
-      "drafts": "Borradores",
-      "uploads": "Subidas",
-      "roles": "Roles",
-      "locales": "ES / EN",
-      "analytics": "Analytics"
-    },
-    "cta": "Explorar la demo de Lumea"
+    "docs": "Documentación de Analytics"
   },
   "packages": {
     "mark": "Una base componible",
@@ -742,6 +464,146 @@
     "notFound": "Página no encontrada — ForgeCMS",
     "docsNotFound": "Página de documentación no encontrada — ForgeCMS",
     "docsTitle": "{$title} — documentación de ForgeCMS",
-    "socialImageAlt": "ForgeCMS — modelado de contenido en TypeScript para Angular"
+    "socialImageAlt": "ForgeCMS — modelado de contenido en TypeScript para Angular",
+    "agentKit": {
+      "title": "Agent Kit — ForgeCMS",
+      "description": "Un servidor MCP de solo lectura y guías oficiales que enseñan a un agente de programación la versión de ForgeCMS que has instalado."
+    },
+    "analytics": {
+      "title": "Analítica — ForgeCMS",
+      "description": "Analítica de visitas privada dentro del panel de ForgeCMS, con Cloudflare Analytics Engine. Sin cookies ni identificador de visitante."
+    },
+    "packages": {
+      "title": "Paquetes — ForgeCMS",
+      "description": "Los doce paquetes de ForgeCMS, para qué sirve cada uno y todo lo que hace la versión actual."
+    },
+    "roadmap": {
+      "title": "Hoja de ruta — ForgeCMS",
+      "description": "Lo que ForgeCMS ya incluye y lo que viene de camino a la 2.0."
+    }
+  },
+  "live": {
+    "label": "El código y el panel que genera",
+    "switches": "Cambia el código",
+    "drafts": "Activar borradores",
+    "duration": "Añadir un campo",
+    "effect": {
+      "none": "Cada cambio guardado es público y el formulario tiene cuatro campos.",
+      "drafts": "Una línea, y la lista tiene un estado y un botón de publicar.",
+      "duration": "Tres líneas, y el formulario pide una duración.",
+      "both": "Cuatro líneas, y quien edita tiene borradores, publicación y un campo nuevo."
+    },
+    "list": "La lista",
+    "form": "El formulario",
+    "listAlt": "La lista de servicios del panel: nombre y precio.",
+    "listDraftsAlt": "La lista de servicios del panel, con estado Borrador o Publicado y un botón de publicar en cada fila.",
+    "formAlt": "El formulario de un servicio en el panel: nombre, resumen, precio y si se puede reservar.",
+    "formDurationAlt": "El mismo formulario con una duración para elegir: 45 minutos.",
+    "note": "Capturas reales del panel con este mismo código.",
+    "views": "Parte del admin"
+  },
+  "video": {
+    "mark": "Veinte segundos",
+    "title": "De una línea de código a la web de tu cliente.",
+    "steps": {
+      "0": "Añades un campo al archivo.",
+      "1": "Aparece en el formulario de quien edita.",
+      "2": "Lo rellena y publica.",
+      "3": "La web lo muestra."
+    },
+    "player": "Vídeo: un campo nuevo pasa del código a la web publicada",
+    "note": "Una grabación real, sin sonido. Solo hemos cortado el reinicio del servidor de desarrollo."
+  },
+  "reasons": {
+    "title": "Tres razones para usarlo.",
+    "angular": {
+      "title": "Angular de principio a fin",
+      "body": "El panel, el cliente y tu web son Angular. No mantienes un proyecto en React al lado del tuyo solo para que alguien edite textos.",
+      "link": "Seguir la guía de Angular"
+    },
+    "data": {
+      "title": "Tus datos en tu servidor",
+      "body": "El contenido va a tu base de datos y los archivos a tu almacenamiento. No hay nube de ForgeCMS, ni cuenta que abrir, ni precio por editor.",
+      "link": "Cómo se guarda el contenido"
+    },
+    "deploy": {
+      "title": "Cloudflare o Node",
+      "body": "D1 y R2 en Cloudflare, o libSQL y almacenamiento compatible con S3 en cualquier servidor Node. Probamos los dos antes de cada versión.",
+      "link": "Dónde puedes desplegarlo"
+    }
+  },
+  "tryit": {
+    "mark": "Pruébalo",
+    "title": "Lleva una clínica durante cinco minutos.",
+    "lede": "Lumea es una clínica inventada con una web y un panel de verdad. La comparte todo el mundo, así que borrar y subir archivos está desactivado.",
+    "access": "Entra con",
+    "email": "Correo",
+    "password": "Contraseña",
+    "steps": {
+      "0": "Abre Notices y cambia el texto de uno.",
+      "1": "Guárdalo y, si es un borrador, publícalo.",
+      "2": "Vuelve a la web de la clínica: tu texto está arriba del todo."
+    },
+    "openAdmin": "Abrir el panel",
+    "openSite": "Ver la web",
+    "more": "Qué más puedes probar",
+    "adminAlt": "El panel de la clínica: reservas, tratamientos y contenido, con sus propios colores.",
+    "siteAlt": "La web pública de la clínica."
+  },
+  "fit": {
+    "mark": "¿Es para ti?",
+    "title": "Elige el que encaja con tu equipo.",
+    "lede": "Payload y Strapi son buenos, llevan más tiempo y tienen a más gente detrás. Estas son las diferencias que suelen decidir.",
+    "table": "Comparación entre ForgeCMS, Payload y Strapi",
+    "question": "Lo que conviene saber",
+    "admin": {
+      "label": "El panel",
+      "forge": "Angular, dentro de tu propia app",
+      "payload": "React, dentro de tu app de Next.js",
+      "strapi": "React, en su propio servidor Node"
+    },
+    "model": {
+      "label": "Defines el contenido",
+      "forge": "En TypeScript",
+      "payload": "En TypeScript",
+      "strapi": "En un editor visual que guarda archivos"
+    },
+    "database": {
+      "label": "Bases de datos",
+      "forge": "Cloudflare D1 y libSQL (SQLite)",
+      "payload": "Postgres, MongoDB y SQLite",
+      "strapi": "PostgreSQL, MySQL, MariaDB y SQLite"
+    },
+    "community": {
+      "label": "Plugins y comunidad",
+      "forge": "Joven: aún sin catálogo de plugins",
+      "payload": "Grande, con plugins oficiales",
+      "strapi": "Grande, con un mercado de plugins"
+    },
+    "choose": {
+      "forge": {
+        "title": "Elige ForgeCMS",
+        "body": "si trabajas con Angular y quieres que el panel viva en tu propia app."
+      },
+      "payload": {
+        "title": "Elige Payload",
+        "body": "si tu equipo usa React y Next.js, o necesitas un ecosistema grande."
+      },
+      "strapi": {
+        "title": "Elige Strapi",
+        "body": "si quieres definir el contenido sin código, en un servidor aparte de la web."
+      }
+    },
+    "not": "No elijas ForgeCMS si necesitas Postgres, MySQL o MongoDB, si tu web no es Angular o si necesitas una empresa con contrato de soporte detrás.",
+    "checked": "Comprobado en diciembre de 2026 en la documentación de"
+  },
+  "start": {
+    "title": "Empieza con tu proyecto.",
+    "body": "La guía lleva una app de Angular desde este comando hasta un panel con imágenes y usuarios.",
+    "guide": "Abrir la guía"
+  },
+  "shots": {
+    "analyticsAlt": "La página de analítica del panel: visitas por día, páginas más vistas, procedencia y países.",
+    "analyticsNote": "Captura real del panel con números de ejemplo."
   }
 }

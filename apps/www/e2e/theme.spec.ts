@@ -25,12 +25,6 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto('/');
     const label = mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
     const background = mode === 'dark' ? 'rgb(23, 24, 28)' : 'rgb(246, 247, 248)';
-    await page.getByRole('tab', { name: 'Content', exact: true }).click();
-    await expect
-      .poll(() =>
-        page.locator('.forge-content-view').evaluate((el) => getComputedStyle(el).backgroundColor)
-      )
-      .toBe(mode === 'dark' ? 'rgb(34, 36, 42)' : 'rgb(255, 255, 255)');
     for (const [destination, path] of [
       ['Product', '/'],
       ['Demo', '/demo'],

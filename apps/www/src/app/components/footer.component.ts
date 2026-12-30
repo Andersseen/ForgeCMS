@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VoltNativeButton } from '@voltui/components';
 import { LmnArrowRightIcon } from 'lumen-icons/arrow-right';
@@ -15,35 +15,37 @@ import { SiteLocaleService } from '../i18n/site-locale.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <forge-cms-scroll-top />
-    <section class="border-t border-border bg-background px-5 py-16 md:px-8 md:py-20">
-      <div
-        class="mx-auto flex w-full max-w-7xl flex-col justify-between gap-8 md:flex-row md:items-center"
-      >
-        <div>
-          <h2
-            class="max-w-[16ch] text-3xl font-semibold leading-tight tracking-[-0.04em] md:text-4xl"
-          >
-            {{ t('footer.title') }}
-          </h2>
-          <p class="mt-3 max-w-xl leading-7 text-muted-foreground">
-            {{ t('footer.body') }}
-          </p>
+    @if (invitation()) {
+      <section class="border-t border-border bg-background px-5 py-16 md:px-8 md:py-20">
+        <div
+          class="mx-auto flex w-full max-w-7xl flex-col justify-between gap-8 md:flex-row md:items-center"
+        >
+          <div>
+            <h2
+              class="max-w-[16ch] text-3xl font-semibold leading-tight tracking-[-0.04em] md:text-4xl"
+            >
+              {{ t('footer.title') }}
+            </h2>
+            <p class="mt-3 max-w-xl leading-7 text-muted-foreground">
+              {{ t('footer.body') }}
+            </p>
+          </div>
+          <div class="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
+            <a voltButton size="lg" [routerLink]="site.path('/demo')">
+              {{ t('footer.exploreDemo') }}
+              <lmn-arrow-right [size]="16" />
+            </a>
+            <a voltButton variant="outline" size="lg" [routerLink]="site.path('/docs')">{{
+              t('footer.readDocs')
+            }}</a>
+          </div>
         </div>
-        <div class="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
-          <a voltButton size="lg" [routerLink]="site.path('/demo')">
-            {{ t('footer.exploreDemo') }}
-            <lmn-arrow-right [size]="16" />
-          </a>
-          <a voltButton variant="outline" size="lg" [routerLink]="site.path('/docs')">{{
-            t('footer.readDocs')
-          }}</a>
-        </div>
-      </div>
-    </section>
+      </section>
+    }
 
     <footer class="border-t border-border bg-background px-5 py-9 md:px-8">
       <div
-        class="mx-auto flex w-full max-w-7xl flex-col gap-7 md:flex-row md:items-center md:justify-between"
+        class="mx-auto flex w-full max-w-7xl flex-col gap-7 lg:flex-row lg:items-center lg:justify-between"
       >
         <a
           class="inline-flex items-center gap-3 font-semibold text-foreground"
@@ -65,13 +67,16 @@ import { SiteLocaleService } from '../i18n/site-locale.service';
           <a class="forge-footer-link" [routerLink]="site.path('/docs')">{{
             t('navigation.docs')
           }}</a>
-          <a class="forge-footer-link" [routerLink]="site.docsPath('roadmap')">{{
+          <a class="forge-footer-link" [routerLink]="site.path('/packages')">{{
+            t('footer.packages')
+          }}</a>
+          <a class="forge-footer-link" [routerLink]="site.path('/roadmap')">{{
             t('footer.roadmap')
           }}</a>
-          <a class="forge-footer-link" [routerLink]="site.docsPath('agent-kit')">{{
+          <a class="forge-footer-link" [routerLink]="site.path('/agent-kit')">{{
             t('footer.agentKit')
           }}</a>
-          <a class="forge-footer-link" [routerLink]="site.docsPath('analytics')">{{
+          <a class="forge-footer-link" [routerLink]="site.path('/analytics')">{{
             t('footer.analytics')
           }}</a>
           <a class="forge-footer-link" [routerLink]="site.docsPath('schema-upgrades')">{{
@@ -103,6 +108,8 @@ import { SiteLocaleService } from '../i18n/site-locale.service';
   `
 })
 export class FooterComponent {
+  /** The closing call to action; the home page ends with its own. */
+  readonly invitation = input(true);
   protected readonly site = inject(SiteLocaleService);
   protected readonly t = injectT(i18n);
   protected readonly version = CURRENT_FORGE_VERSION;

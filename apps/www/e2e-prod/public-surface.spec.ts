@@ -14,6 +14,10 @@ const WIDTHS = [390, 768, 1440, 1920];
 const ROUTES = [
   '/',
   '/demo',
+  '/packages',
+  '/agent-kit',
+  '/analytics',
+  '/roadmap',
   '/privacy',
   '/docs/introduction',
   '/docs/quickstart',
@@ -138,20 +142,15 @@ test('keyboard focus reaches the header controls and is visible', async ({ page 
   expect(seen.some((name) => /Docs/.test(name))).toBe(true);
 });
 
-test('reduced motion keeps the product showcase usable without continuous animation', async ({
+test('reduced motion keeps the interactive model usable without continuous animation', async ({
   browser
 }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   const problems = guardConsole(page);
   await page.goto('/');
-  await expect(page.getByRole('tab', { name: 'Schema' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Content', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Content', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true'
-  );
-  await expect(page.locator('.forge-showcase').getByRole('tabpanel')).toBeVisible();
+  await page.getByRole('switch', { name: 'Turn on drafts' }).click();
+  await expect(page.locator('.forge-live pre')).toContainText('drafts: true');
   const running = await page.evaluate(
     () =>
       document
@@ -264,6 +263,11 @@ test('robots and sitemap are real, valid public files', async ({ request }) => {
     'https://forgecms.dev/demo',
     'https://forgecms.dev/es/demo',
     'https://forgecms.dev/uk/demo',
+    ...['packages', 'agent-kit', 'analytics', 'roadmap'].flatMap((name) => [
+      `https://forgecms.dev/${name}`,
+      `https://forgecms.dev/es/${name}`,
+      `https://forgecms.dev/uk/${name}`
+    ]),
     'https://forgecms.dev/privacy',
     'https://forgecms.dev/es/privacy',
     'https://forgecms.dev/uk/privacy',
@@ -294,6 +298,10 @@ test('public content and route metadata are in HTTP HTML without JavaScript', as
   const pages: Array<[string, string]> = [
     ['/', 'Your content.'],
     ['/demo', 'Lumea is a clinic built from content'],
+    ['/packages', 'Packages'],
+    ['/agent-kit', 'agent'],
+    ['/analytics', 'nalytics'],
+    ['/roadmap', 'oadmap'],
     ['/privacy', 'Website audience measurement'],
     ['/docs/introduction', 'Introduction'],
     ['/docs/quickstart', 'Quickstart'],
@@ -344,7 +352,15 @@ test('social image is publicly served at its declared dimensions', async ({ requ
 test('no first-party internal link is dead', async ({ page, request }) => {
   const internal = new Set<string>();
   const external = new Set<string>();
-  for (const route of ['/', '/demo', '/docs/introduction']) {
+  for (const route of [
+    '/',
+    '/demo',
+    '/packages',
+    '/agent-kit',
+    '/analytics',
+    '/roadmap',
+    '/docs/introduction'
+  ]) {
     await page.goto(route);
     await page.waitForLoadState('networkidle');
     const hrefs = await page.$$eval('a[href]', (links) =>

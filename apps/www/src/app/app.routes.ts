@@ -2,7 +2,9 @@ import type { Routes } from '@angular/router';
 import { localizedRoutes } from './i18n/locale-routing';
 import type { SeoRouteData } from './site-head.service';
 
-const seo = (page: 'landing' | 'demo' | 'privacy'): { seo: SeoRouteData } => ({
+const seo = (
+  page: 'landing' | 'demo' | 'privacy' | 'agentKit' | 'analytics' | 'packages' | 'roadmap'
+): { seo: SeoRouteData } => ({
   seo: { titleKey: `seo.${page}.title`, descriptionKey: `seo.${page}.description` }
 });
 
@@ -26,6 +28,26 @@ const content: Routes = [
     path: 'privacy',
     data: seo('privacy'),
     loadComponent: () => import('./pages/privacy.page').then((m) => m.PrivacyPage)
+  },
+  {
+    path: 'agent-kit',
+    data: seo('agentKit'),
+    loadComponent: () => import('./pages/agent-kit.page').then((m) => m.AgentKitPage)
+  },
+  {
+    path: 'analytics',
+    data: seo('analytics'),
+    loadComponent: () => import('./pages/analytics.page').then((m) => m.AnalyticsPage)
+  },
+  {
+    path: 'packages',
+    data: seo('packages'),
+    loadComponent: () => import('./pages/packages.page').then((m) => m.PackagesPage)
+  },
+  {
+    path: 'roadmap',
+    data: seo('roadmap'),
+    loadComponent: () => import('./pages/roadmap.page').then((m) => m.RoadmapPage)
   },
   {
     // The docs frame (sidebar) stays mounted across pages so the sidebar keeps its scroll.

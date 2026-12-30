@@ -25,8 +25,10 @@ const ACCOUNT = '"email":"admin@example.com"';
 
 /** `commands` fill a whole `<code>` element; `texts` are part of one. */
 export const PAGES = [
-  { path: '/', commands: [INSTALL, AGENT] },
-  { path: '/es', commands: [INSTALL, AGENT] },
+  { path: '/', commands: [INSTALL] },
+  { path: '/es', commands: [INSTALL] },
+  { path: '/agent-kit', commands: [AGENT] },
+  { path: '/es/agent-kit', commands: [AGENT] },
   { path: '/docs/angular-quickstart', texts: [ACCOUNT] },
   { path: '/es/docs/angular-quickstart', texts: [ACCOUNT] }
 ];

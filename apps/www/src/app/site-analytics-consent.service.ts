@@ -1,4 +1,5 @@
 import { DOCUMENT, DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { MARKETING_PATHS } from './i18n/site-locales.mjs';
 import { isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -43,11 +44,9 @@ export function isPublicAnalyticsPath(pathname: string): boolean {
   const localized = /^\/(es|uk)(\/.*)?$/.exec(trimmed);
   const path = localized ? localized[2] || '/' : trimmed;
   return (
-    path === '/' ||
-    path === '/demo' ||
     path === '/docs' ||
     /^\/docs\/[a-z0-9-]+$/i.test(path) ||
-    path === '/privacy'
+    MARKETING_PATHS.some((page) => page === path)
   );
 }
 

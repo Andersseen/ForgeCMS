@@ -6,25 +6,11 @@ import {
   agentInstallCommand,
   packageVersionLabel
 } from './forge-release';
-import {
-  analyticsFacts,
-  capabilityGroups,
-  localizationExample,
-  packages,
-  exampleCode,
-  showcasePost,
-  showcaseResponse
-} from './landing-data';
+import { analyticsFacts, capabilityGroups, packages } from './landing-data';
 import { ROADMAP_CARDS, V2_MILESTONES } from './roadmap-data';
 import { englishText, inEnglish } from './i18n/english.testing';
 
 describe('landing content', () => {
-  it('uses the same illustrative record for the content and item API preview', () => {
-    expect(JSON.parse(showcaseResponse)).toEqual({ data: showcasePost });
-    expect(showcasePost._status).toBe('published');
-    for (const field of ['title', 'slug', 'author']) expect(exampleCode).toContain(`${field}:`);
-    expect(exampleCode).toContain('drafts: true');
-  });
   it('derives every stable package card from the one current version', () => {
     expect(CURRENT_FORGE_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     expect(packages.map((pkg) => pkg.name)).toEqual(FORGE_PACKAGES.map((pkg) => pkg.name));
@@ -67,23 +53,19 @@ describe('landing content', () => {
     expect(copy).not.toMatch(/production[- ]ready|payload replacement|1\.0 stable/i);
   });
 
-  it('groups capabilities by value and claims only supported localization', () => {
+  it('groups capabilities by value', () => {
     expect(capabilityGroups.map((group) => group.id)).toEqual([
       'content',
       'backend',
       'angular',
       'operations'
     ]);
-    expect(englishText('localization.lede')).toMatch(/top-level text and textarea/i);
-    expect(englishText(localizationExample.limits)).toMatch(/not localized/i);
-    expect(localizationExample.schema).not.toMatch(/richtext|blocks|array|upload|relation/);
   });
 
   it('shows only the Analytics metrics that exist', () => {
     const copy = JSON.stringify(inEnglish(analyticsFacts)).toLowerCase();
     for (const absent of ['unique visitor', 'session', 'funnel', 'heatmap', 'conversion'])
       expect(copy).not.toContain(absent);
-    expect(analyticsFacts.ranges).toEqual(['24h', '7d', '30d', '90d']);
   });
 
   it('shows the canonical V2 checkpoint statuses', () => {
