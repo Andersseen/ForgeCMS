@@ -24,22 +24,20 @@ import { SiteLocaleService } from '../i18n/site-locale.service';
           <section>
             <h2 class="text-xl font-semibold text-foreground">{{ t('privacy.useTitle') }}</h2>
             <p class="mt-2">
-              <forge-cms-rich-message
-                [parts]="i18n.parts('privacy.useBody', { host: 'umami.andersseen.dev' })"
-              />
+              <forge-cms-rich-message [parts]="i18n.parts('privacy.useForge')" />
             </p>
           </section>
           <section>
             <h2 class="text-xl font-semibold text-foreground">{{ t('privacy.infoTitle') }}</h2>
-            <p class="mt-2">{{ t('privacy.infoBody') }}</p>
-            <p class="mt-2">{{ t('privacy.storageBody') }}</p>
+            <p class="mt-2">{{ t('privacy.infoForge') }}</p>
+            <p class="mt-2">{{ t('privacy.storageForge') }}</p>
           </section>
           <section>
             <h2 class="text-xl font-semibold text-foreground">{{ t('privacy.choiceTitle') }}</h2>
-            <p class="mt-2">{{ t('privacy.choiceBody') }}</p>
+            <p class="mt-2">{{ t('privacy.choiceForge') }}</p>
             <div class="mt-4 flex flex-wrap gap-3">
               @if (analytics.consent() === 'accepted') {
-                <button class="privacy-choice" type="button" (click)="analytics.revoke()">
+                <button class="privacy-choice" type="button" (click)="analytics.decline()">
                   {{ t('privacy.disable') }}
                 </button>
               } @else {
@@ -61,10 +59,7 @@ import { SiteLocaleService } from '../i18n/site-locale.service';
             <p class="mt-2">{{ t('privacy.rightsBody') }}</p>
           </section>
           <p class="text-sm">
-            <forge-cms-rich-message
-              [parts]="i18n.parts('privacy.references')"
-              [hrefs]="references"
-            />
+            <forge-cms-rich-message [parts]="i18n.parts('privacy.sources')" [hrefs]="references" />
           </p>
         </div>
       </main>
@@ -77,8 +72,8 @@ export class PrivacyPage {
   protected readonly i18n = inject(SiteLocaleService).i18n;
   protected readonly t = this.i18n.t;
   protected readonly references = {
-    tracker: 'https://docs.umami.is/docs/tracker-configuration',
-    metrics: 'https://docs.umami.is/docs/metric-definitions',
+    guide: '/docs/analytics',
+    storage: 'https://developers.cloudflare.com/analytics/analytics-engine/limits/',
     aepd: 'https://www.aepd.es/guias/guia-cookies-analiticas-externas.pdf'
   };
 }

@@ -23,10 +23,10 @@ describe('messageSegments (spec 101)', () => {
 
   it('tags a variable placed inside markup', () => {
     expect(
-      messageSegments(parts('Umami at {#code}{$host}{/code}.', { host: 'umami.example' }))
+      messageSegments(parts('Served at {#code}{$host}{/code}.', { host: 'forge.example' }))
     ).toEqual([
-      { text: 'Umami at ', tag: null },
-      { text: 'umami.example', tag: 'code' },
+      { text: 'Served at ', tag: null },
+      { text: 'forge.example', tag: 'code' },
       { text: '.', tag: null }
     ]);
   });

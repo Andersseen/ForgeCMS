@@ -2,7 +2,11 @@ import { defineBlock, defineCollection, defineField, defineGlobal } from '@forge
 import { InMemoryDatabaseAdapter } from '@forge-cms/db';
 import { UsersCollectionAuthAdapter, withAuthFields } from '@forge-cms/auth';
 import { InMemoryStorageAdapter } from '@forge-cms/storage';
-import { D1DatabaseAdapter, type D1Database } from '@forge-cms/cloudflare';
+import {
+  D1DatabaseAdapter,
+  type AnalyticsEngineDataset,
+  type D1Database
+} from '@forge-cms/cloudflare';
 import { ForgeCmsRuntime } from '@forge-cms/runtime';
 import { logStartupFailure, startupStage } from './startup';
 import { capturingEmailSender, loginCodeE2eEnabled } from './login-code';
@@ -12,6 +16,10 @@ export interface ServerEnv {
   AUTH_SECRET?: string;
   /** Opt-in flag for `POST /api/auth/signup` — unset (disabled) by default, see spec 054 §7. */
   FORGE_ENABLE_SIGNUP?: string;
+  /** Spec 131: the site's own visit statistics. The binding writes them, the two secrets read them. */
+  ANALYTICS?: AnalyticsEngineDataset;
+  CLOUDFLARE_ACCOUNT_ID?: string;
+  CLOUDFLARE_ANALYTICS_TOKEN?: string;
 }
 
 const pages = defineCollection({
