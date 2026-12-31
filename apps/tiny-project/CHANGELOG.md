@@ -1,5 +1,21 @@
 # @forge-cms/tiny-project
 
+## 0.0.42
+
+### Patch Changes
+
+- Updated dependencies [8be83f0]
+  - @forge-cms/runtime@1.14.1
+  - @forge-cms/angular@1.14.1
+  - @forge-cms/admin@1.14.1
+  - @forge-cms/cloudflare@1.14.1
+  - @forge-cms/core@1.14.1
+  - @forge-cms/db@1.14.1
+  - @forge-cms/auth@1.14.1
+  - @forge-cms/storage@1.14.1
+  - @forge-cms/s3@1.14.1
+  - @forge-cms/api@1.14.1
+
 ## 0.0.41
 
 ### Patch Changes

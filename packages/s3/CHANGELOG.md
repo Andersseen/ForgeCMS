@@ -1,5 +1,11 @@
 # @forge-cms/s3
 
+## 1.14.1
+
+### Patch Changes
+
+- @forge-cms/storage@1.14.1
+
 ## 1.14.0
 
 ### Patch Changes
