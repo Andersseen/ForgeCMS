@@ -8,7 +8,7 @@ import {
   type D1Database
 } from '@forge-cms/cloudflare';
 import { ForgeCmsRuntime } from '@forge-cms/runtime';
-import { createFirstAdmin, type FirstAdminEnv } from './first-admin';
+import { createFirstAdmin, type FirstAdminEnv } from '../setup/first-admin';
 import { logStartupFailure, startupStage } from './startup';
 import { capturingEmailSender, loginCodeE2eEnabled } from './login-code';
 

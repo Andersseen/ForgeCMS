@@ -22,6 +22,8 @@ Password recovery, a second administrator, changing the demo account of local ru
 
 Two secrets of the Pages project, `FORGE_ADMIN_EMAIL` and `FORGE_ADMIN_PASSWORD` (12 characters or more). When the runtime starts, `createFirstAdmin` passes them to `bootstrapAdmin`, which writes one administrator only if there are no users, decided inside the write. With users it does nothing, so the secrets cannot reset a password. A refusal is logged without the values and the site keeps working.
 
+The code is in `src/server/setup/`, not `src/server/api/`: Nitro serves every file of that folder as a route, tests included, and a test file there breaks the whole API.
+
 Delete `FORGE_ADMIN_PASSWORD` after the first sign-in.
 
 ## Acceptance criteria
