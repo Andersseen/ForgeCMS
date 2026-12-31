@@ -8,10 +8,11 @@ import {
   type D1Database
 } from '@forge-cms/cloudflare';
 import { ForgeCmsRuntime } from '@forge-cms/runtime';
+import { createFirstAdmin, type FirstAdminEnv } from '../setup/first-admin';
 import { logStartupFailure, startupStage } from './startup';
 import { capturingEmailSender, loginCodeE2eEnabled } from './login-code';
 
-export interface ServerEnv {
+export interface ServerEnv extends FirstAdminEnv {
   DB?: D1Database;
   AUTH_SECRET?: string;
   /** Opt-in flag for `POST /api/auth/signup` — unset (disabled) by default, see spec 054 §7. */
@@ -318,6 +319,7 @@ async function buildRuntime(env?: ServerEnv): Promise<ForgeCmsRuntime<ServerEnv>
   });
   await startupStage('database', () => runtime.syncSchema());
   await startupStage('seed', () => seedIfEmpty(runtime));
+  await createFirstAdmin(auth, env);
 
   return runtime;
 }
