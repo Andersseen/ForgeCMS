@@ -1,6 +1,11 @@
 # STATE — Current implementation status
 
-> **Last updated: 2026-12-30 (spec 130 — a shorter home page with the real product, same branch).** The drawn panels are gone: every picture and the video come from a running admin (`pnpm --filter @forge-cms/www capture:stills` and `capture:video`). The home page has six sections (a seventh, who is behind the project, waits for the maintainer's text and photo) and its code has two switches that change the admin's screenshot. Packages, Agent Kit, Analytics and the roadmap have their own pages in the three languages.
+> **Last updated: 2026-12-31 (spec 131 — forgecms.dev counts its visits with Forge Analytics, branch `claude/forge-web-own-analytics`).** Umami is gone from `apps/www`. Counting still needs a yes, whoever accepted Umami is asked again, and the privacy notice states what is stored and for how long. `/admin/analytics` needs two Cloudflare secrets before it shows figures.
+> No `packages/*` change. 1.14.1 was released to npm on the same day. **Not verified:** the hosted dataset, until the first deploy.
+>
+> _Previous updates (history kept as written):_
+>
+> **2026-12-30 (spec 130 — a shorter home page with the real product, same branch).** The drawn panels are gone: every picture and the video come from a running admin (`pnpm --filter @forge-cms/www capture:stills` and `capture:video`). The home page has six sections (a seventh, who is behind the project, waits for the maintainer's text and photo) and its code has two switches that change the admin's screenshot. Packages, Agent Kit, Analytics and the roadmap have their own pages in the three languages.
 >
 > _Previous updates (history kept as written):_
 >

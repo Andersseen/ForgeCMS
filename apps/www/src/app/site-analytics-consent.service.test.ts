@@ -1,21 +1,29 @@
-import { describe, expect, it } from 'vitest';
+import '@angular/compiler';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
+import { NavigationEnd, Router } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import { Subject } from 'rxjs';
+import { isPublicAnalyticsPath } from './public-path';
 import {
-  canLoadAnalytics,
-  isPublicAnalyticsPath,
-  sanitizeUmamiPageview,
-  shouldShowAnalyticsChoices,
-  umamiTrackerConfiguration
+  SiteAnalyticsConsentService,
+  canCountVisit,
+  parseConsent,
+  shouldShowAnalyticsChoices
 } from './site-analytics-consent.service';
 
+TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
+
 describe('public analytics policy', () => {
-  it('loads only after opt-in on the canonical production host and public routes', () => {
-    expect(canLoadAnalytics('unset', 'forgecms.dev', '/')).toBe(false);
-    expect(canLoadAnalytics('declined', 'forgecms.dev', '/')).toBe(false);
-    expect(canLoadAnalytics('accepted', 'localhost', '/')).toBe(false);
-    expect(canLoadAnalytics('accepted', '127.0.0.1', '/')).toBe(false);
-    expect(canLoadAnalytics('accepted', 'preview.forgecms.dev', '/')).toBe(false);
-    expect(canLoadAnalytics('accepted', 'forgecms.dev', '/admin/login')).toBe(false);
-    expect(canLoadAnalytics('accepted', 'forgecms.dev', '/demo')).toBe(true);
+  it('counts only after opt-in on the canonical production host and public routes', () => {
+    expect(canCountVisit('unset', 'forgecms.dev', '/')).toBe(false);
+    expect(canCountVisit('declined', 'forgecms.dev', '/')).toBe(false);
+    expect(canCountVisit('accepted', 'localhost', '/')).toBe(false);
+    expect(canCountVisit('accepted', '127.0.0.1', '/')).toBe(false);
+    expect(canCountVisit('accepted', 'preview.forgecms.dev', '/')).toBe(false);
+    expect(canCountVisit('accepted', 'forgecms.dev', '/admin/login')).toBe(false);
+    expect(canCountVisit('accepted', 'forgecms.dev', '/demo')).toBe(true);
   });
 
   it('allows only public route shapes', () => {
@@ -50,10 +58,6 @@ describe('public analytics policy', () => {
     for (const path of ['/en', '/en/demo', '/fr/demo', '/es/admin', '/uk/admin/users', '/esx']) {
       expect(isPublicAnalyticsPath(path), path).toBe(false);
     }
-    // The locale is part of the reported path (one pageview per page view), never a parameter.
-    expect(
-      sanitizeUmamiPageview('event', { website: 'x', url: 'https://forgecms.dev/es/demo?utm=1#a' })
-    ).toEqual({ website: expect.any(String), url: '/es/demo' });
   });
 
   it('shows consent choices only on the production public site when there is no saved choice', () => {
@@ -64,48 +68,81 @@ describe('public analytics policy', () => {
     expect(shouldShowAnalyticsChoices('unset', 'forgecms.dev', '/admin/login')).toBe(false);
   });
 
-  it('configures the official tracker without credentials or custom events', () => {
-    expect(umamiTrackerConfiguration()).toEqual({
-      src: 'https://umami.andersseen.dev/script.js',
-      websiteId: '95f4f3dd-9700-4985-9753-63fe142abbeb',
-      domains: 'forgecms.dev',
-      excludeSearch: 'true',
-      excludeHash: 'true',
-      doNotTrack: 'true',
-      beforeSend: '__forgeCmsUmamiBeforeSend'
-    });
-    expect(JSON.stringify(umamiTrackerConfiguration())).not.toMatch(
-      /token|password|secret|api.?key/i
-    );
+  it('respects Do Not Track even after a yes', () => {
+    expect(canCountVisit('accepted', 'forgecms.dev', '/', '1')).toBe(false);
+    expect(canCountVisit('accepted', 'forgecms.dev', '/', '0')).toBe(true);
   });
 
-  it('forwards the unnamed event used by Umami pageviews as only website id and public path', () => {
-    expect(
-      sanitizeUmamiPageview('event', {
-        website: '95f4f3dd-9700-4985-9753-63fe142abbeb',
-        hostname: 'forgecms.dev',
-        url: 'https://forgecms.dev/docs/quickstart?token=private#secret',
-        title: 'Sensitive title',
-        referrer: 'https://private.example/path?email=secret',
-        screen: '1920x1080',
-        language: 'en-US'
-      })
-    ).toEqual({
-      website: '95f4f3dd-9700-4985-9753-63fe142abbeb',
-      url: '/docs/quickstart'
+  it('asks again whoever said yes to Umami, and keeps every no (spec 131)', () => {
+    expect(parseConsent('accepted')).toBe('unset');
+    expect(parseConsent('accepted:forge')).toBe('accepted');
+    expect(parseConsent('declined')).toBe('declined');
+    expect(parseConsent(null)).toBe('unset');
+  });
+});
+
+describe('SiteAnalyticsConsentService (spec 131)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  function setup(stored: string | null, path = '/') {
+    const events = new Subject<unknown>();
+    const store = new Map(stored === null ? [] : [['forgecms-analytics-consent', stored]]);
+    const location = { hostname: 'forgecms.dev', pathname: path };
+    const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve());
+    const view = {
+      location,
+      fetch,
+      navigator: { doNotTrack: null },
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value)
+      }
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { events } },
+        {
+          provide: DOCUMENT,
+          useValue: {
+            defaultView: view,
+            referrer: 'https://news.example/a?b=c',
+            querySelectorAll: () => []
+          }
+        }
+      ]
     });
+    const service = TestBed.inject(SiteAnalyticsConsentService);
+    const go = (pathname: string) => {
+      location.pathname = pathname;
+      events.next(new NavigationEnd(1, pathname, pathname));
+    };
+    const sent = () => fetch.mock.calls.map(([, init]) => JSON.parse(init.body as string));
+    return { service, go, sent, fetch, store };
+  }
+
+  it('sends nothing until the visitor says yes, then one visit per page', () => {
+    const { service, go, sent, fetch, store } = setup(null);
+    go('/demo');
+    expect(fetch).not.toHaveBeenCalled();
+
+    service.accept();
+    go('/demo');
+    go('/docs/quickstart');
+    go('/admin/login');
+    expect(sent()).toEqual([
+      { pathname: '/demo', referrer: 'https://news.example/a?b=c' },
+      { pathname: '/docs/quickstart' }
+    ]);
+    expect(fetch.mock.calls[0]?.[0]).toBe('/api/analytics/collect');
+    expect(fetch.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', credentials: 'omit' });
+    expect(store.get('forgecms-analytics-consent')).toBe('accepted:forge');
   });
 
-  it('rejects custom events, invalid URLs, private routes, and other hostnames', () => {
-    expect(
-      sanitizeUmamiPageview('event', {
-        url: 'https://forgecms.dev/',
-        name: 'signup',
-        data: { email: 'private@example.com' }
-      })
-    ).toBe(false);
-    expect(sanitizeUmamiPageview('event', { url: 'not a url %' })).toBe(false);
-    expect(sanitizeUmamiPageview('event', { url: 'https://forgecms.dev/admin' })).toBe(false);
-    expect(sanitizeUmamiPageview('event', { url: 'https://elsewhere.example/' })).toBe(false);
+  it('counts the arrival of a visitor who already said yes, and stops when they change their mind', () => {
+    const { service, go, sent } = setup('accepted:forge', '/packages');
+    expect(sent()).toHaveLength(1);
+    service.decline();
+    go('/roadmap');
+    expect(sent()).toHaveLength(1);
   });
 });

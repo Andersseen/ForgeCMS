@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const TRACKER = 'https://umami.andersseen.dev/script.js';
+const COLLECTOR = '/api/analytics/collect';
 
 async function visitAsProduction(page: Page): Promise<void> {
   await page.route('http://forgecms.dev:5173/**', async (route) => {
@@ -12,19 +12,65 @@ async function visitAsProduction(page: Page): Promise<void> {
   await page.goto('http://forgecms.dev:5173/');
 }
 
-test('local development never loads the production tracker, even with a saved choice', async ({
+test('local development never counts a visit, even with a saved choice', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes(COLLECTOR)) sent.push(request.url());
+  });
+  await page.addInitScript(() =>
+    localStorage.setItem('forgecms-analytics-consent', 'accepted:forge')
+  );
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole('complementary', { name: 'Optional audience analytics' })
+  ).toHaveCount(0);
+  expect(sent).toEqual([]);
+});
+
+test('a visit is sent only after Allow, to this same site and without cookies (spec 131)', async ({
   page
 }) => {
-  await page.addInitScript(() => localStorage.setItem('forgecms-analytics-consent', 'accepted'));
-  await page.goto('/');
-  await expect(page.locator(`script[src="${TRACKER}"]`)).toHaveCount(0);
-  await expect(page.getByRole('complementary', { name: 'Privacy choices' })).toHaveCount(0);
+  const sent: { url: string; body: unknown; cookie: string | undefined }[] = [];
+  const hosts = new Set<string>();
+  page.on('request', (request) => {
+    hosts.add(new URL(request.url()).hostname);
+    if (!request.url().includes(COLLECTOR)) return;
+    sent.push({
+      url: request.url(),
+      body: request.postDataJSON(),
+      cookie: request.headers()['cookie']
+    });
+  });
+  // Someone who had accepted Umami is asked again.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('forgecms-analytics-consent') === null)
+      localStorage.setItem('forgecms-analytics-consent', 'accepted');
+  });
+  await visitAsProduction(page);
+  const banner = page.getByRole('complementary', { name: 'Optional audience analytics' });
+  await expect(banner).toBeVisible();
+  expect(sent).toEqual([]);
+
+  const collected = page.waitForResponse((response) => response.url().includes(COLLECTOR));
+  await banner.getByRole('button', { name: 'Allow analytics' }).click();
+  expect((await collected).status()).toBe(204);
+  expect(sent).toEqual([
+    { url: `http://forgecms.dev:5173${COLLECTOR}`, body: { pathname: '/' }, cookie: undefined }
+  ]);
+  expect([...hosts].filter((host) => host.includes('umami'))).toEqual([]);
+});
+
+test('the figures are for a signed-in admin only (spec 131)', async ({ request }) => {
+  expect((await request.get('/api/analytics/summary?range=7d')).status()).toBe(401);
 });
 
 test('privacy notice is prerenderable and exposes consent controls', async ({ page }) => {
   await page.goto('/privacy');
   await expect(page.getByRole('heading', { name: 'Website audience measurement' })).toBeVisible();
-  await expect(page.getByText(/server-side retention period is currently unknown/)).toBeVisible();
+  await expect(
+    page.getByText(/kept for three months in Cloudflare Analytics Engine/)
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Allow analytics' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Keep analytics disabled' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Privacy', exact: true })).toBeVisible();

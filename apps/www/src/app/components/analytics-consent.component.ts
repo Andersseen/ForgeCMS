@@ -44,7 +44,10 @@ import { RichMessageComponent } from './rich-message.component';
             </p>
             <h2 id="analytics-consent-title">{{ t('consent.title') }}</h2>
             <p id="analytics-consent-description">
-              <forge-cms-rich-message [parts]="i18n.parts('consent.body')" [link]="privacyPath()" />
+              <forge-cms-rich-message
+                [parts]="i18n.parts('consent.about')"
+                [link]="privacyPath()"
+              />
             </p>
           </div>
           <div class="forge-analytics-consent-actions">

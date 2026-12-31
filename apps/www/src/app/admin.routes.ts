@@ -3,6 +3,7 @@ import {
   type ForgeAdminConfig,
   ForgeAdminLayoutComponent,
   ForgeUsersWorkspaceComponent,
+  forgeAdminAnalyticsRoutes,
   forgeAdminAuthRoutes,
   forgeAdminContentRoutes
 } from '@forge-cms/admin';
@@ -25,7 +26,13 @@ const ADMIN_CONFIG: ForgeAdminConfig = {
       items: [
         { label: 'Dashboard', routerLink: '/admin', icon: 'dashboard', exact: true },
         { label: 'Collections', routerLink: '/admin/collections', icon: 'collections' },
-        { label: 'Media Library', routerLink: '/admin/media', icon: 'media' }
+        { label: 'Media Library', routerLink: '/admin/media', icon: 'media' },
+        {
+          label: 'Analytics',
+          routerLink: '/admin/analytics',
+          icon: 'analytics',
+          adminOnly: true
+        }
       ]
     },
     {
@@ -69,6 +76,7 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('@forge-cms/admin').then((m) => m.ForgeAdminDashboardComponent)
       },
       ...forgeAdminContentRoutes(),
+      ...forgeAdminAnalyticsRoutes(),
       {
         path: 'media',
         loadComponent: () => import('./pages/admin/media/media.page').then((m) => m.MediaPage)

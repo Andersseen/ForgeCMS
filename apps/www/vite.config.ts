@@ -30,7 +30,10 @@ export default defineConfig(({ mode }) => ({
       prerender: { routes: publicRoutes },
       nitro: {
         preset: 'cloudflare-pages',
-        routeRules: { '/admin/**': { ssr: false } }
+        routeRules: { '/admin/**': { ssr: false } },
+        // The analytics collector shares the list of public pages with the app (spec 131). Nitro leaves
+        // `.mjs` files out of the server bundle, which then fails to start.
+        externals: { inline: [/site-locales\.mjs$/] }
       },
       // Parses `src/content/**/*.md` at build time (marked + Prism), so `/docs` ships pre-rendered,
       // pre-highlighted HTML instead of a markdown parser. See docs/specs/043.
