@@ -15,6 +15,9 @@ export default tseslint.config(
       '**/.wrangler/**',
       '**/coverage/**',
       '**/node_modules/**',
+      // Files the capture script copies into a throwaway app (spec 130); they compile there, not here.
+      'apps/www/scripts/capture/project/**',
+      'apps/.forge-capture/**',
       '**/drizzle.config.ts',
       '**/drizzle.config.js',
       '**/drizzle.config.d.ts',

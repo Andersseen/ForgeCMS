@@ -18,6 +18,9 @@ const HEADINGS: Record<string, string> = {
   '/privacy': 'Website audience measurement',
   '/es/privacy': 'Medición de audiencia del sitio web',
   '/uk/privacy': 'Вимірювання аудиторії сайту',
+  '/es/packages': 'Usa las piezas que',
+  '/es/agent-kit': 'Tu agente de programación',
+  '/uk/analytics': 'Чи хтось відві',
   '/es/docs/introduction': 'Introducción',
   '/uk/docs/quickstart': 'Швидкий старт',
   '/es/docs/small-project-guide': 'Guía para un proyecto pequeño'
@@ -97,11 +100,11 @@ test('the Spanish landing page has no English UI copy before JavaScript', async 
   const html = await (await request.get('/es')).text();
   for (const english of [
     'Start building',
-    'Explore the live demo',
-    'Everything between your schema',
-    'Why ForgeCMS',
-    'Read the full roadmap',
-    'Your next project starts with your content'
+    'What else you can try',
+    'Turn on drafts',
+    'Three reasons to use it',
+    'Choose the one',
+    'Start with your own project'
   ]) {
     expect(html, english).not.toContain(english);
   }
@@ -275,7 +278,7 @@ test('localized docs link translated articles in-locale and the rest to English'
   expect(paths.length).toBeGreaterThan(0);
   for (const path of paths) {
     expect(path, 'no localized link without a translation').toMatch(
-      /^\/es\/docs\/(introduction|quickstart|small-project-guide)\/?$/
+      /^\/es\/docs\/(angular-quickstart|introduction|quickstart|small-project-guide)\/?$/
     );
   }
   await expect(page.getByRole('heading', { level: 2, name: 'Qué funciona hoy' })).toBeVisible();

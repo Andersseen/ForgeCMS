@@ -1,7 +1,30 @@
-// SSR entry point stub — required by @analogjs/platform's build even with `ssr: false`.
-// ForgeCMS itself supports and certifies Angular/Analog SSR (docs/DEMO-FINDINGS.md, finding 2), but
-// Lumea deliberately keeps its existing SPA rendering mode: moving a deployed site to SSR changes
-// runtime behaviour and belongs in consumer observation, not in a presentation change.
-export default function bootstrap() {
-  return Promise.resolve();
+/// <reference types="vite/client" />
+import '@angular/platform-server/init';
+import { bootstrapApplication, type BootstrapContext } from '@angular/platform-browser';
+import { renderApplication } from '@angular/platform-server';
+import { AppComponent } from './app/app.component';
+import { serverConfig } from './app/app.config.server';
+import { SITE_REQUEST, type SiteRequest } from './app/services/site-request';
+
+function bootstrap(context: BootstrapContext) {
+  return bootstrapApplication(AppComponent, serverConfig, context);
+}
+
+/**
+ * Called by Analog once per page. `req.readSite` is put there by `server/middleware/site-read.ts`. No cookie and no
+ * header of the visitor is passed on: the public site is rendered as the anonymous visitor it is for everybody.
+ */
+export default function render(
+  url: string,
+  document: string,
+  { req, res }: { req: { readSite?: SiteRequest['read'] }; res: { statusCode: number } }
+): Promise<string> {
+  const read = req.readSite;
+  if (!read) throw new Error('site-read middleware did not run');
+  const request: SiteRequest = { read, status: (code) => (res.statusCode = code) };
+  return renderApplication(bootstrap, {
+    document,
+    url,
+    platformProviders: [{ provide: SITE_REQUEST, useValue: request }]
+  });
 }

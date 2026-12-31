@@ -169,6 +169,11 @@ jobs:
       - name: E2E tests — apps/demo-aesthetics (shared public demo profile)
         run: pnpm e2e:demo:public
 
+      # Spec 129: the production build in workerd with a local D1. The public pages must arrive with their
+      # content in the HTML, and the browser must continue them without reading the API again.
+      - name: E2E tests — apps/demo-aesthetics production build (server rendering)
+        run: pnpm e2e:demo:ssr
+
   # Roadmap 0.12 / R01 (spec 088): the packed-artifact certification of this commit. One `pnpm release:certify` builds,
   # packs the twelve public packages ONCE (SHA-256 per tarball, `artifacts.json`), hands that exact set to every packed
   # verifier and seals it: the server-only + entry-point consumers (release:consumers), packed installation and
@@ -562,7 +567,8 @@ jobs:
 
       # Spec 101: Glossa is the source of truth for the site's translations. Its Public Delivery needs no
       # token. The pull refuses (and so fails the deploy) on a missing locale, an invalid catalog, or
-      # source keys that no longer match the committed typed contract — never English under /es or /uk.
+      # variables that no longer match the committed typed contract. A key Glossa does not have yet keeps the
+      # translation committed in the repository (spec 129) — never English under /es or /uk.
       - name: Pull published translations from Glossa
         run: pnpm --filter @forge-cms/www i18n:pull
 
@@ -603,6 +609,44 @@ jobs:
       - name: Verify the deployed official site is healthy
         run: node scripts/verify-deployment.mjs www
 
+  # Spec 129: the public domain rewrites what the build produced (Cloudflare took a package version for an e-mail
+  # address), so the site is read once more from there, in a browser, with and without JavaScript.
+  verify-public-site:
+    name: Read the deployed site as a visitor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: [deploy]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright (chromium)
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          for attempt in 1 2 3; do
+            pnpm --filter @forge-cms/www exec playwright install --with-deps chromium && exit 0
+            echo "playwright install failed (attempt $attempt)"; sleep 10
+          done
+          exit 1
+
+      - name: Check the commands on forgecms.dev
+        run: node scripts/verify-public-site.mjs
+
   deploy-demo:
     name: Deploy the demo app to Cloudflare Pages
     runs-on: ubuntu-24.04
@@ -637,7 +681,7 @@ jobs:
         run: pnpm build:demo
 
       - name: Verify build output
-        run: test -f apps/demo-aesthetics/dist/analog/public/index.html
+        run: test -f apps/demo-aesthetics/dist/analog/public/_worker.js/index.js
 
       - name: Preflight — required Pages secret is configured
         env:

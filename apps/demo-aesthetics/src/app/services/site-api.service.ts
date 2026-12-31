@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, PendingTasks, TransferState, inject, makeStateKey } from '@angular/core';
 import { ForgeApiError } from '@forge-cms/angular';
+import { SITE_REQUEST } from './site-request';
 import type {
   BookingRequest,
   HomePayload,
@@ -17,6 +18,9 @@ interface Envelope<T> {
   data: T;
 }
 
+/** A value that came with the page is there at once, so its first render already has it. */
+export type Loaded<T> = T | Promise<T>;
+
 /**
  * The public site's data layer.
  *
@@ -29,15 +33,46 @@ interface Envelope<T> {
  */
 @Injectable({ providedIn: 'root' })
 export class SiteApiService {
+  private readonly server = inject(SITE_REQUEST, { optional: true });
+  private readonly transfer = inject(TransferState);
+  private readonly tasks = inject(PendingTasks);
+
+  /**
+   * On the server, reads and hands the value to the browser with the page. In the browser, takes it from there the
+   * first time and asks the API afterwards, so a later visit to the same page is fresh.
+   */
+  private get<T>(path: string): Loaded<T> {
+    const key = makeStateKey<T>(`lumea:${path}`);
+    if (!this.server && this.transfer.hasKey(key)) {
+      const value = this.transfer.get(key, null as T);
+      this.transfer.remove(key);
+      return value;
+    }
+    const server = this.server;
+    if (!server) return this.request<T>(path);
+    // The render waits for this.
+    const done = this.tasks.add();
+    return this.request<T>(path)
+      .then((value) => {
+        this.transfer.set(key, value);
+        return value;
+      })
+      .catch((error: unknown) => {
+        server.status(error instanceof ForgeApiError && error.status === 404 ? 404 : 503);
+        throw error;
+      })
+      .finally(done);
+  }
+
   /**
    * Failures use the SDK's structured `ForgeApiError` (spec 075), so a page can tell a real 404 from
    * an outage. The operator detail goes to the console; pages only ever show visitor copy.
    */
-  private async get<T>(path: string): Promise<T> {
+  private async request<T>(path: string): Promise<T> {
     const url = `/api/site/${path}`;
     let response: Response;
     try {
-      response = await fetch(url);
+      response = await (this.server ? this.server.read(url) : fetch(url));
     } catch (cause) {
       console.warn(`[lumea] ${url} could not be reached`, cause);
       throw new ForgeApiError({
@@ -70,35 +105,35 @@ export class SiteApiService {
     return body.data as T;
   }
 
-  notices(locale: SiteLocale): Promise<Notice[]> {
+  notices(locale: SiteLocale): Loaded<Notice[]> {
     return this.get<Notice[]>(`notices/${locale}`);
   }
 
-  home(): Promise<HomePayload> {
+  home(): Loaded<HomePayload> {
     return this.get<HomePayload>('home');
   }
 
-  services(): Promise<ServicesPayload> {
+  services(): Loaded<ServicesPayload> {
     return this.get<ServicesPayload>('services');
   }
 
-  service(slug: string): Promise<ServiceDetailPayload> {
+  service(slug: string): Loaded<ServiceDetailPayload> {
     return this.get<ServiceDetailPayload>(`services/${encodeURIComponent(slug)}`);
   }
 
-  team(): Promise<TeamMember[]> {
+  team(): Loaded<TeamMember[]> {
     return this.get<TeamMember[]>('team');
   }
 
-  journal(): Promise<PostSummary[]> {
+  journal(): Loaded<PostSummary[]> {
     return this.get<PostSummary[]>('journal');
   }
 
-  post(slug: string): Promise<PostDetail> {
+  post(slug: string): Loaded<PostDetail> {
     return this.get<PostDetail>(`journal/${encodeURIComponent(slug)}`);
   }
 
-  settings(): Promise<SiteSettings | null> {
+  settings(): Loaded<SiteSettings | null> {
     return this.get<SiteSettings | null>('settings');
   }
 

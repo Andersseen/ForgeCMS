@@ -102,6 +102,13 @@ export function isPopulatedDemoSettings(body) {
   return isObject(data) && nonEmptyString(data.clinicName) && nonEmptyString(data.email);
 }
 
+/** The home page as it arrives, before any JavaScript: its heading and the opening hours read from the CMS (spec 129). */
+export function isRenderedDemoPage(html) {
+  if (!nonEmptyString(html)) return false;
+  const body = html.replace(/<script\b[\s\S]*?<\/script>/g, '');
+  return /<h1[\s>]/.test(body) && body.includes('Opening hours') && body.includes('Monday');
+}
+
 /** `/api/v1/collections` of apps/www: the public collection metadata list. */
 export function isCollectionList(body) {
   return isObject(body) && Array.isArray(body.data) && body.data.length > 0;
@@ -133,6 +140,7 @@ export const PROFILES = {
       { path: '/api/demo-policy', validate: isPublicDemoPolicy },
       { path: '/api/site/home', validate: isPopulatedDemoHome },
       { path: '/api/site/settings', validate: isPopulatedDemoSettings },
+      { path: '/', html: true, validate: isRenderedDemoPage },
       // Rejected by the policy before authentication or any database access: proves the public
       // allowlist is active without mutating anything.
       {
@@ -181,7 +189,7 @@ async function checkEndpoint(url, endpoint, { attempts, delayMs, timeoutMs, fetc
     try {
       const response = await fetchImpl(url, {
         method: endpoint.method ?? 'GET',
-        headers: { accept: 'application/json' },
+        headers: { accept: endpoint.html ? 'text/html' : 'application/json' },
         signal: AbortSignal.timeout(timeoutMs)
       });
       if (response.status !== expected) {
@@ -189,7 +197,7 @@ async function checkEndpoint(url, endpoint, { attempts, delayMs, timeoutMs, fetc
       } else {
         let body;
         try {
-          body = await response.json();
+          body = endpoint.html ? await response.text() : await response.json();
         } catch {
           body = undefined;
         }

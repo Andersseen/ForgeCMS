@@ -111,7 +111,7 @@ panorama completo.
 
 ## Adónde ir después
 
-**Empieza aquí: el [Angular/Analog quickstart](/docs/angular-quickstart)** (en inglés), de una carpeta vacía a un panel de administración que
+**Empieza aquí: la [guía de inicio con Angular y Analog](/es/docs/angular-quickstart)**, de una carpeta vacía a un panel de administración que
 funciona. Todo lo demás es para más adelante.
 
 - [What's new since 1.0](/docs/whats-new) (en inglés): las funciones añadidas en cada versión.

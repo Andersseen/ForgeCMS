@@ -36,15 +36,25 @@ import { RichMessageComponent } from './rich-message.component';
         <div class="forge-analytics-consent-inner">
           <img src="/logo.svg" alt="" width="36" height="36" />
           <div class="forge-analytics-consent-copy">
+            <p class="forge-consent-short">
+              <forge-cms-rich-message
+                [parts]="i18n.parts('consent.short')"
+                [link]="privacyPath()"
+              />
+            </p>
             <h2 id="analytics-consent-title">{{ t('consent.title') }}</h2>
             <p id="analytics-consent-description">
               <forge-cms-rich-message [parts]="i18n.parts('consent.body')" [link]="privacyPath()" />
             </p>
           </div>
           <div class="forge-analytics-consent-actions">
-            <button type="button" (click)="analytics.decline()">{{ t('consent.decline') }}</button>
+            <button type="button" (click)="analytics.decline()">
+              <span class="forge-consent-long">{{ t('consent.decline') }}</span>
+              <span class="forge-consent-short">{{ t('consent.no') }}</span>
+            </button>
             <button type="button" class="is-primary" (click)="analytics.accept()">
-              {{ t('consent.allow') }}
+              <span class="forge-consent-long">{{ t('consent.allow') }}</span>
+              <span class="forge-consent-short">{{ t('consent.yes') }}</span>
             </button>
           </div>
         </div>

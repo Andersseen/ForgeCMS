@@ -1,4 +1,5 @@
 import { provideAppInitializer, type ApplicationConfig } from '@angular/core';
+import { provideClientHydration, withNoHttpTransferCache } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { provideVoltTheme } from '@voltui/components';
 import { provideForgeAnalytics, provideForgeCms } from '@forge-cms/angular';
@@ -6,6 +7,8 @@ import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    // The browser keeps the page the server rendered; its data comes with it (SiteApiService).
+    provideClientHydration(withNoHttpTransferCache()),
     provideRouter(
       routes,
       withComponentInputBinding(),

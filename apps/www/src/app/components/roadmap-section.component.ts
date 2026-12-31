@@ -49,9 +49,9 @@ const DAMPING = 17;
       <div class="mx-auto w-full max-w-7xl px-5 py-20 md:px-8 md:py-28">
         <div>
           <p class="forge-section-mark">{{ t('roadmap.mark') }}</p>
-          <h2 id="roadmap-title" class="forge-section-title mt-5">
+          <h1 id="roadmap-title" class="forge-section-title mt-5">
             {{ t('roadmap.title') }}
-          </h2>
+          </h1>
           <p class="mt-5 max-w-[56ch] leading-7 text-muted-foreground">
             {{ t('roadmap.lede', { version }) }}
           </p>
@@ -106,7 +106,7 @@ const DAMPING = 17;
                 <span class="forge-milestone-version">{{ milestone.id }}</span>
                 <span class="forge-milestone-status">{{ t(milestone.statusKey) }}</span>
               </div>
-              <h3>{{ t(milestone.titleKey) }}</h3>
+              <h2>{{ t(milestone.titleKey) }}</h2>
               <p>{{ t(milestone.summaryKey) }}</p>
               @if (milestone.deliveredKey; as deliveredKey) {
                 <div class="forge-milestone-delivered">

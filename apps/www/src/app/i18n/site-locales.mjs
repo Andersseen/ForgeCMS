@@ -23,7 +23,15 @@ export const LOCALE_META = {
 };
 
 /** Public pages that are fully translated in every site locale. */
-export const MARKETING_PATHS = /** @type {const} */ (['/', '/demo', '/privacy']);
+export const MARKETING_PATHS = /** @type {const} */ ([
+  '/',
+  '/demo',
+  '/packages',
+  '/agent-kit',
+  '/analytics',
+  '/roadmap',
+  '/privacy'
+]);
 
 /** @param {unknown} value */
 export function isSiteLocale(value) {

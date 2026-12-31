@@ -12,7 +12,15 @@ export const LOCALE_META: Readonly<
     { readonly name: string; readonly htmlLang: string; readonly ogLocale: string }
   >
 >;
-export const MARKETING_PATHS: readonly ['/', '/demo', '/privacy'];
+export const MARKETING_PATHS: readonly [
+  '/',
+  '/demo',
+  '/packages',
+  '/agent-kit',
+  '/analytics',
+  '/roadmap',
+  '/privacy'
+];
 
 export const localeRouter: LocaleRouter;
 

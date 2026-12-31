@@ -1,30 +1,23 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { AgentKitSectionComponent } from '../components/agent-kit-section.component';
-import { AnalyticsSectionComponent } from '../components/analytics-section.component';
-import { ClientFlowSectionComponent } from '../components/client-flow-section.component';
-import { LocalizationSectionComponent } from '../components/localization-section.component';
-import { BentoSectionComponent } from '../components/bento-section.component';
-import { StorySectionComponent } from '../components/story-section.component';
-import { DemoInvitationComponent } from '../components/demo-invitation.component';
-import { FooterComponent } from '../components/footer.component';
 import { HeroSectionComponent } from '../components/hero-section.component';
-import { PackagesSectionComponent } from '../components/packages-section.component';
-import { RoadmapSectionComponent } from '../components/roadmap-section.component';
+import { VideoSectionComponent } from '../components/video-section.component';
+import { ReasonsSectionComponent } from '../components/reasons-section.component';
+import { TrySectionComponent } from '../components/try-section.component';
+import { FitSectionComponent } from '../components/fit-section.component';
+import { StartSectionComponent } from '../components/start-section.component';
+import { FooterComponent } from '../components/footer.component';
 
+/** Spec 130. "Who is behind it" goes between the comparison and the start once the maintainer writes it. */
 @Component({
   selector: 'forge-cms-landing',
   standalone: true,
   imports: [
     HeroSectionComponent,
-    StorySectionComponent,
-    BentoSectionComponent,
-    LocalizationSectionComponent,
-    ClientFlowSectionComponent,
-    AgentKitSectionComponent,
-    AnalyticsSectionComponent,
-    DemoInvitationComponent,
-    PackagesSectionComponent,
-    RoadmapSectionComponent,
+    VideoSectionComponent,
+    ReasonsSectionComponent,
+    TrySectionComponent,
+    FitSectionComponent,
+    StartSectionComponent,
     FooterComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,17 +25,13 @@ import { RoadmapSectionComponent } from '../components/roadmap-section.component
     <div class="forge-marketing landing-bg">
       <main id="main-content" tabindex="-1">
         <forge-cms-hero-section />
-        <forge-cms-story-section />
-        <forge-cms-bento-section />
-        <forge-cms-client-flow-section />
-        <forge-cms-localization-section />
-        <forge-cms-agent-kit-section />
-        <forge-cms-analytics-section />
-        <forge-cms-demo-invitation />
-        <forge-cms-packages-section />
-        <forge-cms-roadmap-section />
+        <forge-cms-video-section />
+        <forge-cms-reasons-section />
+        <forge-cms-try-section />
+        <forge-cms-fit-section />
+        <forge-cms-start-section />
       </main>
-      <forge-cms-footer />
+      <forge-cms-footer [invitation]="false" />
     </div>
   `
 })

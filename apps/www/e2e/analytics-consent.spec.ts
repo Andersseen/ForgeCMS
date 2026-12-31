@@ -49,7 +49,13 @@ for (const mode of ['light', 'dark'] as const) {
     expect(colors.foreground).toBe(mode === 'dark' ? 'rgb(243, 243, 245)' : 'rgb(32, 33, 40)');
     expect(colors.width).toBe(colors.viewport);
     expect(colors.scrollWidth).toBeLessThanOrEqual(colors.viewport + 1);
-    await expect(banner.getByRole('button', { name: 'Allow analytics' })).toBeVisible();
+    // One line on a phone (spec 129): it used to take 22 % of the screen.
+    await expect(banner.getByRole('button', { name: 'Allow', exact: true })).toBeVisible();
+    await expect(banner.getByRole('button', { name: 'No', exact: true })).toBeVisible();
+    await expect(banner.getByRole('link', { name: 'Privacy' })).toBeVisible();
+    expect(
+      await banner.evaluate((element) => element.getBoundingClientRect().height)
+    ).toBeLessThanOrEqual(56);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     const layout = await banner.evaluate((element) => {

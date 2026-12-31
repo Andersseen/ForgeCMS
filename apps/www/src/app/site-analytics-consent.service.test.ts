@@ -19,7 +19,16 @@ describe('public analytics policy', () => {
   });
 
   it('allows only public route shapes', () => {
-    for (const path of ['/', '/demo', '/docs/introduction', '/privacy']) {
+    for (const path of [
+      '/',
+      '/demo',
+      '/packages',
+      '/agent-kit',
+      '/analytics',
+      '/roadmap',
+      '/docs/introduction',
+      '/privacy'
+    ]) {
       expect(isPublicAnalyticsPath(path)).toBe(true);
     }
     expect(isPublicAnalyticsPath('/admin/users')).toBe(false);

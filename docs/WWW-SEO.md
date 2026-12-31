@@ -2,7 +2,7 @@
 
 The canonical origin is `https://forgecms.dev`, configured in `apps/www/src/app/site-config.mjs`.
 Keep that as the only public canonical origin; the `forge-cms.pages.dev` hostname is a deployment
-alias. The homepage, `/demo`, and every Markdown article in `apps/www/src/content/docs/` are the
+alias. The homepage, `/demo`, `/packages`, `/agent-kit`, `/analytics`, `/roadmap`, and every Markdown article in `apps/www/src/content/docs/` are the
 indexable route inventory. `/api/` is disallowed by robots. `/admin/` stays crawlable so search
 crawlers can observe its `noindex` response header; it is absent from the sitemap. These are crawl
 signals, not access control. Admin middleware sends `X-Robots-Tag: noindex, nofollow` on function

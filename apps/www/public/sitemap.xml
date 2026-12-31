@@ -43,6 +43,90 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/demo"/>
   </url>
   <url>
+    <loc>https://forgecms.dev/packages</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/packages"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/packages"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/packages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/packages"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/es/packages</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/packages"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/packages"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/packages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/packages"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/uk/packages</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/packages"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/packages"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/packages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/packages"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/agent-kit</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/agent-kit"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/es/agent-kit</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/agent-kit"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/uk/agent-kit</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/agent-kit"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/agent-kit"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/analytics</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/analytics"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/analytics"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/analytics"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/analytics"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/es/analytics</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/analytics"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/analytics"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/analytics"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/analytics"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/uk/analytics</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/analytics"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/analytics"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/analytics"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/analytics"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/roadmap</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/roadmap"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/es/roadmap</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/roadmap"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/uk/roadmap</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://forgecms.dev/uk/roadmap"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/roadmap"/>
+  </url>
+  <url>
     <loc>https://forgecms.dev/privacy</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/privacy"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/privacy"/>
@@ -83,6 +167,15 @@
   </url>
   <url>
     <loc>https://forgecms.dev/docs/angular-quickstart</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/docs/angular-quickstart"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/docs/angular-quickstart"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/docs/angular-quickstart"/>
+  </url>
+  <url>
+    <loc>https://forgecms.dev/es/docs/angular-quickstart</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://forgecms.dev/docs/angular-quickstart"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://forgecms.dev/es/docs/angular-quickstart"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://forgecms.dev/docs/angular-quickstart"/>
   </url>
   <url>
     <loc>https://forgecms.dev/docs/browser-auth</loc>

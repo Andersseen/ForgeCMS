@@ -90,6 +90,8 @@ export function enhanceCodeBlocks(
     bar.className = 'forge-code-bar';
     const label = doc.createElement('span');
     label.textContent = codeLanguageLabel(code, labels) ?? labels.code;
+    // Long lines scroll sideways: without a tab stop that scroll needs a mouse.
+    pre.tabIndex = 0;
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'forge-code-copy';

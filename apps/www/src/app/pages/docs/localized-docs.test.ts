@@ -33,6 +33,8 @@ describe('translated docs articles (spec 101)', () => {
   it('cover the first increment in both languages', () => {
     for (const locale of ['es', 'uk']) {
       expect([...translated.get(locale)!.keys()].sort(), locale).toEqual([
+        // The main guide: Spanish since spec 129.
+        ...(locale === 'es' ? ['angular-quickstart'] : []),
         'introduction',
         'quickstart',
         'small-project-guide'

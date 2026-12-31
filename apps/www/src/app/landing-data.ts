@@ -69,35 +69,8 @@ export const capabilityGroups: readonly CapabilityGroup[] = [
   }
 ];
 
-/** Illustrative localization example. Same shape as the `notices` collection in the Lumea demo. */
-export const localizationExample = {
-  schema: `export const notices = defineCollection({
-  slug: 'notices',
-  locales: ['es', 'en'],
-  fields: {
-    title: defineField.text({ localized: true }),
-    message: defineField.textarea({ localized: true }),
-    slug: defineField.slug({ sourceField: 'title' })
-  }
-});`,
-  locales: [
-    {
-      code: 'ES',
-      title: 'Tratamientos faciales',
-      description: 'Cuidado de la piel con resultados naturales.'
-    },
-    {
-      code: 'EN',
-      title: 'Facial treatments',
-      description: 'Skin care with natural-looking results.'
-    }
-  ],
-  limits: 'localization.limits'
-} as const satisfies { limits: SiteMessageKey } & Record<string, unknown>;
-
 /** Only metrics the Analytics vertical really has (docs/analytics). No visitors, sessions or funnels. */
 export const analyticsFacts = {
-  ranges: ['24h', '7d', '30d', '90d'],
   privacy: [
     'analytics.privacy.0',
     'analytics.privacy.1',
@@ -106,7 +79,7 @@ export const analyticsFacts = {
     'analytics.privacy.4',
     'analytics.privacy.5'
   ]
-} as const satisfies { ranges: readonly string[]; privacy: readonly SiteMessageKey[] };
+} as const satisfies { privacy: readonly SiteMessageKey[] };
 
 export const packages = FORGE_PACKAGES.map((pkg) => ({
   ...pkg,
@@ -115,26 +88,3 @@ export const packages = FORGE_PACKAGES.map((pkg) => ({
 
 export const installCommand =
   'pnpm add @forge-cms/core @forge-cms/runtime @forge-cms/db @forge-cms/auth @forge-cms/storage';
-
-export const exampleCode = `import { defineCollection, defineField } from '@forge-cms/core';
-
-export const posts = defineCollection({
-  slug: 'posts',
-  drafts: true,
-  fields: {
-    title: defineField.text({ required: true }),
-    slug: defineField.slug({ autoGenerate: true, sourceField: 'title' }),
-    author: defineField.relation({ collection: 'users' })
-  }
-});`;
-
-/** Static, illustrative content shared by the three product showcase views. */
-export const showcasePost = {
-  id: 'post_angular',
-  title: 'A home for your next idea',
-  slug: 'a-home-for-your-next-idea',
-  author: 'user_editor',
-  _status: 'published'
-} as const;
-
-export const showcaseResponse = JSON.stringify({ data: showcasePost }, null, 2);

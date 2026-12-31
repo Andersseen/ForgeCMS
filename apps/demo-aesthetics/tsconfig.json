@@ -13,9 +13,11 @@
     "src/**/*.ts",
     "e2e/**/*.ts",
     "e2e-public/**/*.ts",
+    "e2e-ssr/**/*.ts",
     "vite.config.ts",
     "vite-plugins/**/*.ts",
     "playwright.config.ts",
-    "playwright.public.config.ts"
+    "playwright.public.config.ts",
+    "playwright.ssr.config.ts"
   ]
 }

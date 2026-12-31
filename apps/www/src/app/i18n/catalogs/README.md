@@ -5,8 +5,9 @@ These files are a snapshot of the Glossa project **`forge-cms`**
 (spec 101); edit translations there, not here.
 
 - `pnpm --filter @forge-cms/www i18n:pull` — refresh this snapshot from Glossa Public Delivery
-  (no token). It refuses an invalid catalog, a missing locale, or source keys that differ from
-  `../contract.generated.ts`.
+  (no token). It refuses an invalid catalog, a missing locale, or variables that differ from
+  `../contract.generated.ts`. A key Glossa does not have yet keeps the text committed here and is named
+  in the output; one the site no longer uses is ignored.
 - `pnpm --filter @forge-cms/www i18n:check` — offline validation (runs in every build).
 - The production deploy job pulls from Glossa before building, so a published translation reaches
   the site on the next deploy even if this snapshot is older.
