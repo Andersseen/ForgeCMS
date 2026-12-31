@@ -1,6 +1,6 @@
 # 131 — forgecms.dev counts its visits with Forge Analytics
 
-- **Status:** implemented; reading the figures waits for two secrets (see Open questions)
+- **Status:** implemented; the two secrets were added on 2026-12-31
 - **Author:** agent, chosen by the maintainer
 - **Date:** 2026-12-31
 - **Branch:** `claude/forge-web-own-analytics`
@@ -24,7 +24,7 @@ Removing the consent notice, unique visitors, sessions, events, moving the old U
 - **Browser:** `SiteAnalyticsConsentService` sends one request per public page, only on `forgecms.dev`, after a yes and without Do Not Track. It does not use `ForgeAnalyticsTracker`, which counts from its creation and cannot be paused, so it cannot follow a choice withdrawn during the visit.
 - **Consent:** a yes given to Umami does not carry over: that visitor is asked again. A no stays a no.
 - **Data:** the `ANALYTICS` binding writes to the `forgecms_site` dataset. Previews have no binding and write nothing. Cloudflare keeps the data for three months.
-- **Admin:** `/admin/analytics`, in the navigation for admins. The demo credentials are public, so anybody can read these totals: paths, referring hosts and countries, never a person.
+- **Admin:** `/admin/analytics`, in the navigation for admins. It shows paths, referring hosts and countries, never a person. The production database never had the published demo account (spec 132).
 
 ## Acceptance criteria
 
@@ -35,5 +35,4 @@ Removing the consent notice, unique visitors, sessions, events, moving the old U
 
 ## Open questions
 
-- The Pages project needs the secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ANALYTICS_TOKEN` (permission Account Analytics: Read). Visits are stored without them.
 - The Umami server can be switched off by the maintainer once its old figures are not needed.

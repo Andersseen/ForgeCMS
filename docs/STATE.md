@@ -1,6 +1,10 @@
 # STATE — Current implementation status
 
-> **Last updated: 2026-12-31 (spec 131 — forgecms.dev counts its visits with Forge Analytics, branch `claude/forge-web-own-analytics`).** Umami is gone from `apps/www`. Counting still needs a yes, whoever accepted Umami is asked again, and the privacy notice states what is stored and for how long. `/admin/analytics` needs two Cloudflare secrets before it shows figures.
+> **Last updated: 2026-12-31 (spec 132 — the first administrator of forgecms.dev, branch `claude/forge-web-first-admin`).** The production database had no users, so nobody could sign in. Two secrets, `FORGE_ADMIN_EMAIL` and `FORGE_ADMIN_PASSWORD`, create one administrator while there are none. No `packages/*` change.
+>
+> _Previous updates (history kept as written):_
+>
+> **2026-12-31 (spec 131 — forgecms.dev counts its visits with Forge Analytics, branch `claude/forge-web-own-analytics`).** Umami is gone from `apps/www`. Counting still needs a yes, whoever accepted Umami is asked again, and the privacy notice states what is stored and for how long. `/admin/analytics` needs two Cloudflare secrets before it shows figures.
 > No `packages/*` change. 1.14.1 was released to npm on the same day. **Not verified:** the hosted dataset, until the first deploy.
 >
 > _Previous updates (history kept as written):_
